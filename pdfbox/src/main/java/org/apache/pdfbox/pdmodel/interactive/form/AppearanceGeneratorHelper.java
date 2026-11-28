@@ -914,7 +914,7 @@ class AppearanceGeneratorHelper
                 PlainText textContent = new PlainText(value);
                 if (textContent.getParagraphs() != null)
                 {
-                    float width = contentRect.getWidth() - contentRect.getLowerLeftX();
+                    float width = contentRect.getWidth();
                     float fs = MINIMUM_FONT_SIZE;
                     while (fs <= DEFAULT_FONT_SIZE)
                     {
