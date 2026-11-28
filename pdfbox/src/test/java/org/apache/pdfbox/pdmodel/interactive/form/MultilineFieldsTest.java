@@ -110,21 +110,21 @@ class MultilineFieldsTest
     void testMultilineAuto() throws IOException
     {
         String filename = "PDFBOX3812-acrobat-multiline-auto.pdf";
-        try (PDDocument document = Loader.loadPDF(new File(IN_DIR, filename)))
+        try (PDDocument doc = Loader.loadPDF(new File(IN_DIR, filename)))
         {
-            PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
+            PDAcroForm localAcroForm = doc.getDocumentCatalog().getAcroForm();
             
             // Get and store the field sizes in the original PDF
-            PDTextField fieldMultiline = (PDTextField) acroForm.getField("Multiline");
+            PDTextField fieldMultiline = (PDTextField) localAcroForm.getField("Multiline");
             float fontSizeMultiline = getFontSizeFromAppearanceStream(fieldMultiline);
             
-            PDTextField fieldSingleline = (PDTextField) acroForm.getField("Singleline");
+            PDTextField fieldSingleline = (PDTextField) localAcroForm.getField("Singleline");
             float fontSizeSingleline = getFontSizeFromAppearanceStream(fieldSingleline);
             
-            PDTextField fieldMultilineAutoscale = (PDTextField) acroForm.getField("MultilineAutoscale");
+            PDTextField fieldMultilineAutoscale = (PDTextField) localAcroForm.getField("MultilineAutoscale");
             float fontSizeMultilineAutoscale = getFontSizeFromAppearanceStream(fieldMultilineAutoscale);
             
-            PDTextField fieldSinglelineAutoscale = (PDTextField) acroForm.getField("SinglelineAutoscale");
+            PDTextField fieldSinglelineAutoscale = (PDTextField) localAcroForm.getField("SinglelineAutoscale");
             float fontSizeSinglelineAutoscale = getFontSizeFromAppearanceStream(fieldSinglelineAutoscale);
             
             fieldMultiline.setValue("Multiline - Fixed");
@@ -148,7 +148,7 @@ class MultilineFieldsTest
             assertEquals(fontSizeMultilineAutoscale, getFontSizeFromAppearanceStream(fieldMultilineAutoscale), 0.001f);
             // compare rendering
             File file = new File(OUT_DIR, filename);
-            document.save(file);
+            doc.save(file);
             if (!TestPDFToImage.doTestFile(file, IN_DIR.getAbsolutePath(), OUT_DIR.getAbsolutePath()))
             {
                 // don't fail, rendering is different on different systems, result must be viewed manually
@@ -162,9 +162,9 @@ class MultilineFieldsTest
     void testMultilineBreak() throws IOException
     {
         final String TEST_PDF = "PDFBOX-3835-input-acrobat-wrap.pdf";
-        try (PDDocument document = Loader.loadPDF(new File(IN_DIR, TEST_PDF)))
+        try (PDDocument doc = Loader.loadPDF(new File(IN_DIR, TEST_PDF)))
         {
-            PDAcroForm localAcroForm = document.getDocumentCatalog().getAcroForm();
+            PDAcroForm localAcroForm = doc.getDocumentCatalog().getAcroForm();
             
             // Get and store the field sizes in the original PDF
             PDTextField fieldInput = (PDTextField) localAcroForm.getField("filled");
