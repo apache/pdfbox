@@ -101,15 +101,16 @@ class MultilineFieldsTest
         if (!TestPDFToImage.doTestFile(file, IN_DIR.getAbsolutePath(), OUT_DIR.getAbsolutePath()))
         {
             // don't fail, rendering is different on different systems, result must be viewed manually
-            System.err.println ("Rendering of " + file + " failed or is not identical to expected rendering in " + IN_DIR + " directory");
+            System.err.println("Rendering of " + file + " failed or is not identical to expected rendering in " + IN_DIR + " directory");
         }       
     }
 
-    // Test for PDFBOX-3812
+    // Test for PDFBOX-3812 and PDFBOX-6345
     @Test
     void testMultilineAuto() throws IOException
     {
-        try (PDDocument document = Loader.loadPDF(new File(IN_DIR, "PDFBOX3812-acrobat-multiline-auto.pdf")))
+        String filename = "PDFBOX3812-acrobat-multiline-auto.pdf";
+        try (PDDocument document = Loader.loadPDF(new File(IN_DIR, filename)))
         {
             PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
             
@@ -135,6 +136,24 @@ class MultilineFieldsTest
             assertEquals(fontSizeSingleline, getFontSizeFromAppearanceStream(fieldSingleline), 0.001f);
             assertEquals(fontSizeMultilineAutoscale, getFontSizeFromAppearanceStream(fieldMultilineAutoscale), 0.001f);
             assertEquals(fontSizeSinglelineAutoscale, getFontSizeFromAppearanceStream(fieldSinglelineAutoscale), 0.025f);
+
+            // PDFBOX-6345: a manual approach shows that this specific text should be able to be
+            // wrapped at size 12, but it calculated 11 before the change.
+            fieldMultilineAutoscale.setValue("Lorem ipsum dolor sit amet, consetetur sadipscing elitr, "
+                    + "sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed "
+                    + "diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd "
+                    + "gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet."
+                    + "Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. "
+                    + "Lorem ipsum dol");
+            assertEquals(fontSizeMultilineAutoscale, getFontSizeFromAppearanceStream(fieldMultilineAutoscale), 0.001f);
+            // compare rendering
+            File file = new File(OUT_DIR, filename);
+            document.save(file);
+            if (!TestPDFToImage.doTestFile(file, IN_DIR.getAbsolutePath(), OUT_DIR.getAbsolutePath()))
+            {
+                // don't fail, rendering is different on different systems, result must be viewed manually
+                System.err.println("Rendering of " + file + " failed or is not identical to expected rendering in " + IN_DIR + " directory");
+            }
         }
     }
 
