@@ -43,7 +43,7 @@ public class MultilineFieldsTest
     private static final String TEST_VALUE = "Lorem ipsum dolor sit amet, consetetur sadipscing elitr, " +
             "sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam";
 
-    
+
     private PDDocument document;
     private PDAcroForm acroForm;
 
@@ -93,7 +93,7 @@ public class MultilineFieldsTest
 
         field = (PDTextField) acroForm.getField("AlignRight-Border_Wide");
         field.setValue(TEST_VALUE);
-        
+
         // compare rendering
         File file = new File(OUT_DIR, NAME_OF_PDF);
         document.save(file);
@@ -102,7 +102,7 @@ public class MultilineFieldsTest
         {
             // don't fail, rendering is different on different systems, result must be viewed manually
             System.err.println("Rendering of " + file + " failed or is not identical to expected rendering in " + IN_DIR + " directory");
-        }       
+        }
     }
 
     // Test for PDFBOX-3812 and PDFBOX-6345
@@ -181,15 +181,15 @@ public class MultilineFieldsTest
 
     private float getFontSizeFromAppearanceStream(PDField field) throws IOException
     {
-    	PDAnnotationWidget widget = field.getWidgets().get(0);
-    	PDFStreamParser parser = new PDFStreamParser(widget.getNormalAppearanceStream());
-    	
-    	Object token = parser.parseNextToken();
-    	    	
-    	while (token != null)
-    	{
+        PDAnnotationWidget widget = field.getWidgets().get(0);
+        PDFStreamParser parser = new PDFStreamParser(widget.getNormalAppearanceStream());
+
+        Object token = parser.parseNextToken();
+
+        while (token != null)
+        {
             if (token instanceof COSName && ((COSName) token).getName().equals("Helv"))
-    		{
+            {
                 token = parser.parseNextToken();
                 if (token != null && token instanceof COSNumber)
                 {
@@ -203,28 +203,28 @@ public class MultilineFieldsTest
 
     private List<String> getTextLinesFromAppearanceStream(PDField field) throws IOException
     {
-    	PDAnnotationWidget widget = field.getWidgets().get(0);
-    	PDFStreamParser parser = new PDFStreamParser(widget.getNormalAppearanceStream());
-    	
+        PDAnnotationWidget widget = field.getWidgets().get(0);
+        PDFStreamParser parser = new PDFStreamParser(widget.getNormalAppearanceStream());
+
         Object token = parser.parseNextToken();
-        
+
         List<String> lines = new ArrayList<String>();
-    	    	
-    	while (token != null)
-    	{
+
+        while (token != null)
+        {
             if (token instanceof COSString)
-    		{
+            {
                 lines.add(((COSString) token).getString());
             }
             token = parser.parseNextToken();
         }
         return lines;
     }
-    
+
     @After
     public void tearDown() throws IOException
     {
         document.close();
     }
-    
+
 }
