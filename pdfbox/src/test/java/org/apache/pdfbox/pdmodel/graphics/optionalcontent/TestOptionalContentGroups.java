@@ -28,10 +28,6 @@ import java.util.List;
 import java.util.Set;
 import javax.imageio.ImageIO;
 
-import junit.framework.TestCase;
-import static junit.framework.TestCase.assertFalse;
-import static junit.framework.TestCase.assertTrue;
-
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
@@ -48,27 +44,38 @@ import org.apache.pdfbox.pdmodel.graphics.optionalcontent.PDOptionalContentPrope
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFMarkedContentExtractor;
 import org.apache.pdfbox.text.TextPosition;
-import org.junit.Assert;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import org.junit.BeforeClass;
+import org.junit.FixMethodOrder;
+import org.junit.Test;
+import org.junit.runners.MethodSorters;
 
 /**
  * Tests optional content group functionality (also called layers).
  */
-public class TestOptionalContentGroups extends TestCase
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+public class TestOptionalContentGroups
 {
-    private final File testResultsDir = new File("target/test-output");
+    private static final File TESTRESULTSDIR = new File("target/test-output");
 
-    @Override
-    protected void setUp() throws Exception
+    @BeforeClass
+    public static void setUp()
     {
-        super.setUp();
-        testResultsDir.mkdirs();
+        TESTRESULTSDIR.mkdirs();
     }
 
     /**
      * Tests OCG generation.
-     * @throws Exception if an error occurs
+     * @throws IOException if an error occurs
      */
-    public void testOCGGeneration() throws Exception
+    @Test
+    public void test1OCGGeneration() throws IOException
     {
         PDDocument doc = new PDDocument();
         try
@@ -148,7 +155,7 @@ public class TestOptionalContentGroups extends TestCase
 
             contentStream.close();
 
-            File targetFile = new File(testResultsDir, "ocg-generation.pdf");
+            File targetFile = new File(TESTRESULTSDIR, "ocg-generation.pdf");
             doc.save(targetFile.getAbsolutePath());
         }
         finally
@@ -159,20 +166,16 @@ public class TestOptionalContentGroups extends TestCase
 
     /**
      * Tests OCG functions on a loaded PDF.
-     * @throws Exception if an error occurs
+     * @throws IOException if an error occurs
      */
-    public void testOCGConsumption() throws Exception
+    @Test
+    public void test2OCGConsumption() throws IOException
     {
-        File pdfFile = new File(testResultsDir, "ocg-generation.pdf");
-        if (!pdfFile.exists())
-        {
-            testOCGGeneration();
-        }
-
+        File pdfFile = new File(TESTRESULTSDIR, "ocg-generation.pdf");
         PDDocument doc = PDDocument.load(pdfFile);
         try
         {
-            assertEquals(1.5f, doc.getVersion());
+            assertEquals(1.5f, doc.getVersion(), 0);
             PDDocumentCatalog catalog = doc.getDocumentCatalog();
 
             PDPage page = doc.getPage(0);
@@ -259,7 +262,8 @@ public class TestOptionalContentGroups extends TestCase
         return sb.toString();
     }
 
-    public void testOCGsWithSameNameCanHaveDifferentVisibility() throws Exception
+    @Test
+    public void testOCGsWithSameNameCanHaveDifferentVisibility() throws IOException
     {
         PDDocument doc = new PDDocument();
         try
@@ -323,7 +327,7 @@ public class TestOptionalContentGroups extends TestCase
 
             contentStream.close();
 
-            File targetFile = new File(testResultsDir, "ocg-generation-same-name.pdf");
+            File targetFile = new File(TESTRESULTSDIR, "ocg-generation-same-name.pdf");
             doc.save(targetFile.getAbsolutePath());
         }
         finally
@@ -338,6 +342,7 @@ public class TestOptionalContentGroups extends TestCase
      *
      * @throws IOException
      */
+    @Test
     public void testOCGGenerationSameNameCanHaveSameVisibilityOff() throws IOException
     {
         BufferedImage expectedImage;
@@ -430,17 +435,17 @@ public class TestOptionalContentGroups extends TestCase
 
             doc.getDocumentCatalog().setPageMode(PageMode.USE_OPTIONAL_CONTENT);
 
-            File targetFile = new File(testResultsDir, "ocg-generation-same-name-off.pdf");
+            File targetFile = new File(TESTRESULTSDIR, "ocg-generation-same-name-off.pdf");
             doc.save(targetFile.getAbsolutePath());
             doc.close();
 
             // render PDF with science disabled and alternatives with same name enabled
-            doc = PDDocument.load(new File(testResultsDir, "ocg-generation-same-name-off.pdf"));
+            doc = PDDocument.load(new File(TESTRESULTSDIR, "ocg-generation-same-name-off.pdf"));
             doc.getDocumentCatalog().getOCProperties().setGroupEnabled("background", false);
             doc.getDocumentCatalog().getOCProperties().setGroupEnabled("science", false);
             doc.getDocumentCatalog().getOCProperties().setGroupEnabled("alternative", true);
             actualImage = new PDFRenderer(doc).renderImage(0, 2);
-            ImageIO.write(actualImage, "png", new File(testResultsDir, "ocg-generation-same-name-off-actual.png"));
+            ImageIO.write(actualImage, "png", new File(TESTRESULTSDIR, "ocg-generation-same-name-off-actual.png"));
         }
         finally
         {
@@ -481,7 +486,7 @@ public class TestOptionalContentGroups extends TestCase
             contentStream.close();
 
             expectedImage = new PDFRenderer(doc2).renderImage(0, 2);
-            ImageIO.write(expectedImage, "png", new File(testResultsDir, "ocg-generation-same-name-off-expected.png"));
+            ImageIO.write(expectedImage, "png", new File(TESTRESULTSDIR, "ocg-generation-same-name-off-expected.png"));
         }
         finally
         {
@@ -491,6 +496,6 @@ public class TestOptionalContentGroups extends TestCase
         // compare images
         DataBufferInt expectedData = (DataBufferInt) expectedImage.getRaster().getDataBuffer();
         DataBufferInt actualData = (DataBufferInt) actualImage.getRaster().getDataBuffer();
-        Assert.assertArrayEquals(expectedData.getData(), actualData.getData());
+        assertArrayEquals(expectedData.getData(), actualData.getData());
     }
 }
