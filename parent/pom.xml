@@ -256,6 +256,7 @@
                         </inputExcludes>
                     </configuration>
                 </plugin>
+                <!-- can't update to 6, needs jdk17 -->
                 <plugin>
                     <groupId>org.apache.felix</groupId>
                     <artifactId>maven-bundle-plugin</artifactId>
