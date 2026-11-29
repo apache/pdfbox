@@ -27,6 +27,7 @@ import static org.junit.Assert.fail;
 
 import java.io.File;
 import java.io.IOException;
+import org.apache.pdfbox.io.IOUtils;
 
 import org.apache.pdfbox.preflight.PreflightDocument;
 import org.apache.pdfbox.preflight.ValidationResult;
@@ -68,46 +69,32 @@ public class TestMetadataFiles
     private boolean checkPDF(File pdf)
     {
         PreflightDocument document = null;
-        boolean testResult = false;
-        if (pdf.exists())
+        assertTrue(pdf.exists());
+        ValidationResult result = null;
+        try
         {
-            ValidationResult result = null;
-            try
-            {
-                PreflightParser parser = new PreflightParser(pdf);
-                parser.parse();
-                document = (PreflightDocument) parser.getPDDocument();
-                document.validate();
-                result = document.getResult();
-            }
-            catch (SyntaxValidationException e)
-            {
-                result = e.getResult();
-            }
-            catch (IOException e)
-            {
-                fail("An exception occurred while parsing the PDF " + pdf + ": " + e);
-            }
-            if (result != null)
-            {
-                testResult = result.isValid();
-            }
-            if (document != null)
-            {
-                try
-                {
-                    document.close();
-                }
-                catch (IOException e)
-                {
-                    // shouldn't happen;
-                }
-            }
+            PreflightParser parser = new PreflightParser(pdf);
+            parser.parse();
+            document = (PreflightDocument) parser.getPDDocument();
+            document.validate();
+            result = document.getResult();
         }
-        else
+        catch (SyntaxValidationException e)
         {
-            fail("Can't find the given file " + pdf);
+            result = e.getResult();
         }
-        return testResult;
+        catch (IOException e)
+        {
+            fail("An IOException occurred while parsing the PDF " + pdf + ": " + e);
+        }
+        finally
+        {
+            IOUtils.closeQuietly(document);
+        }
+        if (result != null)
+        {
+            return result.isValid();
+        }
+        return false;
     }
 }
