@@ -18,7 +18,6 @@ package org.apache.pdfbox.pdmodel.graphics.optionalcontent;
 
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -55,20 +54,25 @@ import org.apache.pdfbox.pdmodel.graphics.optionalcontent.PDOptionalContentPrope
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFMarkedContentExtractor;
 import org.apache.pdfbox.text.TextPosition;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 
 /**
  * Tests optional content group functionality (also called layers).
  */
+@TestMethodOrder(OrderAnnotation.class)
 class TestOptionalContentGroups
 {
-    private static final File testResultsDir = new File("target/test-output");
+    private static final File TESTRESULTSDIR = new File("target/test-output");
 
     @BeforeAll
     static void setUp()
     {
-        testResultsDir.mkdirs();
+        TESTRESULTSDIR.mkdirs();
     }
 
     /**
@@ -76,7 +80,8 @@ class TestOptionalContentGroups
      * @throws Exception if an error occurs
      */
     @Test
-    void testOCGGeneration() throws Exception
+    @Order(1)
+    void testOCGGeneration() throws IOException
     {
         try (PDDocument doc = new PDDocument())
         {
@@ -155,24 +160,20 @@ class TestOptionalContentGroups
                 contentStream.endMarkedContent();
             }
 
-            File targetFile = new File(testResultsDir, "ocg-generation.pdf");
+            File targetFile = new File(TESTRESULTSDIR, "ocg-generation.pdf");
             doc.save(targetFile.getAbsolutePath());
         }
     }
 
     /**
      * Tests OCG functions on a loaded PDF.
-     * @throws Exception if an error occurs
+     * @throws IOException if an error occurs
      */
     @Test
-    void testOCGConsumption() throws Exception
+    @Order(2)
+    void testOCGConsumption() throws IOException
     {
-        File pdfFile = new File(testResultsDir, "ocg-generation.pdf");
-        if (!pdfFile.exists())
-        {
-            testOCGGeneration();
-        }
-
+        File pdfFile = new File(TESTRESULTSDIR, "ocg-generation.pdf");
         try (PDDocument doc = Loader.loadPDF(pdfFile))
         {
             assertEquals(1.6f, doc.getVersion());
@@ -256,7 +257,7 @@ class TestOptionalContentGroups
     }
 
     @Test
-    void testOCGsWithSameNameCanHaveDifferentVisibility() throws Exception
+    void testOCGsWithSameNameCanHaveDifferentVisibility() throws IOException
     {
         try (PDDocument doc = new PDDocument())
         {
@@ -319,7 +320,7 @@ class TestOptionalContentGroups
                 contentStream.endMarkedContent();
             }
 
-            File targetFile = new File(testResultsDir, "ocg-generation-same-name.pdf");
+            File targetFile = new File(TESTRESULTSDIR, "ocg-generation-same-name.pdf");
             doc.save(targetFile.getAbsolutePath());
         }
     }
@@ -422,7 +423,7 @@ class TestOptionalContentGroups
 
             doc.getDocumentCatalog().setPageMode(PageMode.USE_OPTIONAL_CONTENT);
 
-            File targetFile = new File(testResultsDir, "ocg-generation-same-name-off.pdf");
+            File targetFile = new File(TESTRESULTSDIR, "ocg-generation-same-name-off.pdf");
             doc.save(targetFile.getAbsolutePath());
         }
 
@@ -458,18 +459,18 @@ class TestOptionalContentGroups
             }
 
             expectedImage = new PDFRenderer(doc).renderImage(0, 2);
-            ImageIO.write(expectedImage, "png", new File(testResultsDir, "ocg-generation-same-name-off-expected.png"));
+            ImageIO.write(expectedImage, "png", new File(TESTRESULTSDIR, "ocg-generation-same-name-off-expected.png"));
         }
 
         // render PDF with science disabled and alternatives with same name enabled
         try (PDDocument doc = Loader
-                .loadPDF(new File(testResultsDir, "ocg-generation-same-name-off.pdf")))
+                .loadPDF(new File(TESTRESULTSDIR, "ocg-generation-same-name-off.pdf")))
         {
             doc.getDocumentCatalog().getOCProperties().setGroupEnabled("background", false);
             doc.getDocumentCatalog().getOCProperties().setGroupEnabled("science", false);
             doc.getDocumentCatalog().getOCProperties().setGroupEnabled("alternative", true);
             actualImage = new PDFRenderer(doc).renderImage(0, 2);
-            ImageIO.write(actualImage, "png", new File(testResultsDir, "ocg-generation-same-name-off-actual.png"));
+            ImageIO.write(actualImage, "png", new File(TESTRESULTSDIR, "ocg-generation-same-name-off-actual.png"));
         }
 
         // compare images
