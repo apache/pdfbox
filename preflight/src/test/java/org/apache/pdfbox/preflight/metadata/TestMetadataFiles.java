@@ -61,27 +61,20 @@ class TestMetadataFiles
 
     private boolean checkPDF(File pdf)
     {
-        boolean testResult = false;
-        if (pdf.exists())
+        assertTrue(pdf.exists());
+        ValidationResult result = null;
+        try
         {
-            ValidationResult result = null;
-            try
-            {
-                result = PreflightParser.validate(pdf);
-            }
-            catch (IOException e)
-            {
-                fail("An exception occurred while parsing the PDF " + pdf + ": " + e);
-            }
-            if (result != null)
-            {
-                testResult = result.isValid();
-            }
+            result = PreflightParser.validate(pdf);
         }
-        else
+        catch (IOException e)
         {
-            fail("Can't find the given file " + pdf);
+            fail("An IOException occurred while parsing the PDF " + pdf + ": " + e);
         }
-        return testResult;
+        if (result != null)
+        {
+            return result.isValid();
+        }
+        return false;
     }
 }
