@@ -41,6 +41,7 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceEntry;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -406,10 +407,7 @@ class TestRadioButtons
     void testPDFBox6178NonAsciiRadioButtonValue() throws IOException
     {
         File pdfFile = new File("target/pdfs/PDFBOX-6178.pdf");
-        if (!pdfFile.exists())
-        {
-            return;  // Skip test if PDF not available
-        }
+        assumeTrue(pdfFile.exists()); // Skip test if PDF not available
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
