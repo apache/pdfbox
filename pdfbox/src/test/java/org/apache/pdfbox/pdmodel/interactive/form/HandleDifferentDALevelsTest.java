@@ -87,7 +87,6 @@ class HandleDifferentDALevelsTest
         }
     }
     
-    // TODO: enable the test after issue 3687 has been fixed
     @Test
     void checkDifferentLayout() throws IOException
     {
