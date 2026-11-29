@@ -19,12 +19,13 @@ package org.apache.pdfbox.rendering;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.Arrays;
 import javax.imageio.ImageIO;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -252,12 +253,17 @@ public class TestPDFToImage
                 {
                     failed = true;
                     LOG.warn("*** TEST FAILURE *** Input missing for file: " + inFile.getName());
+                    continue;
                 }
-                else if (!filesAreIdentical(outFile, inFile))
+                byte[] baIn = Files.readAllBytes(inFile.toPath());
+                byte[] baOut = Files.readAllBytes(outFile.toPath());
+                if (!Arrays.equals(baIn, baOut))
                 {
                     // different files might still have identical content
                     // save the difference (if any) into a diff image
-                    BufferedImage bim3 = diffImages(ImageIO.read(inFile), ImageIO.read(outFile));
+                    BufferedImage bim3 = diffImages(
+                            ImageIO.read(new ByteArrayInputStream(baIn)), 
+                            ImageIO.read(new ByteArrayInputStream(baOut)));
                     if (bim3 != null)
                     {
                         failed = true;
@@ -292,60 +298,4 @@ public class TestPDFToImage
 
         return !failed;
     }
-
-    private static boolean filesAreIdentical(File left, File right) throws IOException
-    {
-        //http://forum.java.sun.com/thread.jspa?threadID=688105&messageID=4003259
-        //http://web.archive.org/web/20060515173719/http://forum.java.sun.com/thread.jspa?threadID=688105&messageID=4003259
-
-        /* -- I reworked ASSERT's into IF statement -- dwilson
-         assert left != null;
-         assert right != null;
-         assert left.exists();
-         assert right.exists();
-         */
-        if (left != null && right != null && left.exists() && right.exists())
-        {
-            if (left.length() != right.length())
-            {
-                return false;
-            }
-
-            FileInputStream lin = new FileInputStream(left);
-            FileInputStream rin = new FileInputStream(right);
-            try
-            {
-                byte[] lbuffer = new byte[4096];
-                byte[] rbuffer = new byte[lbuffer.length];
-                int lcount;
-                while ((lcount = lin.read(lbuffer)) > 0)
-                {
-                    int bytesRead = 0;
-                    int rcount;
-                    while ((rcount = rin.read(rbuffer, bytesRead, lcount - bytesRead)) > 0)
-                    {
-                        bytesRead += rcount;
-                    }
-                    for (int byteIndex = 0; byteIndex < lcount; byteIndex++)
-                    {
-                        if (lbuffer[byteIndex] != rbuffer[byteIndex])
-                        {
-                            return false;
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                lin.close();
-                rin.close();
-            }
-            return true;
-        }
-        else
-        {
-            return false;
-        }
-    }
-
 }
