@@ -20,6 +20,7 @@ import java.io.IOException;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.stream.StreamSupport;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
@@ -52,11 +53,7 @@ class PDFieldTreeTest
         {
             PDDocumentCatalog catalog = doc.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm();
-            int count = 0;
-            for (PDField field : acroForm.getFieldTree())
-            {
-                ++count;
-            }
+            long count = StreamSupport.stream(acroForm.getFieldTree().spliterator(), false).count();
             Assertions.assertEquals(4, count);
         }
     }
