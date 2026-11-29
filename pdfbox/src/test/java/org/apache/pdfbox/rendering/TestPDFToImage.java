@@ -316,28 +316,22 @@ public class TestPDFToImage
                 InputStream isOut = new FileInputStream(outFile);
                 byte[] baOut = IOUtils.toByteArray(isOut);
                 isOut.close();
+                BufferedImage bim3 = null;
                 if (!Arrays.equals(baIn, baOut))
                 {
                     // different files might still have identical content
                     // save the difference (if any) into a diff image
-                    BufferedImage bim3 = diffImages(
+                    bim3 = diffImages(
                             ImageIO.read(new ByteArrayInputStream(baIn)), 
                             ImageIO.read(new ByteArrayInputStream(baOut)));
-                    if (bim3 != null)
-                    {
-                        failed = true;
-                        LOG.warn("*** TEST FAILURE *** Input and output not identical for file: " + inFile.getName());
-                        ImageIO.write(bim3, "png", new File(outFile.getAbsolutePath() + "-diff.png"));
-                        System.err.println("Files differ: "  + inFile.getAbsolutePath() + "\n" +
-                                           "              " + outFile.getAbsolutePath());
-                    }
-                    else
-                    {
-                        LOG.info("*** TEST OK *** for file: " + inFile.getName());
-                        LOG.info("Deleting: " + outFile.getName());
-                        outFile.delete();
-                        outFile.deleteOnExit();
-                    }
+                }
+                if (bim3 != null)
+                {
+                    failed = true;
+                    LOG.warn("*** TEST FAILURE *** Input and output not identical for file: " + inFile.getName());
+                    ImageIO.write(bim3, "png", new File(outFile.getAbsolutePath() + "-diff.png"));
+                    System.err.println("Files differ: " + inFile.getAbsolutePath() + "\n" +
+                                       "              " + outFile.getAbsolutePath());
                 }
                 else
                 {
