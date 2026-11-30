@@ -87,87 +87,21 @@ public class Type2CharStringParser
             subrNesting = 0;
             sequence = new ArrayList<Object>();
         }
-        else
-        {
-            if (subrNesting >= MAX_SUBR_NESTING)
-            {
-                throw new IOException("Subroutines are nested more than " + MAX_SUBR_NESTING
-                        + " levels deep in font " + fontName);
-            }
-            subrNesting++;
-        }
         DataInput input = new DataInput(bytes);
-        boolean localSubroutineIndexProvided = localSubrIndex != null && localSubrIndex.length > 0;
-        boolean globalSubroutineIndexProvided = globalSubrIndex != null && globalSubrIndex.length > 0;
 
         while (input.hasRemaining())
         {
             int b0 = input.readUnsignedByte();
-            if (b0 == 10 && localSubroutineIndexProvided) 
-            { // process subr command
-                Integer operand=(Integer)sequence.remove(sequence.size()-1);
-                //get subrbias
-                int bias = 0;
-                int nSubrs = localSubrIndex.length;
-                
-                if (nSubrs < 1240)
-                {
-                    bias = 107;
-                }
-                else if (nSubrs < 33900) 
-                {
-                    bias = 1131;
-                }
-                else 
-                {
-                    bias = 32768;
-                }
-                int subrNumber = bias+operand;
-                if (subrNumber < localSubrIndex.length)
-                {
-                    byte[] subrBytes = localSubrIndex[subrNumber];
-                    parse(subrBytes, globalSubrIndex, localSubrIndex, false);
-                    Object lastItem=sequence.get(sequence.size()-1);
-                    if (lastItem instanceof CharStringCommand && ((CharStringCommand)lastItem).getKey().getValue()[0] == 11)
-                    {
-                        sequence.remove(sequence.size()-1); // remove "return" command
-                    }
-                }
-
-            } 
-            else if (b0 == 29 && globalSubroutineIndexProvided) 
-            { // process globalsubr command
-                Integer operand=(Integer)sequence.remove(sequence.size()-1);
-                //get subrbias
-                int bias;
-                int nSubrs = globalSubrIndex.length;
-                
-                if (nSubrs < 1240)
-                {
-                    bias = 107;
-                }
-                else if (nSubrs < 33900) 
-                {
-                    bias = 1131;
-                }
-                else 
-                {
-                    bias = 32768;
-                }
-                
-                int subrNumber = bias+operand;
-                if (subrNumber < globalSubrIndex.length)
-                {
-                    byte[] subrBytes = globalSubrIndex[subrNumber];
-                    parse(subrBytes, globalSubrIndex, localSubrIndex, false);
-                    Object lastItem=sequence.get(sequence.size()-1);
-                    if (lastItem instanceof CharStringCommand && ((CharStringCommand)lastItem).getKey().getValue()[0]==11) 
-                    {
-                        sequence.remove(sequence.size()-1); // remove "return" command
-                    }
-                }
-
-            } 
+            if (b0 == 10)
+            {
+                // process subr command
+                processCallSubr(globalSubrIndex, localSubrIndex);
+            }
+            else if (b0 == 29)
+            {
+                // process globalsubr command
+                processCallGSubr(globalSubrIndex, localSubrIndex);
+            }
             else if (b0 >= 0 && b0 <= 27)
             {
                 sequence.add(readCommand(b0, input));
@@ -190,6 +124,64 @@ public class Type2CharStringParser
             }
         }
         return sequence;
+    }
+
+    private void processCallSubr(byte[][] globalSubrIndex, byte[][] localSubrIndex)
+            throws IOException
+    {
+        if (localSubrIndex != null && localSubrIndex.length > 0)
+        {
+            byte[] subrBytes = getSubrBytes(localSubrIndex);
+            processSubr(globalSubrIndex, localSubrIndex, subrBytes);
+        }
+    }
+
+    private void processCallGSubr(byte[][] globalSubrIndex, byte[][] localSubrIndex)
+            throws IOException
+    {
+        if (globalSubrIndex != null && globalSubrIndex.length > 0)
+        {
+            byte[] subrBytes = getSubrBytes(globalSubrIndex);
+            processSubr(globalSubrIndex, localSubrIndex, subrBytes);
+        }
+    }
+
+    private void processSubr(byte[][] globalSubrIndex, byte[][] localSubrIndex,
+            byte[] subrBytes) throws IOException
+    {
+        if (subrNesting >= MAX_SUBR_NESTING)
+        {
+            throw new IOException("Subroutines are nested more than " + MAX_SUBR_NESTING
+                    + " levels deep in font " + fontName);
+        }
+        subrNesting++;
+        parse(subrBytes, globalSubrIndex, localSubrIndex, false);
+        Object lastItem = sequence.get(sequence.size() - 1);
+        if (lastItem instanceof CharStringCommand
+                && ((CharStringCommand) lastItem).getKey().getValue()[0] == 11)
+        {
+            sequence.remove(sequence.size() - 1); // remove "return" command
+        }
+    }
+
+    private byte[] getSubrBytes(byte[][] subrIndex)
+    {
+        int subrNumber = calculateSubrNumber((Integer) sequence.remove(sequence.size() - 1),
+                subrIndex.length);
+        return subrNumber < subrIndex.length ? subrIndex[subrNumber] : null;
+    }
+
+    private int calculateSubrNumber(int operand, int subrIndexlength)
+    {
+        if (subrIndexlength < 1240)
+        {
+            return 107 + operand;
+        }
+        if (subrIndexlength < 33900)
+        {
+            return 1131 + operand;
+        }
+        return 32768 + operand;
     }
 
     private CharStringCommand readCommand(int b0, DataInput input) throws IOException
