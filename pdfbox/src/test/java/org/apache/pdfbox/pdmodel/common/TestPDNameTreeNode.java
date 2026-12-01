@@ -17,6 +17,7 @@
 package org.apache.pdfbox.pdmodel.common;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -109,5 +110,19 @@ public class TestPDNameTreeNode extends TestCase
         Assert.assertEquals("Xenon", this.node4.getLowerLimit());
 
         Assert.assertEquals(null, this.node1.getLowerLimit());
+    }
+
+    /**
+     * Test that kid cycles don't bring a stack overflow.
+     *
+     * @throws IOException
+     */
+    public void testCycle() throws IOException
+    {
+        PDIntegerNameTreeNode treeNode = new PDIntegerNameTreeNode();
+        List<PDIntegerNameTreeNode> list = new ArrayList<PDIntegerNameTreeNode>();
+        list.add(treeNode); // 😮
+        treeNode.setKids(list);
+        treeNode.getTreeAsMap();
     }
 }
