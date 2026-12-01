@@ -209,6 +209,6 @@ class TestPDNumberTreeNode
         List<PDNumberTreeNode> list = new ArrayList<>();
         list.add(treeNode); // 😮
         treeNode.setKids(list);
-        assertDoesNotThrow(() -> treeNode.getTreeAsMap());
+        assertDoesNotThrow(treeNode::getTreeAsMap);
     }
 }

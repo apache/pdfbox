@@ -127,6 +127,6 @@ class TestPDNameTreeNode
         List<PDIntegerNameTreeNode> list = new ArrayList<>();
         list.add(treeNode); // 😮
         treeNode.setKids(list);
-        assertDoesNotThrow(() -> treeNode.getTreeAsMap());
+        assertDoesNotThrow(treeNode::getTreeAsMap);
     }
 }
