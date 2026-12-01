@@ -993,12 +993,13 @@ public class COSWriter implements ICOSVisitor, Closeable
             else if( current instanceof COSObject )
             {
                 COSBase subValue = ((COSObject)current).getObject();
-                if (willEncrypt || incrementalUpdate || subValue instanceof COSDictionary || subValue == null)
+                if (willEncrypt || incrementalUpdate || subValue instanceof COSDictionary || subValue == null || subValue == obj)
                 {
                     // PDFBOX-4308: added willEncrypt to prevent an object
                     // that is referenced several times from being written
                     // direct and indirect, thus getting encrypted
                     // with wrong object number or getting encrypted twice
+                    // PDFBOX-6315: added subValue == obj to avoid stack overflow
                     addObjectToWrite( current );
                     writeReference( current );
                 }
@@ -1088,12 +1089,13 @@ public class COSWriter implements ICOSVisitor, Closeable
                 else if( value instanceof COSObject )
                 {
                     COSBase subValue = ((COSObject)value).getObject();
-                    if (willEncrypt || incrementalUpdate || subValue instanceof COSDictionary || subValue == null)
+                    if (willEncrypt || incrementalUpdate || subValue instanceof COSDictionary || subValue == null || subValue == obj)
                     {
                         // PDFBOX-4308: added willEncrypt to prevent an object
                         // that is referenced several times from being written
                         // direct and indirect, thus getting encrypted
                         // with wrong object number or getting encrypted twice
+                        // PDFBOX-6315: added subValue == obj to avoid stack overflow
                         addObjectToWrite( value );
                         writeReference( value );
                     }
