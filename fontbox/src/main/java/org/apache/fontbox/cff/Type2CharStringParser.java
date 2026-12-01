@@ -38,7 +38,7 @@ public class Type2CharStringParser
 
     // The format allows 10 nested subroutine calls, but fonts in use exceed that. This is only a
     // safeguard against endless recursion.
-    protected static final int MAX_SUBR_NESTING = 150;
+    protected static final int MAX_SUBR_NESTING = 50;
 
     /**
      * Constructs a new Type1CharStringParser object for a Type 1-equivalent font.
@@ -156,6 +156,7 @@ public class Type2CharStringParser
         }
         subrNesting++;
         parse(subrBytes, globalSubrIndex, localSubrIndex, false);
+        subrNesting--;
         Object lastItem = sequence.get(sequence.size() - 1);
         if (lastItem instanceof CharStringCommand
                 && ((CharStringCommand) lastItem).getKey().getValue()[0] == 11)
