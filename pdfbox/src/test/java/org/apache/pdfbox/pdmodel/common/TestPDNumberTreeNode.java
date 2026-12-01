@@ -16,10 +16,12 @@
  */
 package org.apache.pdfbox.pdmodel.common;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -197,4 +199,16 @@ class TestPDNumberTreeNode
         assertNull( this.node1.getLowerLimit() );
     }
 
+    /**
+     * Test that kid cycles don't bring a stack overflow.
+     */
+    @Test
+    void testCycle()
+    {
+        PDNumberTreeNode treeNode = new PDNumberTreeNode(PDTest.class);
+        List<PDNumberTreeNode> list = new ArrayList<>();
+        list.add(treeNode); // 😮
+        treeNode.setKids(list);
+        assertDoesNotThrow(() -> treeNode.getTreeAsMap());
+    }
 }
