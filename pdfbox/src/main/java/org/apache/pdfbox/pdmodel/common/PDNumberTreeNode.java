@@ -20,9 +20,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
@@ -88,10 +90,20 @@ public class PDNumberTreeNode implements COSObjectable
      */
     public List<PDNumberTreeNode> getKids()
     {
+        return getKids(new HashSet<>());
+    }
+
+    private List<PDNumberTreeNode> getKids(Set<COSArray> visited)
+    {
         List<PDNumberTreeNode> retval = null;
         COSArray kids = node.getCOSArray(COSName.KIDS);
         if( kids != null )
         {
+            if (!visited.add(kids))
+            {
+                LOG.warn("Skip cycle in number tree");
+                return null;
+            }
             List<PDNumberTreeNode> pdObjects = new ArrayList<>(kids.size());
             for( int i=0; i<kids.size(); i++ )
             {
@@ -379,6 +391,11 @@ public class PDNumberTreeNode implements COSObjectable
      */
     public Map<Integer,COSObjectable> getTreeAsMap() throws IOException
     {
+        return getTreeAsMap(new HashSet<>());
+    }
+
+    private Map<Integer,COSObjectable> getTreeAsMap(Set<COSArray> visited) throws IOException
+    {
         Map<Integer, COSObjectable> numbers = getNumbers();
         if (numbers == null)
         {
@@ -389,12 +406,12 @@ public class PDNumberTreeNode implements COSObjectable
             // must copy because the map is read only
             numbers = new LinkedHashMap<>(numbers);
         }
-        List<PDNumberTreeNode> kids = getKids();
+        List<PDNumberTreeNode> kids = getKids(visited);
         if (kids != null)
         {
             for (PDNumberTreeNode kid : kids)
             {
-                numbers.putAll(kid.getTreeAsMap());
+                numbers.putAll(kid.getTreeAsMap(visited));
             }
         }
         return numbers;

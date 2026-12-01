@@ -16,6 +16,9 @@
  */
 package org.apache.pdfbox.pdmodel.common;
 
+import java.util.ArrayList;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
@@ -112,5 +115,18 @@ class TestPDNameTreeNode
         assertEquals("Xenon", this.node4.getLowerLimit());
 
         assertEquals(null, this.node1.getLowerLimit());
+    }
+
+    /**
+     * Test that kid cycles don't bring a stack overflow.
+     */
+    @Test
+    void testCycle()
+    {
+        PDIntegerNameTreeNode treeNode = new PDIntegerNameTreeNode();
+        List<PDIntegerNameTreeNode> list = new ArrayList<>();
+        list.add(treeNode); // 😮
+        treeNode.setKids(list);
+        assertDoesNotThrow(() -> treeNode.getTreeAsMap());
     }
 }

@@ -19,6 +19,7 @@ package org.apache.pdfbox.pdmodel.common;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -113,10 +114,20 @@ public abstract class PDNameTreeNode<T extends COSObjectable> implements COSObje
      */
     public List<PDNameTreeNode<T>> getKids()
     {
+        return getKids(new HashSet<>());
+    }
+
+    private List<PDNameTreeNode<T>> getKids(Set<COSArray> visited)
+    {
         List<PDNameTreeNode<T>> retval = null;
         COSArray kids = node.getCOSArray(COSName.KIDS);
         if( kids != null )
         {
+            if (!visited.add(kids))
+            {
+                LOG.warn("Skip cycle in name tree");
+                return null;
+            }
             List<PDNameTreeNode<T>> pdObjects = new ArrayList<>(kids.size());
             for( int i=0; i<kids.size(); i++ )
             {
@@ -416,6 +427,11 @@ public abstract class PDNameTreeNode<T extends COSObjectable> implements COSObje
      */
     public Map<String, T> getTreeAsMap() throws IOException
     {
+        return getTreeAsMap(new HashSet<>());
+    }
+
+    private Map<String, T> getTreeAsMap(Set<COSArray> visited) throws IOException
+    {
         Map<String, T> names = getNames();
         if (names == null)
         {
@@ -426,12 +442,12 @@ public abstract class PDNameTreeNode<T extends COSObjectable> implements COSObje
             // must copy because the map is read only
             names = new LinkedHashMap<>(names);
         }
-        List<PDNameTreeNode<T>> kids = getKids();
+        List<PDNameTreeNode<T>> kids = getKids(visited);
         if (kids != null)
         {
             for (PDNameTreeNode<T> kid : kids)
             {
-                names.putAll(kid.getTreeAsMap());
+                names.putAll(kid.getTreeAsMap(visited));
             }
         }
         return names;
