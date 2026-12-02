@@ -56,7 +56,7 @@ public class GlyphLayoutProcessorAwt extends AbstractGlyphLayoutProcessor implem
      *
      * @param options
      */
-    public GlyphLayoutProcessorAwt(GlyphLayoutProcessorOptions options)
+    public GlyphLayoutProcessorAwt(Options options)
     {
         super(options);
     }
