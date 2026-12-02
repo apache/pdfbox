@@ -80,12 +80,10 @@ public class GlyphLayoutProcessorAwt extends AbstractGlyphLayoutProcessor implem
         int firstMissingCharacter = awtFont.canDisplayUpTo(text);
         if (firstMissingCharacter != -1)
         {
-            char c = text.charAt(firstMissingCharacter);
             int codepoint = text.codePointAt(firstMissingCharacter);
-
             throw new IllegalArgumentException(
-                    String.format("Missing glyph in font '%s' for the character '%c', codePoint: %d (U+%04x).",
-                            awtFont.getName(), c, codepoint, codepoint));
+                    String.format("Missing glyph in font '%s' for the character '%s', codePoint: %d (U+%04x).",
+                            awtFont.getName(), new String(Character.toChars(codepoint)), codepoint, codepoint));
         }
     }
 
