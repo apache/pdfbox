@@ -47,7 +47,7 @@ public class PDFourColours implements COSObjectable
         // ensure that array has 4 items
         if (this.array.size() < 4)
         {
-            for (int i = (this.array.size() - 1); i < 4; i++)
+            for (int i = this.array.size(); i < 4; i++)
             {
                 this.array.add(COSNull.NULL);
             }
