@@ -63,6 +63,9 @@ public class PDFStreamParserTest extends TestCase
         testInlineImage2ops("ID\n12345EI                               EMC", "12345", "EMC");
 
         testInlineImage1op("ID\n12EI5", "12EI5");
+        testInlineImage1op("ID\n12EI5E", "12EI5E");
+        testInlineImage1op("ID\n12EI5EQ", "12EI5EQ");
+        testInlineImage1op("ID\n12EI5I", "12EI5I");
         testInlineImage1op("ID\n12EI5EI", "12EI5");
         testInlineImage1op("ID\n12EI5EI ", "12EI5");
         testInlineImage1op("ID\n12EI5EIQEI", "12EI5EIQ");
