@@ -391,7 +391,7 @@ public class FDFDictionary implements COSObjectable
             List<FDFPage> pages = new ArrayList<FDFPage>(pageArray.size());
             for (int i = 0; i < pageArray.size(); i++)
             {
-                pages.add(new FDFPage((COSDictionary) pageArray.get(i)));
+                pages.add(new FDFPage((COSDictionary) pageArray.getObject(i)));
             }
             retval = new COSArrayList<FDFPage>(pages, pageArray);
         }
@@ -527,7 +527,7 @@ public class FDFDictionary implements COSObjectable
             List<PDFileSpecification> embedded = new ArrayList<PDFileSpecification>(embeddedArray.size());
             for (int i = 0; i < embeddedArray.size(); i++)
             {
-                embedded.add(PDFileSpecification.createFS(embeddedArray.get(i)));
+                embedded.add(PDFileSpecification.createFS(embeddedArray.getObject(i)));
             }
             retval = new COSArrayList<PDFileSpecification>(embedded, embeddedArray);
         }
