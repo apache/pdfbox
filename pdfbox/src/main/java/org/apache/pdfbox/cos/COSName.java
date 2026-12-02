@@ -98,7 +98,7 @@ public final class COSName extends COSBase implements Comparable<COSName>
     public static final COSName BBOX = getPDFName("BBox");
     public static final COSName BC = getPDFName("BC");
     public static final COSName BE = getPDFName("BE");
-    public static final COSName BEAD = getPDFName("BEAD");
+    public static final COSName BEAD = getPDFName("Bead");
     public static final COSName BEFORE = getPDFName("Before");
     public static final COSName BG = getPDFName("BG");
     public static final COSName BITS_PER_COMPONENT = getPDFName("BitsPerComponent");
