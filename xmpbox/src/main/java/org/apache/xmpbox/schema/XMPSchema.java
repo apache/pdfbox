@@ -957,7 +957,7 @@ public class XMPSchema extends AbstractStructuredType
         AbstractField xdefault = null;
         boolean xdefaultFound = false;
         // If alternatives contains x-default in first value
-        if (it.hasNext() && it.next().getAttribute(XmpConstants.LANG_NAME).getValue().equals(XmpConstants.X_DEFAULT))
+        if (it.hasNext() && XmpConstants.X_DEFAULT.equals(it.next().getAttribute(XmpConstants.LANG_NAME).getValue()))
         {
             return;
         }
@@ -965,7 +965,7 @@ public class XMPSchema extends AbstractStructuredType
         while (it.hasNext() && !xdefaultFound)
         {
             xdefault = it.next();
-            if (xdefault.getAttribute(XmpConstants.LANG_NAME).getValue().equals(XmpConstants.X_DEFAULT))
+            if (XmpConstants.X_DEFAULT.equals(xdefault.getAttribute(XmpConstants.LANG_NAME).getValue()))
             {
                 alt.removeProperty(xdefault);
                 xdefaultFound = true;
