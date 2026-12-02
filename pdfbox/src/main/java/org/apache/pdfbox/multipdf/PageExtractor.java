@@ -57,7 +57,7 @@ public class PageExtractor
         this.startPage = startPage;
         this.endPage = endPage;
     }
-    
+
     /**
      * This will take a document and extract the desired pages into a new 
      * document.  Both startPage and endPage are included in the extracted 
@@ -72,7 +72,7 @@ public class PageExtractor
      */
     public PDDocument extract() throws IOException
     {
-        if (endPage - startPage + 1 <= 0)
+        if (endPage - startPage + 1 <= 0 || startPage > sourceDocument.getNumberOfPages())
         {
             return new PDDocument();
         }
