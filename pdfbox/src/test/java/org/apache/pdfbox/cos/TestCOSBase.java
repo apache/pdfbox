@@ -67,7 +67,7 @@ abstract class TestCOSBase
     @SuppressWarnings({"java:S5863"}) // don't flag tests for reflexivity
     protected void testByteArrays(byte[] byteArr1, byte[] byteArr2)
     {
-        assertEquals(byteArr1.length, byteArr1.length);
+        assertEquals(byteArr1.length, byteArr2.length);
         for (int i = 0; i < byteArr1.length; i++)
         {
             assertEquals(byteArr1[i], byteArr2[i]);
