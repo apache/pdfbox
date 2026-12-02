@@ -21,7 +21,11 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
 import org.apache.pdfbox.cos.COSDocument;
+import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.io.RandomAccessBuffer;
 import org.apache.pdfbox.io.RandomAccessBufferedFileInputStream;
 import org.apache.pdfbox.io.RandomAccessRead;
@@ -33,6 +37,7 @@ import org.apache.pdfbox.pdmodel.interactive.digitalsignature.visible.PDVisibleS
  */
 public class SignatureOptions implements Closeable
 {
+    private static final Log LOG = LogFactory.getLog(SignatureOptions.class);
     private COSDocument visualSignature;
     private int preferredSignatureSize;
     private int pageNo;
@@ -157,19 +162,19 @@ public class SignatureOptions implements Closeable
     @Override
     public void close() throws IOException
     {
-        try
+        IOException firstException = null;
+        if (visualSignature != null)
         {
-            if (visualSignature != null)
-            {
-                visualSignature.close();
-            }
+            firstException = IOUtils.closeAndLogException(visualSignature, LOG, "SignatureOptions", firstException);
         }
-        finally
+        if (pdfSource != null)
         {
-            if (pdfSource != null)
-            {
-                pdfSource.close();
-            }
+            firstException = IOUtils.closeAndLogException(pdfSource, LOG, "SignatureOptions", firstException);
+        }
+        // rethrow first exception to keep method contract
+        if (firstException != null)
+        {
+            throw firstException;
         }
     }
 }
