@@ -475,7 +475,7 @@ public class PDDocumentCatalog implements COSObjectable
     /**
      * Returns the page display mode.
      * 
-     * @return the page mode.
+     * @return the PageMode of the document, if not present PageMode.USE_NONE is returned
      */
     public PageMode getPageMode()
     {
