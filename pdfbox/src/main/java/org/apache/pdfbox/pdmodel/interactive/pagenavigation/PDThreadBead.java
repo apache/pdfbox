@@ -52,7 +52,7 @@ public class PDThreadBead implements COSObjectable
     public PDThreadBead()
     {
         bead = new COSDictionary();
-        bead.setName( "Type", "Bead" );
+        bead.setItem(COSName.TYPE, COSName.BEAD);
         setNextBead( this );
         setPreviousBead( this );
     }
