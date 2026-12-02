@@ -41,6 +41,10 @@ public class Type2CharStringParser
     // safeguard against endless recursion.
     protected static final int MAX_SUBR_NESTING = 50;
 
+    // Limit for the total number of subroutine bytes parsed for a single glyph. Subroutines that
+    // call each other repeatedly can otherwise cause exponential work within the nesting limit.
+    protected static final long MAX_SUBR_BYTES = 1L << 20;
+
     private final String fontName;
 
     /**
@@ -148,6 +152,12 @@ public class Type2CharStringParser
         {
             throw new IOException("Subroutines are nested more than " + MAX_SUBR_NESTING
                     + " levels deep in font " + fontName);
+        }
+        glyphData.subrBytes += subrBytes.length;
+        if (glyphData.subrBytes > MAX_SUBR_BYTES)
+        {
+            throw new IOException("Subroutines exceed the limit of " + MAX_SUBR_BYTES
+                    + " bytes in font " + fontName);
         }
         glyphData.subrNesting++;
         parseSequence(subrBytes, globalSubrIndex, localSubrIndex, glyphData);
@@ -261,6 +271,7 @@ public class Type2CharStringParser
         int hstemCount = 0;
         int vstemCount = 0;
         int subrNesting = 0;
+        long subrBytes = 0;
 
         private GlyphData()
         {

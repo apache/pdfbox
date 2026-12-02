@@ -23,8 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 class Type2CharStringParserTest
 {
@@ -39,6 +41,8 @@ class Type2CharStringParserTest
     private static final int SUBR_0 = 32;
     // largest subroutine number with a single byte operand encoding
     private static final int MAX_SINGLE_BYTE_SUBR = 214;
+    // operand 0
+    private static final int NUMBER_0 = 139;
 
     @Test
     void testFixedPointOperand() throws IOException
@@ -106,6 +110,49 @@ class Type2CharStringParserTest
 
         assertThrows(IOException.class,
                 () -> parser.parse(charString, new byte[0][], localSubrIndex));
+    }
+
+    @Test
+    // a separate thread is needed, a CPU bound loop doesn't react to an interrupt
+    @Timeout(value = 10, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void testSubrsCallingNextTwice()
+    {
+        // each subroutine calls the next one twice: 2^49 calls without a limit for the total work;
+        // the chain stays within the nesting limit, so only the limit for the total work stops it
+        int count = Type2CharStringParser.MAX_SUBR_NESTING - 1;
+        assertTrue(count <= MAX_SINGLE_BYTE_SUBR);
+        byte[][] localSubrIndex = new byte[count + 1][];
+        for (int i = 0; i < count; i++)
+        {
+            byte next = (byte) (SUBR_0 + i + 1);
+            localSubrIndex[i] = new byte[] { next, CALLSUBR, next, CALLSUBR, RETURN };
+        }
+        localSubrIndex[count] = new byte[] { RETURN };
+        byte[] charString = { SUBR_0, CALLSUBR, ENDCHAR };
+        Type2CharStringParser parser = new Type2CharStringParser("test");
+
+        assertThrows(IOException.class,
+                () -> parser.parse(charString, new byte[0][], localSubrIndex));
+    }
+
+    @Test
+    void testSubrBytesLimitPerGlyph() throws IOException
+    {
+        // a subroutine using two thirds of the limit
+        byte[] subr = new byte[(int) (Type2CharStringParser.MAX_SUBR_BYTES * 2 / 3)];
+        Arrays.fill(subr, (byte) NUMBER_0);
+        subr[subr.length - 1] = RETURN;
+        byte[][] localSubrIndex = { subr };
+        byte[] callOnce = { SUBR_0, CALLSUBR, ENDCHAR };
+        byte[] callTwice = { SUBR_0, CALLSUBR, SUBR_0, CALLSUBR, ENDCHAR };
+        Type2CharStringParser parser = new Type2CharStringParser("test");
+
+        // the limit applies to each glyph separately
+        parser.parse(callOnce, new byte[0][], localSubrIndex);
+        parser.parse(callOnce, new byte[0][], localSubrIndex);
+        // calling it twice within one glyph exceeds the limit
+        assertThrows(IOException.class,
+                () -> parser.parse(callTwice, new byte[0][], localSubrIndex));
     }
 
     /**
