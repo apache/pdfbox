@@ -216,12 +216,6 @@ public class LZWFilter extends Filter
      */
     private static int findPatternCode(List<byte[]> codeTable, byte[] pattern)
     {
-        // for the first 256 entries, index matches value
-        if (pattern.length == 1)
-        {
-            return pattern[0];
-        }
-
         // no need to test the first 256 + 2 entries against longer patterns
         for (int i = 257; i < codeTable.size(); i++)
         {
