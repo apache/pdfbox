@@ -327,7 +327,7 @@ final class FileSystemFontProvider extends FontProvider
         {
             hash = "";
         }
-        return new FSFontInfo(file, format, postScriptName, null, 0, 0, 0, 0, 0, null, null, hash, file.lastModified());
+        return new FSFontInfo(file, format, postScriptName, null, 0, 0, 0, 0, 0, null, this, hash, file.lastModified());
     }
 
     /**
