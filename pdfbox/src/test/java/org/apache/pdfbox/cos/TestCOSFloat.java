@@ -27,6 +27,7 @@ import junit.framework.TestSuite;
 
 import org.apache.pdfbox.pdfwriter.COSWriter;
 import org.junit.Assert;
+import static org.junit.Assert.assertArrayEquals;
 
 /**
  * Tests {@link COSFloat}.
@@ -297,7 +298,7 @@ public class TestCOSFloat extends TestCOSNumber
                 COSFloat cosFloat = new COSFloat(num);
                 cosFloat.accept(visitor);
                 Assert.assertEquals(floatToString(cosFloat.floatValue()), outStream.toString("ISO-8859-1"));
-                testByteArrays(floatToString(num).getBytes("ISO-8859-1"), outStream.toByteArray());
+                assertArrayEquals(floatToString(num).getBytes("ISO-8859-1"), outStream.toByteArray());
                 outStream.reset();
             }
             catch (IOException e)
@@ -332,7 +333,7 @@ public class TestCOSFloat extends TestCOSNumber
                 cosFloat.writePDF(outStream);
                 Assert.assertEquals(floatToString(cosFloat.floatValue()), outStream.toString("ISO-8859-1"));
                 Assert.assertEquals(floatToString(num), outStream.toString("ISO-8859-1"));
-                testByteArrays(floatToString(num).getBytes("ISO-8859-1"), outStream.toByteArray());
+                assertArrayEquals(floatToString(num).getBytes("ISO-8859-1"), outStream.toByteArray());
                 outStream.reset();
             }
             catch (IOException e)

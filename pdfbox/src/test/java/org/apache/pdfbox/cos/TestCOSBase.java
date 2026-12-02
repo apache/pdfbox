@@ -52,18 +52,4 @@ public abstract class TestCOSBase extends TestCase
         testCOSBase.setDirect(false);
         assertFalse(testCOSBase.isDirect());
     }
-
-    /**
-     * A simple utility function to compare two byte arrays.
-     * @param byteArr1 the expected byte array
-     * @param byteArr2 the byte array being compared
-     */
-    protected void testByteArrays(byte[] byteArr1, byte[] byteArr2)
-    {
-        assertEquals(byteArr1.length, byteArr2.length);
-        for (int i = 0; i < byteArr1.length; i++)
-        {
-            assertEquals(byteArr1[i], byteArr2[i]);
-        }
-    }
 }

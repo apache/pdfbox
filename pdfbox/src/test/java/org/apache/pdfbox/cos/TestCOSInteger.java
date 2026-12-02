@@ -24,6 +24,7 @@ import junit.framework.TestSuite;
 
 import org.apache.pdfbox.pdfwriter.COSWriter;
 import org.junit.Assert;
+import static org.junit.Assert.assertArrayEquals;
 
 /**
  * A test case for COSInteger
@@ -131,7 +132,7 @@ public class TestCOSInteger extends TestCOSNumber
                 index = i;
                 COSInteger cosInt = COSInteger.get(i);
                 cosInt.accept(visitor);
-                testByteArrays(String.valueOf(i).getBytes("ISO-8859-1"), outStream.toByteArray());
+                assertArrayEquals(String.valueOf(i).getBytes("ISO-8859-1"), outStream.toByteArray());
                 outStream.reset();
             }
         }
@@ -155,7 +156,7 @@ public class TestCOSInteger extends TestCOSNumber
                 index = i;
                 COSInteger cosInt = COSInteger.get(i);
                 cosInt.writePDF(outStream);
-                testByteArrays(String.valueOf(i).getBytes("ISO-8859-1"), outStream.toByteArray());
+                assertArrayEquals(String.valueOf(i).getBytes("ISO-8859-1"), outStream.toByteArray());
                 outStream.reset();
             }
         }

@@ -25,6 +25,7 @@ import junit.framework.TestSuite;
 
 import org.apache.pdfbox.pdfwriter.COSWriter;
 import org.junit.Assert;
+import static org.junit.Assert.assertArrayEquals;
 
 /**
  * This will test all of the filters in the PDFBox system.
@@ -176,7 +177,7 @@ public class TestCOSString extends TestCOSBase
     public void testGetBytes()
     {
         COSString str = new COSString(ESC_CHAR_STRING);
-        testByteArrays(ESC_CHAR_STRING.getBytes(), str.getBytes());
+        assertArrayEquals(ESC_CHAR_STRING.getBytes(), str.getBytes());
     }
 
     /**
