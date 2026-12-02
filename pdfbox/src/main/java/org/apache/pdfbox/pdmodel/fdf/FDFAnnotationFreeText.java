@@ -192,9 +192,9 @@ public class FDFAnnotationFreeText extends FDFAnnotation
      * 
      * @return The number of degrees of clockwise rotation.
      */
-    public String getRotation()
+    public int getRotation()
     {
-        return annot.getString(COSName.ROTATE);
+        return annot.getInt(COSName.ROTATE, 0);
     }
 
     /**
