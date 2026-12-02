@@ -47,8 +47,8 @@ class PDStreamTest
             PDStream pdStream = new PDStream(doc, is, (COSArray) null);
             assertTrue(pdStream.getFilters().isEmpty());
             List<String> stopFilters = new ArrayList<>();
-            stopFilters.add(COSName.DCT_DECODE.toString());
-            stopFilters.add(COSName.DCT_DECODE_ABBREVIATION.toString());
+            stopFilters.add(COSName.DCT_DECODE.getName());
+            stopFilters.add(COSName.DCT_DECODE_ABBREVIATION.getName());
             
             is = pdStream.createInputStream(stopFilters);
             assertEquals(12,is.read());
@@ -71,8 +71,8 @@ class PDStreamTest
             PDStream pdStream = new PDStream(doc, is, new COSArray());
             assertEquals(0,pdStream.getFilters().size());
             List<String> stopFilters = new ArrayList<>();
-            stopFilters.add(COSName.DCT_DECODE.toString());
-            stopFilters.add(COSName.DCT_DECODE_ABBREVIATION.toString());
+            stopFilters.add(COSName.DCT_DECODE.getName());
+            stopFilters.add(COSName.DCT_DECODE_ABBREVIATION.getName());
             
             is = pdStream.createInputStream(stopFilters);
             assertEquals(12,is.read());
