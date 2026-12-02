@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.AccessControlException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -47,6 +48,7 @@ import org.apache.fontbox.ttf.TrueTypeFont;
 import org.apache.fontbox.type1.Type1Font;
 import org.apache.fontbox.util.autodetect.FontFileFinder;
 import org.apache.pdfbox.io.RandomAccessReadBufferedFile;
+import org.apache.pdfbox.util.Hex;
 
 /**
  * A FontProvider which searches for fonts on the local filesystem.
@@ -467,16 +469,8 @@ final class FileSystemFontProvider extends FontProvider
         writer.write("|");
         if (fontInfo.panose != null)
         {
-            byte[] bytes = fontInfo.panose.getBytes();
-            for (int i = 0; i < 10; i ++)
-            {
-                String str = Integer.toHexString(bytes[i]);
-                if (str.length() == 1)
-                {
-                    writer.write('0');
-                }
-                writer.write(str);
-            }
+            String str = Hex.getString(Arrays.copyOf(fontInfo.panose.getBytes(), 10));
+            writer.write(str);
         }
         writer.write("|");
         writer.write(fontInfo.file.getAbsolutePath());
@@ -568,13 +562,7 @@ final class FileSystemFontProvider extends FontProvider
                     }
                     if (!parts[8].isEmpty())
                     {
-                        panose = new byte[10];
-                        for (int i = 0; i < 10; i ++)
-                        {
-                            String str = parts[8].substring(i * 2, i * 2 + 2);
-                            int b = Integer.parseInt(str, 16);
-                            panose[i] = (byte)(b & 0xff);
-                        }
+                        panose = Hex.decodeHex(parts[8]);
                     }
                     fontFile = new File(parts[9]);
                     if (parts.length >= 12 && !parts[10].isEmpty() && !parts[11].isEmpty())
