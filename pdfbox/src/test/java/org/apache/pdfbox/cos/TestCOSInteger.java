@@ -16,6 +16,8 @@
  */
 package org.apache.pdfbox.cos;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -25,8 +27,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import org.apache.pdfbox.pdfwriter.COSWriter;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -157,5 +158,15 @@ class TestCOSInteger extends TestCOSNumber
                 outStream.reset();
             }, "Failed to write " + index);
         }
+    }
+
+    @Test
+    void testIntegerEqualsDoesNotTruncate()
+    {
+        long l = 0x1_0000_0000l;
+        COSInteger reallyLong = COSInteger.get(l);
+        COSInteger zero = COSInteger.ZERO;
+        assertNotEquals(zero, reallyLong);
+        assertEquals(l, reallyLong.longValue());
     }
 }
