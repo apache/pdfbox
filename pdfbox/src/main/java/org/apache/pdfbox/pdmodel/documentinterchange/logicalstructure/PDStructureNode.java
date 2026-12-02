@@ -252,7 +252,10 @@ public abstract class PDStructureNode implements COSObjectable
         {
             COSArray array = (COSArray) k;
             int refIndex = array.indexOfObject(refKidBase);
-            array.add(refIndex, newKid.getCOSObject());
+            if (refIndex >= 0)
+            {
+                array.add(refIndex, newKid.getCOSObject());
+            }
         }
         else
         {
