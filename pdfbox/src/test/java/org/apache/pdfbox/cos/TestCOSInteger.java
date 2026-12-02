@@ -25,6 +25,7 @@ import junit.framework.TestSuite;
 import org.apache.pdfbox.pdfwriter.COSWriter;
 import org.junit.Assert;
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertNotEquals;
 
 /**
  * A test case for COSInteger
@@ -164,6 +165,15 @@ public class TestCOSInteger extends TestCOSNumber
         {
             fail("Failed to write " + index + " exception: " + e.getMessage());
         }
+    }
+
+    public void testIntegerEqualsDoesNotTruncate()
+    {
+        long l = 0x100000000l;
+        COSInteger reallyLong = COSInteger.get(l);
+        COSInteger zero = COSInteger.ZERO;
+        assertNotEquals(zero, reallyLong);
+        assertEquals(l, reallyLong.longValue());
     }
 
     /**

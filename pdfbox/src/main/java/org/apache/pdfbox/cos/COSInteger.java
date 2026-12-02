@@ -124,7 +124,7 @@ public final class COSInteger extends COSNumber
     @Override
     public boolean equals(Object o)
     {
-        return o instanceof COSInteger && ((COSInteger)o).intValue() == intValue();
+        return o instanceof COSInteger && ((COSInteger) o).longValue() == longValue();
     }
 
     /**
@@ -174,7 +174,7 @@ public final class COSInteger extends COSNumber
      * Polymorphic access to value as int
      * This will get the integer value of this object.
      *
-     * @return The int value of this object,
+     * @return The int value of this object (truncated).
      */
     @Override
     public int intValue()
