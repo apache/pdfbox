@@ -77,6 +77,11 @@ public class PageExtractor
      */
     public PDDocument extract() throws IOException
     {
+        if (startPage > sourceDocument.getNumberOfPages())
+        {
+            return new PDDocument();
+        }
+        startPage = Math.max(startPage, 1);
         PDDocument extractedDocument = new PDDocument();
         extractedDocument.setDocumentInformation(sourceDocument.getDocumentInformation());
         extractedDocument.getDocumentCatalog().setViewerPreferences(

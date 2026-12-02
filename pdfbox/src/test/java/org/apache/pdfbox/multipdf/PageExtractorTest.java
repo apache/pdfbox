@@ -17,7 +17,9 @@
 package org.apache.pdfbox.multipdf;
 
 import java.io.File;
+import java.io.IOException;
 import junit.framework.TestCase;
+import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
@@ -47,25 +49,12 @@ public class PageExtractorTest extends TestCase
     {
     }
 
-    private void closeDoc(PDDocument doc)
-    {
-        if(doc != null)
-        {
-            try
-            {
-                doc.close(); 
-            }
-            catch(Exception e)
-            {
-                /* Can't do much about this... */ 
-            }
-        }
-    }
-    
     /**
      * Test of extract method, of class org.apache.pdfbox.util.PageExtractor.
+     *
+     * @throws IOException
      */
-    public void testExtract() throws Exception
+    public void testExtract() throws IOException
     {
         PDDocument sourcePdf = null;
         PDDocument result = null;
@@ -76,32 +65,47 @@ public class PageExtractorTest extends TestCase
             PageExtractor instance = new PageExtractor(sourcePdf);
             result = instance.extract();
             assertEquals(sourcePdf.getNumberOfPages(), result.getNumberOfPages());
-            closeDoc(result);
-            
+            result.close();
+
             instance = new PageExtractor(sourcePdf, 1, 1);
             result = instance.extract();
             assertEquals(1, result.getNumberOfPages());
-            closeDoc(result);
-            
+            result.close();
+
             instance = new PageExtractor(sourcePdf, 1, 5);
             result = instance.extract();
             assertEquals(5, result.getNumberOfPages());
-            closeDoc(result);
-            
+            result.close();
+
             instance = new PageExtractor(sourcePdf, 5, 10);
             result = instance.extract();
             assertEquals(6, result.getNumberOfPages());
-            closeDoc(result);
-            
+            result.close();
+
             instance = new PageExtractor(sourcePdf, 2, 1);
             result = instance.extract();
             assertEquals(0, result.getNumberOfPages());
-            closeDoc(result);
+            result.close();
+
+            instance = new PageExtractor(sourcePdf, 0, 1);
+            result = instance.extract();
+            assertEquals(1, result.getNumberOfPages());
+            result.close();
+
+            instance = new PageExtractor(sourcePdf, 99, 1);
+            result = instance.extract();
+            assertEquals(0, result.getNumberOfPages());
+            result.close();
+
+            instance = new PageExtractor(sourcePdf, 99, 100);
+            result = instance.extract();
+            assertEquals(0, result.getNumberOfPages());
+            result.close();
         }
         finally
         {
-            closeDoc(sourcePdf);
-            closeDoc(result);
+            IOUtils.closeQuietly(sourcePdf);
+            IOUtils.closeQuietly(result);
         }
-    }    
+    }
 }
