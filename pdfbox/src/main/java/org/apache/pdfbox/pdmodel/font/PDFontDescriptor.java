@@ -17,6 +17,7 @@
 package org.apache.pdfbox.pdmodel.font;
 
 import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSStream;
@@ -812,11 +813,14 @@ public final class PDFontDescriptor implements COSObjectable
         COSDictionary style = dic.getCOSDictionary(COSName.STYLE);
         if (style != null)
         {
-            COSString panose = (COSString)style.getDictionaryObject(COSName.PANOSE);
-            byte[] bytes = panose.getBytes();
-            if (bytes.length >= PDPanose.LENGTH)
+            COSBase base = style.getDictionaryObject(COSName.PANOSE);
+            if (base instanceof COSString)
             {
-                return new PDPanose(bytes);
+                byte[] bytes = ((COSString) base).getBytes();
+                if (bytes.length >= PDPanose.LENGTH)
+                {
+                    return new PDPanose(bytes);
+                }
             }
         }
         return null;
