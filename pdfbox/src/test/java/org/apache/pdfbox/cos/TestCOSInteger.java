@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import org.apache.pdfbox.pdfwriter.COSWriter;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -132,7 +133,7 @@ class TestCOSInteger extends TestCOSNumber
             {
                 COSInteger cosInt = COSInteger.get(index);
                 cosInt.accept(visitor);
-                testByteArrays(String.valueOf(index).getBytes(StandardCharsets.ISO_8859_1), outStream.toByteArray());
+                assertArrayEquals(String.valueOf(index).getBytes(StandardCharsets.ISO_8859_1), outStream.toByteArray());
                 outStream.reset();
             }, "Failed to write " + index);
         }
@@ -152,7 +153,7 @@ class TestCOSInteger extends TestCOSNumber
             {
                 COSInteger cosInt = COSInteger.get(index);
                 cosInt.writePDF(outStream);
-                testByteArrays(String.valueOf(index).getBytes(StandardCharsets.ISO_8859_1), outStream.toByteArray());
+                assertArrayEquals(String.valueOf(index).getBytes(StandardCharsets.ISO_8859_1), outStream.toByteArray());
                 outStream.reset();
             }, "Failed to write " + index);
         }

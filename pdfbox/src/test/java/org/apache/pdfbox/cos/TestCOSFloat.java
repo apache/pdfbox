@@ -30,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Random;
 
 import org.apache.pdfbox.pdfwriter.COSWriter;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -227,7 +228,7 @@ class TestCOSFloat extends TestCOSNumber
                 COSFloat cosFloat = new COSFloat(num);
                 cosFloat.accept(visitor);
                 assertEquals(floatToString(cosFloat.floatValue()), outStream.toString("ISO-8859-1"));
-                testByteArrays(floatToString(num).getBytes(StandardCharsets.ISO_8859_1), outStream.toByteArray());
+                assertArrayEquals(floatToString(num).getBytes(StandardCharsets.ISO_8859_1), outStream.toByteArray());
                 outStream.reset();
             }
             catch (IOException e)
@@ -269,7 +270,7 @@ class TestCOSFloat extends TestCOSNumber
                 expected = floatToString(num);
                 assertEquals(expected, outStream.toString("ISO-8859-1"));
                 assertEquals("COSFloat{" + expected + "}", cosFloat.toString());
-                testByteArrays(expected.getBytes(StandardCharsets.ISO_8859_1),
+                assertArrayEquals(expected.getBytes(StandardCharsets.ISO_8859_1),
                         outStream.toByteArray());
 
                 outStream.reset();
