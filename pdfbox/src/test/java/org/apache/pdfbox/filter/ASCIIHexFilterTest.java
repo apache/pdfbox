@@ -21,6 +21,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.apache.pdfbox.cos.COSDictionary;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
@@ -38,5 +39,31 @@ class ASCIIHexFilterTest
         new ASCIIHexFilter().decode(bais, baos, new COSDictionary(), 0);
         String decoded = baos.toString(StandardCharsets.US_ASCII);
         assertEquals("BT /F1 24 Tf 72 700 Td (Hello PDFBox) Tj ET\n", decoded);
+    }
+
+    @Test
+    void testBadNibble1() throws IOException
+    {
+        assertArrayEquals(new byte[]{3}, decode("X3>"));
+    }
+
+    @Test
+    void testBadNibble2() throws IOException
+    {
+        assertArrayEquals(new byte[]{32}, decode("2X"));
+    }
+
+    @Test
+    void testBadNibble3() throws IOException
+    {
+        assertArrayEquals(new byte[]{0}, decode("XX"));
+    }
+
+    private byte[] decode(String s) throws IOException
+    {
+        ByteArrayInputStream bais = new ByteArrayInputStream(s.getBytes(StandardCharsets.US_ASCII));
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        new ASCIIHexFilter().decode(bais, baos, new COSDictionary(), 0);
+        return baos.toByteArray();
     }
 }

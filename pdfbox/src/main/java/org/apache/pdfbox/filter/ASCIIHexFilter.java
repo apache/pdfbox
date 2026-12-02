@@ -79,29 +79,33 @@ final class ASCIIHexFilter extends Filter
             {
                 break;
             }
-       
-            if (REVERSE_HEX[firstByte] == -1)
+
+            int firstNibble = REVERSE_HEX[firstByte];
+            if (firstNibble == -1)
             {
                 LOG.error("Invalid hex, int: {} char: {} (1st byte)", firstByte, (char) firstByte);
+                firstNibble = 0;
             }
-            int value = REVERSE_HEX[firstByte] * 16;
+            int value = firstNibble * 16;
             int secondByte = encoded.read();
             while (isWhitespace(secondByte))
             {
                 secondByte = encoded.read();
             }
-       
+
             if (secondByte == -1 || isEOD(secondByte)) 
             {
                 // second value behaves like 0 in case of EOD
                 decoded.write(value);
                 break;
             }
-            if (REVERSE_HEX[secondByte] == -1)
+            int secondNibble = REVERSE_HEX[secondByte];
+            if (secondNibble == -1)
             {
                 LOG.error("Invalid hex, int: {} char: {} (2nd byte)", secondByte, (char) secondByte);
+                secondNibble = 0;
             }
-            value += REVERSE_HEX[secondByte];
+            value += secondNibble;
             decoded.write(value);
         }
         decoded.flush();
