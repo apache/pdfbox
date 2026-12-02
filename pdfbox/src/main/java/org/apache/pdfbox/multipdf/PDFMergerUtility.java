@@ -655,10 +655,13 @@ public class PDFMergerUtility
         }
 
         PageMode destPageMode = destCatalog.getPageMode();
-        if (destPageMode == null)
+        if (destPageMode == PageMode.USE_NONE)
         {
             PageMode srcPageMode = srcCatalog.getPageMode();
-            destCatalog.setPageMode(srcPageMode);
+            if (srcPageMode != PageMode.USE_NONE)
+            {
+                destCatalog.setPageMode(srcPageMode);
+            }
         }
 
         mergePageLabels(source, destination, srcCatalog, destCatalog, cloner);
