@@ -445,8 +445,8 @@ public class PDEncryption implements COSObjectable
      */
     public int getRecipientsLength()
     {
-        COSArray array = (COSArray) dictionary.getItem(COSName.RECIPIENTS);
-        return array.size();
+        COSArray array = dictionary.getCOSArray(COSName.RECIPIENTS);
+        return array == null ? 0 : array.size();
     }
 
     /**
