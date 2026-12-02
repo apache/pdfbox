@@ -223,6 +223,9 @@ final class ToUnicodeWriter
         // Allow the new destination string if:
         // 1. It is sequential with the previous one and differs only in the low-order byte
         // 2. The previous string does not contain any UTF-16 surrogates
-        return allowCodeRange(prevCode, nextCode) && prev.codePointCount(0, prev.length()) == 1;
+        // 3. The next string does not contain any UTF-16 surrogates
+        return allowCodeRange(prevCode, nextCode) &&
+                prev.codePointCount(0, prev.length()) == 1 &&
+                next.codePointCount(0, next.length()) == 1;
     }
 }

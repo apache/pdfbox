@@ -220,5 +220,9 @@ public class TestToUnicodeWriter extends TestCase
 
         // Denied (ligatures)
         assertFalse(ToUnicodeWriter.allowDestinationRange("ff", "fi"));
+        
+        // Tests from copilot https://github.com/shinguakira/pdfbox-go/pull/19/changes
+        assertFalse(ToUnicodeWriter.allowDestinationRange("a", "bc"));
+        assertFalse(ToUnicodeWriter.allowDestinationRange("ab", "c"));
     }
 }
