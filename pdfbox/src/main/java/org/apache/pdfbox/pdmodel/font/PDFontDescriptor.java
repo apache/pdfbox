@@ -285,13 +285,7 @@ public final class PDFontDescriptor implements COSObjectable
      */
     public String getFontName()
     {
-        String retval = null;
-        COSBase base = dic.getDictionaryObject(COSName.FONT_NAME);
-        if (base instanceof COSName)
-        {
-            retval = ((COSName) base).getName();
-        }
-        return retval;
+        return dic.getNameAsString(COSName.FONT_NAME);
     }
 
     /**
@@ -746,13 +740,8 @@ public final class PDFontDescriptor implements COSObjectable
      */
     public PDStream getFontFile()
     {
-        PDStream retval = null;
-        COSBase obj = dic.getDictionaryObject(COSName.FONT_FILE);
-        if (obj instanceof COSStream)
-        {
-            retval = new PDStream((COSStream) obj);
-        }
-        return retval;
+        COSStream stream = dic.getCOSStream(COSName.FONT_FILE);
+        return stream != null ? new PDStream(stream) : null;
     }
 
     /**
@@ -772,13 +761,8 @@ public final class PDFontDescriptor implements COSObjectable
      */
     public PDStream getFontFile2()
     {
-        PDStream retval = null;
-        COSBase obj = dic.getDictionaryObject(COSName.FONT_FILE2);
-        if (obj instanceof COSStream)
-        {
-            retval = new PDStream((COSStream) obj);
-        }
-        return retval;
+        COSStream stream = dic.getCOSStream(COSName.FONT_FILE2);
+        return stream != null ? new PDStream(stream) : null;
     }
 
     /**
@@ -798,13 +782,8 @@ public final class PDFontDescriptor implements COSObjectable
      */
     public PDStream getFontFile3()
     {
-        PDStream retval = null;
-        COSBase obj = dic.getDictionaryObject(COSName.FONT_FILE3);
-        if (obj instanceof COSStream)
-        {
-            retval = new PDStream((COSStream) obj);
-        }
-        return retval;
+        COSStream stream = dic.getCOSStream(COSName.FONT_FILE3);
+        return stream != null ? new PDStream(stream) : null;
     }
 
     /**
@@ -852,11 +831,14 @@ public final class PDFontDescriptor implements COSObjectable
         COSDictionary style = dic.getCOSDictionary(COSName.STYLE);
         if (style != null)
         {
-            COSString panose = (COSString)style.getDictionaryObject(COSName.PANOSE);
-            byte[] bytes = panose.getBytes();
-            if (bytes.length >= PDPanose.LENGTH)
+            COSBase base = style.getDictionaryObject(COSName.PANOSE);
+            if (base instanceof COSString)
             {
-                return new PDPanose(bytes);
+                byte[] bytes = ((COSString) base).getBytes();
+                if (bytes.length >= PDPanose.LENGTH)
+                {
+                    return new PDPanose(bytes);
+                }
             }
         }
         return null;
