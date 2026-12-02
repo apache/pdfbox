@@ -65,6 +65,7 @@ class PDFStreamParserTest
         testInlineImage2ops("ID\n12345EI                               Q", "12345", "Q");
         testInlineImage2ops("ID\n12345EI                               EMC", "12345", "EMC");
 
+        testInlineImage1op("ID\n12EI5", "12EI5");
         testInlineImage1op("ID\n12EI5EI", "12EI5");
         testInlineImage1op("ID\n12EI5EI ", "12EI5");
         testInlineImage1op("ID\n12EI5EIQEI", "12EI5EIQ");
