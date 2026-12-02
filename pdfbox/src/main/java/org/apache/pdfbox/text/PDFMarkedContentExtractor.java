@@ -19,9 +19,7 @@ package org.apache.pdfbox.text;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Deque;
 
 import org.apache.pdfbox.cos.COSDictionary;
@@ -52,7 +50,7 @@ public class PDFMarkedContentExtractor extends LegacyPDFStreamEngine
     private boolean suppressDuplicateOverlappingText = true;
     private final List<PDMarkedContent> markedContents = new ArrayList<>();
     private final Deque<PDMarkedContent> currentMarkedContents = new ArrayDeque<>();
-    private final Map<String, List<TextPosition>> characterListMapping = new HashMap<>();
+    private final OverlappingTextFilter overlappingTextFilter = new OverlappingTextFilter();
     private int currentStructParent = -1;
 
     /**
@@ -97,18 +95,6 @@ public class PDFMarkedContentExtractor extends LegacyPDFStreamEngine
     public void setSuppressDuplicateOverlappingText(boolean suppressDuplicateOverlappingText)
     {
         this.suppressDuplicateOverlappingText = suppressDuplicateOverlappingText;
-    }
-
-    /**
-     * This will determine of two floating point numbers are within a specified variance.
-     *
-     * @param first The first number to compare to.
-     * @param second The second number to compare to.
-     * @param variance The allowed variance.
-     */
-    private boolean within( float first, float second, float variance )
-    {
-        return second > first - variance && second < first + variance;
     }
 
     @Override
@@ -166,53 +152,8 @@ public class PDFMarkedContentExtractor extends LegacyPDFStreamEngine
     @Override
     protected void processTextPosition( TextPosition text )
     {
-        boolean showCharacter = true;
-        if( this.suppressDuplicateOverlappingText )
-        {
-            showCharacter = false;
-            String textCharacter = text.getUnicode();
-            float textX = text.getX();
-            float textY = text.getY();
-            List<TextPosition> sameTextCharacters =
-                    this.characterListMapping.computeIfAbsent(textCharacter, k -> new ArrayList<>());
-
-            // RDD - Here we compute the value that represents the end of the rendered
-            // text.  This value is used to determine whether subsequent text rendered
-            // on the same line overwrites the current text.
-            //
-            // We subtract any positive padding to handle cases where extreme amounts
-            // of padding are applied, then backed off (not sure why this is done, but there
-            // are cases where the padding is on the order of 10x the character width, and
-            // the TJ just backs up to compensate after each character).  Also, we subtract
-            // an amount to allow for kerning (a percentage of the width of the last
-            // character).
-            //
-            boolean suppressCharacter = false;
-            float tolerance = (text.getWidth()/textCharacter.length())/3.0f;
-            for (TextPosition sameTextCharacter : sameTextCharacters)
-            {
-                String charCharacter = sameTextCharacter.getUnicode();
-                float charX = sameTextCharacter.getX();
-                float charY = sameTextCharacter.getY();
-                //only want to suppress
-                if( charCharacter != null &&
-                        //charCharacter.equals( textCharacter ) &&
-                        within( charX, textX, tolerance ) &&
-                        within( charY,
-                                textY,
-                                tolerance ) )
-                {
-                    suppressCharacter = true;
-                    break;
-                }
-            }
-            if( !suppressCharacter )
-            {
-                sameTextCharacters.add( text );
-                showCharacter = true;
-            }
-        }
-
+        boolean showCharacter = !this.suppressDuplicateOverlappingText
+                || overlappingTextFilter.accept(text);
         if (showCharacter && !this.currentMarkedContents.isEmpty())
         {
             this.currentMarkedContents.peek().addText(text);
@@ -258,6 +199,9 @@ public class PDFMarkedContentExtractor extends LegacyPDFStreamEngine
     public void processPage(PDPage page) throws IOException
     {
         currentStructParent = page.getStructParents();
+        // positions are page coordinates, and marked content can't span pages
+        overlappingTextFilter.clear();
+        currentMarkedContents.clear();
         super.processPage(page);
     }
 

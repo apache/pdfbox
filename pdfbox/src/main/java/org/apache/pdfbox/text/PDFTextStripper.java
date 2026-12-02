@@ -33,11 +33,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.SortedMap;
-import java.util.SortedSet;
 import java.util.StringTokenizer;
-import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 import org.apache.logging.log4j.Logger;
@@ -181,7 +177,7 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
      */
     protected ArrayList<List<TextPosition>> charactersByArticle = new ArrayList<>();
 
-    private final Map<String, TreeMap<Float, TreeSet<Float>>> characterListMapping = new HashMap<>();
+    private final OverlappingTextFilter overlappingTextFilter = new OverlappingTextFilter();
 
     protected PDDocument document;
     protected Writer output;
@@ -226,7 +222,7 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
         currentPageNo = 1;
         document = null;
         charactersByArticle.clear();
-        characterListMapping.clear();
+        overlappingTextFilter.clear();
     }
 
     /**
@@ -373,7 +369,7 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
                     }
                 }
             }
-            characterListMapping.clear();
+            overlappingTextFilter.clear();
             // marked content can't span pages, so drop anything left unclosed on a previous page
             currentMarkedContents.clear();
             actualText = null;
@@ -942,46 +938,8 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
                 text.setUnicode("");
             }
         }
-        boolean showCharacter = true;
-        if (suppressDuplicateOverlappingText && actualText == null)
-        {
-            showCharacter = false;
-            String textCharacter = text.getUnicode();
-            float textX = text.getX();
-            float textY = text.getY();
-            TreeMap<Float, TreeSet<Float>> sameTextCharacters = characterListMapping
-                    .computeIfAbsent(textCharacter, k -> new TreeMap<>());
-            // RDD - Here we compute the value that represents the end of the rendered
-            // text. This value is used to determine whether subsequent text rendered
-            // on the same line overwrites the current text.
-            //
-            // We subtract any positive padding to handle cases where extreme amounts
-            // of padding are applied, then backed off (not sure why this is done, but there
-            // are cases where the padding is on the order of 10x the character width, and
-            // the TJ just backs up to compensate after each character). Also, we subtract
-            // an amount to allow for kerning (a percentage of the width of the last
-            // character).
-            boolean suppressCharacter = false;
-            float tolerance = text.getWidth() / textCharacter.length() / 3.0f;
-
-            SortedMap<Float, TreeSet<Float>> xMatches = sameTextCharacters.subMap(textX - tolerance,
-                    textX + tolerance);
-            for (TreeSet<Float> xMatch : xMatches.values())
-            {
-                SortedSet<Float> yMatches = xMatch.subSet(textY - tolerance, textY + tolerance);
-                if (!yMatches.isEmpty())
-                {
-                    suppressCharacter = true;
-                    break;
-                }
-            }
-            if (!suppressCharacter)
-            {
-                TreeSet<Float> ySet = sameTextCharacters.computeIfAbsent(textX, k -> new TreeSet<>());
-                ySet.add(textY);
-                showCharacter = true;
-            }
-        }
+        boolean showCharacter = !suppressDuplicateOverlappingText || actualText != null
+                || overlappingTextFilter.accept(text);
         if (showCharacter)
         {
             // if we are showing the character then we need to determine which article it belongs to
