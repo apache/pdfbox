@@ -71,6 +71,10 @@ public final class SecurityHandlerFactory
         {
             throw new IllegalStateException("The security handler name is already registered");
         }
+        if (policyToHandler.containsKey(protectionPolicy))
+        {
+            throw new IllegalStateException("The security handler policy is already registered");
+        }
 
         nameToHandler.put(name, securityHandler);
         policyToHandler.put(protectionPolicy, securityHandler);
