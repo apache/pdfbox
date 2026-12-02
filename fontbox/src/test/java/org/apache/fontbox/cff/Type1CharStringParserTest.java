@@ -25,8 +25,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 class Type1CharStringParserTest
 {
@@ -85,6 +87,57 @@ class Type1CharStringParserTest
         Type1CharStringParser parser = new Type1CharStringParser("test");
 
         assertThrows(IOException.class, () -> parser.parse(charString, subrs, "a"));
+    }
+
+    @Test
+    // a separate thread is needed, a CPU bound loop doesn't react to an interrupt
+    @Timeout(value = 10, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void testSubrsCallingNextTwice()
+    {
+        // each subroutine calls the next one twice: 2^64 calls without a limit for the total work;
+        // the chain stays within the nesting limit, so only the limit for the total work stops it
+        int count = 64;
+        assertTrue(count < Type1CharStringParser.MAX_SUBR_NESTING);
+        assertTrue(count <= MAX_SINGLE_BYTE_NUMBER);
+        List<byte[]> subrs = new ArrayList<>();
+        for (int i = 1; i <= count; i++)
+        {
+            subrs.add(new byte[] { (byte) (NUMBER_0 + i), CALLSUBR, (byte) (NUMBER_0 + i), CALLSUBR,
+                    RETURN });
+        }
+        subrs.add(new byte[] { RETURN });
+        byte[] charString = { (byte) NUMBER_0, CALLSUBR, ENDCHAR };
+        Type1CharStringParser parser = new Type1CharStringParser("test");
+
+        assertThrows(IOException.class, () -> parser.parse(charString, subrs, "a"));
+    }
+
+    @Test
+    void testSubrBytesLimitPerGlyph() throws IOException
+    {
+        // a subroutine using two thirds of the limit
+        List<byte[]> subrs = Collections.singletonList(
+                createSubrOfNumbers((int) (Type1CharStringParser.MAX_SUBR_BYTES * 2 / 3)));
+        byte[] callOnce = { (byte) NUMBER_0, CALLSUBR, ENDCHAR };
+        byte[] callTwice = { (byte) NUMBER_0, CALLSUBR, (byte) NUMBER_0, CALLSUBR, ENDCHAR };
+        Type1CharStringParser parser = new Type1CharStringParser("test");
+
+        // the limit applies to each glyph separately
+        parser.parse(callOnce, subrs, "a");
+        parser.parse(callOnce, subrs, "b");
+        // calling it twice within one glyph exceeds the limit
+        assertThrows(IOException.class, () -> parser.parse(callTwice, subrs, "c"));
+    }
+
+    /**
+     * Creates a subroutine of the given length that only pushes zeros.
+     */
+    private static byte[] createSubrOfNumbers(int length)
+    {
+        byte[] subr = new byte[length];
+        Arrays.fill(subr, (byte) NUMBER_0);
+        subr[length - 1] = RETURN;
+        return subr;
     }
 
     /**

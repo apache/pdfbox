@@ -50,6 +50,10 @@ public class Type1CharStringParser
     // safeguard against endless recursion.
     protected static final int MAX_SUBR_NESTING = 106;
 
+    // Limit for the total number of subroutine bytes parsed for a single glyph. Subroutines that
+    // call each other repeatedly can otherwise cause exponential work within the nesting limit.
+    protected static final long MAX_SUBR_BYTES = 1L << 20;
+
     private final String fontName;
     private String currentGlyph;
 
@@ -75,11 +79,11 @@ public class Type1CharStringParser
     public List<Object> parse(byte[] bytes, List<byte[]> subrs, String glyphName) throws IOException
     {
         currentGlyph = glyphName;
-        return parse(bytes, subrs, new ArrayList<>(), 0);
+        return parse(bytes, subrs, new ArrayList<>(), 0, new SubrByteCounter());
     }
 
     private List<Object> parse(byte[] bytes, List<byte[]> subrs, List<Object> sequence,
-            int subrNesting) throws IOException
+            int subrNesting, SubrByteCounter subrByteCounter) throws IOException
     {
         DataInput input = new DataInputByteArray(bytes);
         while (input.hasRemaining())
@@ -87,7 +91,7 @@ public class Type1CharStringParser
             int b0 = input.readUnsignedByte();
             if (b0 == CALLSUBR)
             {
-                processCallSubr(subrs, sequence, subrNesting);
+                processCallSubr(subrs, sequence, subrNesting, subrByteCounter);
             }
             else if (b0 == TWO_BYTE && input.peekUnsignedByte(0) == CALLOTHERSUBR)
             {
@@ -109,8 +113,8 @@ public class Type1CharStringParser
         return sequence;
     }
 
-    private void processCallSubr(List<byte[]> subrs, List<Object> sequence, int subrNesting)
-            throws IOException
+    private void processCallSubr(List<byte[]> subrs, List<Object> sequence, int subrNesting,
+            SubrByteCounter subrByteCounter) throws IOException
     {
         // callsubr command
         Object obj = sequence.remove(sequence.size() - 1);
@@ -130,7 +134,13 @@ public class Type1CharStringParser
                         + " levels deep in glyph '" + currentGlyph + "' of font " + fontName);
             }
             byte[] subrBytes = subrs.get(operand);
-            parse(subrBytes, subrs, sequence, subrNesting + 1);
+            subrByteCounter.count += subrBytes.length;
+            if (subrByteCounter.count > MAX_SUBR_BYTES)
+            {
+                throw new IOException("Subroutines exceed the limit of " + MAX_SUBR_BYTES
+                        + " bytes in glyph '" + currentGlyph + "' of font " + fontName);
+            }
+            parse(subrBytes, subrs, sequence, subrNesting + 1, subrByteCounter);
             Object lastItem = sequence.get(sequence.size() - 1);
             if (lastItem instanceof CharStringCommand
                     && Type1KeyWord.RET == ((CharStringCommand) lastItem).getType1KeyWord())
@@ -258,5 +268,15 @@ public class Type1CharStringParser
         {
             throw new IllegalArgumentException();
         }
+    }
+
+    /**
+     * Counts the subroutine bytes parsed for one glyph. It is created for each call of
+     * {@link #parse(byte[], List, String)} because a parser instance is shared by all glyphs of a
+     * font.
+     */
+    private static final class SubrByteCounter
+    {
+        private long count;
     }
 }
