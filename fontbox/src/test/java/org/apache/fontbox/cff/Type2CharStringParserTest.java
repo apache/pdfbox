@@ -39,6 +39,8 @@ public class Type2CharStringParserTest extends TestCase
     private static final int SUBR_0 = 32;
     // largest subroutine number with a single byte operand encoding
     private static final int MAX_SINGLE_BYTE_SUBR = 214;
+    // operand 0
+    private static final int NUMBER_0 = 139;
 
     private CharStringCommand COMMAND_RMOVETO = new CharStringCommand(RMOVETO);
     private CharStringCommand COMMAND_ENDCHAR = new CharStringCommand(ENDCHAR);
@@ -128,6 +130,87 @@ public class Type2CharStringParserTest extends TestCase
                 parser.parse(charString, new byte[0][], localSubrIndex);
             }
         });
+    }
+
+    public void testSubrsCallingNextTwice() throws InterruptedException
+    {
+        // each subroutine calls the next one twice: 2^49 calls without a limit for the total work;
+        // the chain stays within the nesting limit, so only the limit for the total work stops it
+        int count = Type2CharStringParser.MAX_SUBR_NESTING - 1;
+        assertTrue(count <= MAX_SINGLE_BYTE_SUBR);
+        final byte[][] localSubrIndex = new byte[count + 1][];
+        for (int i = 0; i < count; i++)
+        {
+            byte next = (byte) (SUBR_0 + i + 1);
+            localSubrIndex[i] = new byte[] { next, CALLSUBR, next, CALLSUBR, RETURN };
+        }
+        localSubrIndex[count] = new byte[] { RETURN };
+        final byte[] charString = { SUBR_0, CALLSUBR, ENDCHAR };
+        final Type2CharStringParser parser = new Type2CharStringParser("test", "a");
+
+        assertIOExceptionWithinTimeout(new ThrowingRunnable()
+        {
+            @Override
+            public void run() throws Throwable
+            {
+                parser.parse(charString, new byte[0][], localSubrIndex);
+            }
+        });
+    }
+
+    public void testSubrBytesLimitPerGlyph() throws IOException
+    {
+        // a subroutine using two thirds of the limit
+        byte[] subr = new byte[(int) (Type2CharStringParser.MAX_SUBR_BYTES * 2 / 3)];
+        Arrays.fill(subr, (byte) NUMBER_0);
+        subr[subr.length - 1] = RETURN;
+        final byte[][] localSubrIndex = { subr };
+        byte[] callOnce = { SUBR_0, CALLSUBR, ENDCHAR };
+        final byte[] callTwice = { SUBR_0, CALLSUBR, SUBR_0, CALLSUBR, ENDCHAR };
+        final Type2CharStringParser parser = new Type2CharStringParser("test", "a");
+
+        // the limit applies to each call of parse() separately
+        parser.parse(callOnce, new byte[0][], localSubrIndex);
+        parser.parse(callOnce, new byte[0][], localSubrIndex);
+        // calling it twice within one glyph exceeds the limit
+        assertThrows(IOException.class, new ThrowingRunnable()
+        {
+            @Override
+            public void run() throws Throwable
+            {
+                parser.parse(callTwice, new byte[0][], localSubrIndex);
+            }
+        });
+    }
+
+    /**
+     * Asserts that the given code throws an IOException within 10 seconds. The code runs in a
+     * separate thread because a CPU bound loop doesn't react to an interrupt.
+     */
+    private static void assertIOExceptionWithinTimeout(final ThrowingRunnable runnable)
+            throws InterruptedException
+    {
+        final Throwable[] thrown = new Throwable[1];
+        Thread thread = new Thread(new Runnable()
+        {
+            @Override
+            public void run()
+            {
+                try
+                {
+                    runnable.run();
+                }
+                catch (Throwable t)
+                {
+                    thrown[0] = t;
+                }
+            }
+        });
+        thread.setDaemon(true);
+        thread.start();
+        thread.join(10000);
+        assertFalse("parsing didn't finish within 10 seconds", thread.isAlive());
+        assertTrue("expected IOException, got " + thrown[0], thrown[0] instanceof IOException);
     }
 
     /**

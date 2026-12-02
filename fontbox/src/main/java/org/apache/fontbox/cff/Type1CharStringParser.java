@@ -50,8 +50,13 @@ public class Type1CharStringParser
     // safeguard against endless recursion.
     protected static final int MAX_SUBR_NESTING = 106;
 
+    // Limit for the total number of subroutine bytes parsed for a single glyph. Subroutines that
+    // call each other repeatedly can otherwise cause exponential work within the nesting limit.
+    protected static final long MAX_SUBR_BYTES = 1L << 20;
+
     private final String fontName;
     private final String glyphName;
+    private long subrByteCount = 0;
 
     /**
      * Constructs a new Type1CharStringParser object.
@@ -75,6 +80,7 @@ public class Type1CharStringParser
      */
     public List<Object> parse(byte[] bytes, List<byte[]> subrs) throws IOException
     {
+        subrByteCount = 0;
         return parse(bytes, subrs, new ArrayList<Object>(), 0);
     }
 
@@ -106,6 +112,12 @@ public class Type1CharStringParser
                                 + fontName);
                     }
                     byte[] subrBytes = subrs.get(operand);
+                    subrByteCount += subrBytes.length;
+                    if (subrByteCount > MAX_SUBR_BYTES)
+                    {
+                        throw new IOException("Subroutines exceed the limit of " + MAX_SUBR_BYTES
+                                + " bytes in glyph '" + glyphName + "' of font " + fontName);
+                    }
                     parse(subrBytes, subrs, sequence, subrNesting + 1);
                     Object lastItem = sequence.get(sequence.size()-1);
                     if (lastItem instanceof CharStringCommand &&

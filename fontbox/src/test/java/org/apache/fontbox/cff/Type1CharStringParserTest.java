@@ -104,6 +104,88 @@ public class Type1CharStringParserTest extends TestCase
         });
     }
 
+    public void testSubrsCallingNextTwice() throws InterruptedException
+    {
+        // each subroutine calls the next one twice: 2^64 calls without a limit for the total work;
+        // the chain stays within the nesting limit, so only the limit for the total work stops it
+        int count = 64;
+        assertTrue(count < Type1CharStringParser.MAX_SUBR_NESTING);
+        assertTrue(count <= MAX_SINGLE_BYTE_NUMBER);
+        final List<byte[]> subrs = new ArrayList<byte[]>();
+        for (int i = 1; i <= count; i++)
+        {
+            subrs.add(new byte[] { (byte) (NUMBER_0 + i), CALLSUBR, (byte) (NUMBER_0 + i), CALLSUBR,
+                    RETURN });
+        }
+        subrs.add(new byte[] { RETURN });
+        final byte[] charString = { (byte) NUMBER_0, CALLSUBR, ENDCHAR };
+        final Type1CharStringParser parser = new Type1CharStringParser("test", "a");
+
+        assertIOExceptionWithinTimeout(new ThrowingRunnable()
+        {
+            @Override
+            public void run() throws Throwable
+            {
+                parser.parse(charString, subrs);
+            }
+        });
+    }
+
+    public void testSubrBytesLimitPerGlyph() throws IOException
+    {
+        // a subroutine using two thirds of the limit
+        byte[] subr = new byte[(int) (Type1CharStringParser.MAX_SUBR_BYTES * 2 / 3)];
+        Arrays.fill(subr, (byte) NUMBER_0);
+        subr[subr.length - 1] = RETURN;
+        final List<byte[]> subrs = Collections.singletonList(subr);
+        byte[] callOnce = { (byte) NUMBER_0, CALLSUBR, ENDCHAR };
+        final byte[] callTwice = { (byte) NUMBER_0, CALLSUBR, (byte) NUMBER_0, CALLSUBR, ENDCHAR };
+        final Type1CharStringParser parser = new Type1CharStringParser("test", "a");
+
+        // the limit applies to each call of parse() separately
+        parser.parse(callOnce, subrs);
+        parser.parse(callOnce, subrs);
+        // calling it twice within one glyph exceeds the limit
+        assertThrows(IOException.class, new ThrowingRunnable()
+        {
+            @Override
+            public void run() throws Throwable
+            {
+                parser.parse(callTwice, subrs);
+            }
+        });
+    }
+
+    /**
+     * Asserts that the given code throws an IOException within 10 seconds. The code runs in a
+     * separate thread because a CPU bound loop doesn't react to an interrupt.
+     */
+    private static void assertIOExceptionWithinTimeout(final ThrowingRunnable runnable)
+            throws InterruptedException
+    {
+        final Throwable[] thrown = new Throwable[1];
+        Thread thread = new Thread(new Runnable()
+        {
+            @Override
+            public void run()
+            {
+                try
+                {
+                    runnable.run();
+                }
+                catch (Throwable t)
+                {
+                    thrown[0] = t;
+                }
+            }
+        });
+        thread.setDaemon(true);
+        thread.start();
+        thread.join(10000);
+        assertFalse("parsing didn't finish within 10 seconds", thread.isAlive());
+        assertTrue("expected IOException, got " + thrown[0], thrown[0] instanceof IOException);
+    }
+
     /**
      * Creates subroutines where each one calls the next one and the last one contains the path.
      */
