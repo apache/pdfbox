@@ -319,6 +319,11 @@ public class PDFStreamParser extends COSParser
                     lastByte = currentByte;
                     currentByte = source.read();
                 }
+                if (isEOF() && !(lastByte == 'E' && currentByte == 'I'))
+                {
+                    imageData.write(lastByte);
+                    imageData.write(currentByte);
+                }
                 // the EI operator isn't unread, as it won't be processed anyway
                 Operator beginImageDataOP = Operator
                         .getOperator(OperatorName.BEGIN_INLINE_IMAGE_DATA);
