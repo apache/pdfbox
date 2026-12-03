@@ -1803,9 +1803,15 @@ public class PageDrawer extends PDFGraphicsStreamEngine
             //  default user space; the annotation pivots around that point."
             graphics.rotate(Math.toRadians(getCurrentPage().getRotation()),
                     rect.getLowerLeftX(), rect.getUpperRightY());
-            super.showAnnotation(annotation);
-            graphics.setTransform(savedTransform);
-            annotation.setAppearance(appearance); // restore
+            try
+            {
+                super.showAnnotation(annotation);
+            }
+            finally
+            {
+                graphics.setTransform(savedTransform);
+                annotation.setAppearance(appearance); // restore
+            }
         }
         else
         {
