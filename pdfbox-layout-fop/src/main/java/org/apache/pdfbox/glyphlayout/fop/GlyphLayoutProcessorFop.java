@@ -59,7 +59,7 @@ public class GlyphLayoutProcessorFop extends AbstractGlyphLayoutProcessor implem
      *
      * @param options
      */
-    public GlyphLayoutProcessorFop(GlyphLayoutProcessorOptions options)
+    public GlyphLayoutProcessorFop(Options options)
     {
         super(options);
     }

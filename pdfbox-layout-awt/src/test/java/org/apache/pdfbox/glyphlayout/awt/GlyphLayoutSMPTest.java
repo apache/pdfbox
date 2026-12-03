@@ -148,7 +148,7 @@ class GlyphLayoutSMPTest extends TestBase
      */
     void testGlyphLayoutSMP(boolean useActualText, String sActualText) throws IOException, FontFormatException, URISyntaxException
     {
-        GlyphLayoutProcessorAwt.GlyphLayoutProcessorOptions options = new AbstractGlyphLayoutProcessor.GlyphLayoutProcessorOptions();
+        GlyphLayoutProcessorAwt.Options options = new AbstractGlyphLayoutProcessor.Options();
         if (useActualText)
         {
             options.useActualText();

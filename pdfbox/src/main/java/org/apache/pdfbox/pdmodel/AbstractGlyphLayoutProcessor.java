@@ -45,7 +45,7 @@ public abstract class AbstractGlyphLayoutProcessor implements GlyphLayoutProcess
     /**
      * Options for GlyphLayoutProcessor
      */
-    public static class GlyphLayoutProcessorOptions
+    public static class Options
     {
 
         private boolean useActualText;
@@ -56,7 +56,7 @@ public abstract class AbstractGlyphLayoutProcessor implements GlyphLayoutProcess
          *
          * @return this
          */
-        public GlyphLayoutProcessorOptions useActualText()
+        public Options useActualText()
         {
             useActualText = true;
             return this;
@@ -103,7 +103,7 @@ public abstract class AbstractGlyphLayoutProcessor implements GlyphLayoutProcess
      *
      * @param options Options for creation
      */
-    protected AbstractGlyphLayoutProcessor(GlyphLayoutProcessorOptions options)
+    protected AbstractGlyphLayoutProcessor(Options options)
     {
         useActualText = options.useActualText;
     }
