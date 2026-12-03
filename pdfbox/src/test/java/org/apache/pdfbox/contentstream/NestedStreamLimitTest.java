@@ -48,6 +48,10 @@ class NestedStreamLimitTest
     private static final int DEPTH = 20;
     private static final String FAN_OUT = "AAAA";
 
+    // Cheap operators in each nested stream, so that the limit is reached after a few thousand
+    // glyphs or forms, and not only after millions of them, which takes long on slow machines.
+    private static final String PADDING = createPadding(200);
+
     /**
      * Each glyph of a Type 3 font shows four glyphs of the next Type 3 font.
      */
@@ -90,7 +94,7 @@ class NestedStreamLimitTest
             for (int i = DEPTH - 1; i >= 0; i--)
             {
                 String content = form == null ? "0 0 1 1 re f" : "/N Do /N Do /N Do /N Do";
-                PDFormXObject outer = new PDFormXObject(createStream(doc, content));
+                PDFormXObject outer = new PDFormXObject(createStream(doc, PADDING + content));
                 outer.setBBox(new PDRectangle(10, 10));
                 if (form != null)
                 {
@@ -134,7 +138,7 @@ class NestedStreamLimitTest
 
         String glyph = nextFont == null ? "0 0 1000 1000 re f" : "BT /N 1000 Tf (" + FAN_OUT + ") Tj ET";
         COSDictionary charProcs = new COSDictionary();
-        charProcs.setItem(COSName.A, createStream(doc, "1000 0 0 0 1000 1000 d1 " + glyph));
+        charProcs.setItem(COSName.A, createStream(doc, "1000 0 0 0 1000 1000 d1 " + PADDING + glyph));
         font.setItem(COSName.CHAR_PROCS, charProcs);
 
         if (nextFont != null)
@@ -146,6 +150,16 @@ class NestedStreamLimitTest
             font.setItem(COSName.RESOURCES, resources);
         }
         return font;
+    }
+
+    private static String createPadding(int count)
+    {
+        StringBuilder padding = new StringBuilder();
+        for (int i = 0; i < count; i++)
+        {
+            padding.append("1 w ");
+        }
+        return padding.toString();
     }
 
     private static COSArray createArray(float... values)
