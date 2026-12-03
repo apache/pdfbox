@@ -656,18 +656,20 @@ public class COSArray extends COSBase implements Iterable<COSBase>, COSUpdateInf
     public List<String> toCOSNameStringList()
     {
         return objects.stream() //
+                .filter(COSName.class::isInstance)
                 .map(o -> ((COSName) o).getName()) //
                 .collect(Collectors.toList());
     }
 
     /**
-     * This will return a list of names if the COSArray consists of COSStrings only.
+     * This will return a list of strings if the COSArray consists of COSStrings only.
      * 
      * @return the list of names of the COSArray of COSStrings
      */
     public List<String> toCOSStringStringList()
     {
         return objects.stream() //
+                .filter(COSString.class::isInstance)
                 .map(o -> ((COSString) o).getString()) //
                 .collect(Collectors.toList());
     }
