@@ -45,7 +45,7 @@ public class PDFHighlighter extends PDFTextStripper
 {
     private Writer highlighterOutput = null;
 
-    private String[] searchedWords;
+    private Pattern[] searchedPatterns;
     private ByteArrayOutputStream textOS = null;
     private Writer textWriter = null;
     private static final Charset ENCODING = StandardCharsets.UTF_16;
@@ -89,7 +89,13 @@ public class PDFHighlighter extends PDFTextStripper
     public void generateXMLHighlight(PDDocument pdDocument, String[] sWords, Writer xmlOutput ) throws IOException
     {
         highlighterOutput = xmlOutput;
-        searchedWords = sWords;
+        // the words are plain text, not regular expressions
+        searchedPatterns = new Pattern[sWords.length];
+        for (int i = 0; i < sWords.length; i++)
+        {
+            searchedPatterns[i] = Pattern.compile(sWords[i],
+                    Pattern.LITERAL | Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        }
         highlighterOutput.write("<XML>\n<Body units=characters " +
                                 " version=2>\n<Highlight>\n");
         textOS = new ByteArrayOutputStream();
@@ -115,9 +121,8 @@ public class PDFHighlighter extends PDFTextStripper
         {
             page = page.replaceAll("a\\d{1,3}", ".");
         }
-        for (String searchedWord : searchedWords)
+        for (Pattern pattern : searchedPatterns)
         {
-            Pattern pattern = Pattern.compile(searchedWord, Pattern.CASE_INSENSITIVE);
             Matcher matcher = pattern.matcher(page);
             while( matcher.find() )
             {
