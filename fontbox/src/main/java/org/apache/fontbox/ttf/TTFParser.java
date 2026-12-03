@@ -22,6 +22,7 @@ import java.io.InputStream;
 
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
+import org.apache.pdfbox.io.IOUtils;
 
 import org.apache.pdfbox.io.RandomAccessRead;
 
@@ -63,7 +64,17 @@ public class TTFParser
      */
     public TrueTypeFont parse(RandomAccessRead randomAccessRead) throws IOException
     {
-        return parse(randomAccessRead, new RandomAccessReadDataStream(randomAccessRead));
+        RandomAccessReadDataStream ra = null;
+        try
+        {
+            ra = new RandomAccessReadDataStream(randomAccessRead);
+        }
+        catch (IOException ex)
+        {
+            IOUtils.closeQuietly(randomAccessRead);
+            throw ex;
+        }
+        return parse(randomAccessRead, ra);
     }
 
     /**
