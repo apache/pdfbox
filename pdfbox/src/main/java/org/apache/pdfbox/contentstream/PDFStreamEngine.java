@@ -91,6 +91,17 @@ public abstract class PDFStreamEngine
     // used to monitor potentially recursive operations.
     private int level = 0;
 
+    // Streams called from other streams (forms, Type 3 glyphs) can call several streams each, so
+    // the work can multiply with each level although the depth is limited. The operators executed
+    // per page in streams called from within such a stream are limited in proportion to the
+    // operators executed above them, so that large pages still work, but a small page can't
+    // multiply into an endless amount of work.
+    private static final long MIN_NESTED_OPERATORS = 10_000_000;
+    private static final long NESTED_OPERATORS_PER_OPERATOR = 100;
+    private long operatorCount;
+    private long nestedOperatorCount;
+    private boolean nestedOperatorLimitReached;
+
     // default font, used if there isn't any font available
     private PDFont defaultFont;
 
@@ -128,6 +139,9 @@ public abstract class PDFStreamEngine
         graphicsStack.push(new PDGraphicsState(page.getCropBox()));
         resources = null;
         initialMatrix = page.getMatrix();
+        operatorCount = 0;
+        nestedOperatorCount = 0;
+        nestedOperatorLimitReached = false;
     }
 
     /**
@@ -537,6 +551,11 @@ public abstract class PDFStreamEngine
      */
     private void processStreamOperators(PDContentStream contentStream) throws IOException
     {
+        if (level > 1 && nestedOperatorLimitReached)
+        {
+            // limit reached and already logged, skip the stream without parsing it
+            return;
+        }
         List<COSBase> arguments = new ArrayList<>();
         PDFStreamParser parser = new PDFStreamParser(contentStream);
         Object token = parser.parseNextToken();
@@ -555,6 +574,24 @@ public abstract class PDFStreamEngine
             {
                 if (token instanceof Operator)
                 {
+                    if (level <= 1)
+                    {
+                        operatorCount++;
+                    }
+                    else if (nestedOperatorLimitReached)
+                    {
+                        return;
+                    }
+                    else if (++nestedOperatorCount > Math.max(MIN_NESTED_OPERATORS,
+                            NESTED_OPERATORS_PER_OPERATOR * operatorCount))
+                    {
+                        nestedOperatorLimitReached = true;
+                        LOG.error("too many operators in nested streams on this page, " +
+                                "skipping the remaining nested streams (" + operatorCount +
+                                " operators, " + (nestedOperatorCount - 1) +
+                                " operators in nested streams)");
+                        return;
+                    }
                     if (isFirstOperator && contentStream instanceof PDType3CharProc && 
                         OperatorName.TYPE3_D1.equals(((Operator) token).getName()))
                     {
