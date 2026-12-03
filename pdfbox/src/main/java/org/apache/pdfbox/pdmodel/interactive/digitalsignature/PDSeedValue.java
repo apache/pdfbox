@@ -377,7 +377,7 @@ public class PDSeedValue implements COSObjectable
     public List<String> getReasons()
     {
         COSArray fields = dictionary.getCOSArray(COSName.REASONS);
-        return fields != null ? fields.toCOSNameStringList() : Collections.emptyList();
+        return fields != null ? fields.toCOSStringStringList() : Collections.emptyList();
     }
 
     /**
@@ -492,7 +492,7 @@ public class PDSeedValue implements COSObjectable
     public List<String> getLegalAttestation()
     {
         COSArray fields = dictionary.getCOSArray(COSName.LEGAL_ATTESTATION);
-        return fields != null ? fields.toCOSNameStringList() : Collections.emptyList();
+        return fields != null ? fields.toCOSStringStringList(): Collections.emptyList();
     }
 
     /**
