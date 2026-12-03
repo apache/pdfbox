@@ -516,7 +516,7 @@ final class SampledImageReader
             // compromise between memory and time usage:
             // reading the whole image consumes too much memory
             // reading one pixel at a time makes it slow in our buffering infrastructure 
-            int i = 0;
+            int destPos = 0;
             for (int y = 0; y < starty + scanHeight; ++y)
             {
                 long inputResult = IOUtils.populateBuffer(input, tempBytes);
@@ -535,7 +535,9 @@ final class SampledImageReader
                 {
                     // Not the entire region was requested, but if no subsampling should
                     // be performed, we can still copy the entire part of this row
-                    System.arraycopy(tempBytes, startx * numComponents, bank, y * inputWidth * numComponents, scanWidth * numComponents);
+                    int len = scanWidth * numComponents;
+                    System.arraycopy(tempBytes, startx * numComponents, bank, destPos, len);
+                    destPos += len;
                 }
                 else
                 {
@@ -543,8 +545,8 @@ final class SampledImageReader
                     {
                         for (int c = 0; c < numComponents; c++)
                         {
-                            bank[i] = tempBytes[x * numComponents + c];
-                            ++i;
+                            bank[destPos] = tempBytes[x * numComponents + c];
+                            ++destPos;
                         }
                     }
                 }
