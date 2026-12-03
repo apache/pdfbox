@@ -124,7 +124,7 @@ class GlyphLayoutDin91379Test extends TestBase
      */
     void testGlyphLayoutDin91379(boolean useActualText, String sActualText) throws IOException, URISyntaxException
     {
-        GlyphLayoutProcessorFop.GlyphLayoutProcessorOptions options = new GlyphLayoutProcessorFop.GlyphLayoutProcessorOptions();
+        GlyphLayoutProcessorFop.Options options = new GlyphLayoutProcessorFop.Options();
         if (useActualText)
         {
             options.useActualText();
