@@ -16,6 +16,8 @@
  */
 package org.apache.pdfbox.pdmodel.common.function.type4;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.Stack;
 
@@ -28,6 +30,9 @@ public class InstructionSequence
 
     private final List<Object> instructions = new java.util.ArrayList<>();
 
+    // number of instructions including those of nested procedures, -1 if not yet counted
+    private int instructionCount = -1;
+
     /**
      * Add a name (ex. an operator)
      * @param name the name
@@ -35,6 +40,7 @@ public class InstructionSequence
     public void addName(String name)
     {
         this.instructions.add(name);
+        this.instructionCount = -1;
     }
 
     /**
@@ -44,6 +50,7 @@ public class InstructionSequence
     public void addInteger(int value)
     {
         this.instructions.add(value);
+        this.instructionCount = -1;
     }
 
     /**
@@ -53,6 +60,7 @@ public class InstructionSequence
     public void addReal(float value)
     {
         this.instructions.add(value);
+        this.instructionCount = -1;
     }
 
     /**
@@ -62,6 +70,7 @@ public class InstructionSequence
     public void addBoolean(boolean value)
     {
         this.instructions.add(value);
+        this.instructionCount = -1;
     }
 
     /**
@@ -71,6 +80,7 @@ public class InstructionSequence
     public void addProc(InstructionSequence child)
     {
         this.instructions.add(child);
+        this.instructionCount = -1;
     }
 
     /**
@@ -79,34 +89,74 @@ public class InstructionSequence
      */
     public void execute(ExecutionContext context)
     {
-        Stack<Object> stack = context.getStack();
-        for (Object o : instructions)
+        try
         {
-            if (o instanceof String)
+            context.enterSequence(this);
+            Stack<Object> stack = context.getStack();
+            for (Object o : instructions)
             {
-                String name = (String)o;
-                Operator cmd = context.getOperators().getOperator(name);
-                if (cmd != null)
+                if (o instanceof String)
                 {
-                    cmd.execute(context);
+                    String name = (String)o;
+                    Operator cmd = context.getOperators().getOperator(name);
+                    if (cmd != null)
+                    {
+                        cmd.execute(context);
+                    }
+                    else
+                    {
+                        throw new UnsupportedOperationException("Unknown operator or name: " + name);
+                    }
                 }
                 else
                 {
-                    throw new UnsupportedOperationException("Unknown operator or name: " + name);
+                    stack.push(o);
+                }
+                context.instructionExecuted();
+            }
+
+            //Handles top-level procs that simply need to be executed
+            while (!stack.isEmpty() && stack.peek() instanceof InstructionSequence)
+            {
+                InstructionSequence nested = (InstructionSequence)stack.pop();
+                nested.execute(context);
+            }
+        }
+        finally
+        {
+            context.leaveSequence();
+        }
+    }
+
+    /**
+     * Returns the number of instructions of this sequence, including those of nested procedures.
+     *
+     * @return the number of instructions
+     */
+    int getInstructionCount()
+    {
+        if (instructionCount >= 0)
+        {
+            return instructionCount;
+        }
+        // without recursion, as the nesting depth of the procedures isn't limited when parsing
+        int count = 0;
+        Deque<InstructionSequence> sequences = new ArrayDeque<>();
+        sequences.push(this);
+        while (!sequences.isEmpty())
+        {
+            List<Object> sequenceInstructions = sequences.pop().instructions;
+            count += sequenceInstructions.size();
+            for (Object o : sequenceInstructions)
+            {
+                if (o instanceof InstructionSequence)
+                {
+                    sequences.push((InstructionSequence) o);
                 }
             }
-            else
-            {
-                stack.push(o);
-            }
         }
-
-        //Handles top-level procs that simply need to be executed
-        while (!stack.isEmpty() && stack.peek() instanceof InstructionSequence)
-        {
-            InstructionSequence nested = (InstructionSequence)stack.pop();
-            nested.execute(context);
-        }
+        instructionCount = count;
+        return count;
     }
 
 }

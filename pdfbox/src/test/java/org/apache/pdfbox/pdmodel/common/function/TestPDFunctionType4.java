@@ -17,13 +17,17 @@
 package org.apache.pdfbox.pdmodel.common.function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 /**
  * Tests the {@link PDFunctionType4} class.
@@ -104,6 +108,52 @@ class TestPDFunctionType4
 
         assertEquals(1, output.length);
         assertEquals(-0.7f, output[0], 0.0001f);
+    }
+
+    /**
+     * Each "copy" doubles the stack, so that a short function would build a huge stack.
+     */
+    @Test
+    void testCopyChain() throws IOException
+    {
+        StringBuilder functionText = new StringBuilder("{ 1");
+        for (int i = 0; i < 20; i++)
+        {
+            functionText.append(' ').append(1 << i).append(" copy");
+        }
+        functionText.append(" }");
+        PDFunctionType4 function = createFunction(functionText.toString(),
+                new float[] { 0, 1 }, new float[] { 0, 1 });
+
+        assertThrows(IOException.class, () -> function.eval(new float[] { 0.5f }));
+    }
+
+    /**
+     * A procedure that leaves a copy of itself on the stack is executed again and again.
+     */
+    @Test
+    void testSelfDuplicatingProcedure() throws IOException
+    {
+        PDFunctionType4 function = createFunction("{ { dup } dup }",
+                new float[] { 0, 1 }, new float[] { 0, 1 });
+
+        assertThrows(IOException.class, () -> function.eval(new float[] { 0.5f }));
+    }
+
+    /**
+     * A procedure on the stack that calls itself twice for each level, 2^30 calls in total.
+     */
+    @Test
+    @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void testProcedureTree() throws IOException
+    {
+        // stack before each call: procedure, level
+        String procedure = "{ dup 0 gt { 1 sub 2 copy 1 index true exch if "
+                + "1 index true exch if } { pop pop } ifelse }";
+        PDFunctionType4 function = createFunction("{ " + procedure + " 30 1 index true exch if }",
+                new float[] { 0, 1 }, new float[] { 0, 1 });
+
+        assertThrows(IOException.class, () -> function.eval(new float[] { 0.5f }));
     }
 
 }
