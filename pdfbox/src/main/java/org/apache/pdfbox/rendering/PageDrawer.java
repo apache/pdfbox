@@ -327,14 +327,19 @@ public class PageDrawer extends PDFGraphicsStreamEngine
         flipTG = true;
 
         setRenderingHints();
-        processTilingPattern(pattern, color, colorSpace, patternMatrix);
-
-        flipTG = savedFlipTG;
-        graphics = savedGraphics;
-        linePath = savedLinePath;
-        lastClips = savedLastClips;
-        initialClip = savedInitialClip;
-        clipWindingRule = savedClipWindingRule;
+        try
+        {
+            processTilingPattern(pattern, color, colorSpace, patternMatrix);
+        }
+        finally
+        {
+            flipTG = savedFlipTG;
+            graphics = savedGraphics;
+            linePath = savedLinePath;
+            lastClips = savedLastClips;
+            initialClip = savedInitialClip;
+            clipWindingRule = savedClipWindingRule;
+        }
     }
 
     private float clampColor(float color)
