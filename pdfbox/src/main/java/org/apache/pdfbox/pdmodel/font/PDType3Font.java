@@ -130,11 +130,6 @@ public class PDType3Font extends PDSimpleFont
     @Override
     public boolean hasGlyph(String name) throws IOException
     {
-        COSDictionary cp = getCharProcs();
-        if (cp == null)
-        {
-            return false;
-        }
         return getType3Stream(name) != null;
     }
 
@@ -404,7 +399,7 @@ public class PDType3Font extends PDSimpleFont
      */
     public PDType3CharProc getCharProc(int code)
     {
-        if (getEncoding() == null || getCharProcs() == null)
+        if (getEncoding() == null)
         {
             return null;
         }
@@ -415,11 +410,16 @@ public class PDType3Font extends PDSimpleFont
 
     private COSStream getType3Stream(String name)
     {
-        COSStream stream = getCharProcs().getCOSStream(COSName.getPDFName(name));
+        COSDictionary cp = getCharProcs();
+        if (cp == null)
+        {
+            return null;
+        }
+        COSStream stream = cp.getCOSStream(COSName.getPDFName(name));
         if (stream == null)
         {
             // PDFBOX-6360: try different encoding
-            stream = getCharProcs().getCOSStream(COSName.getPDFName(name.getBytes(Charsets.ISO_8859_1)));
+            stream = cp.getCOSStream(COSName.getPDFName(name.getBytes(Charsets.ISO_8859_1)));
         }
         return stream;
     }
