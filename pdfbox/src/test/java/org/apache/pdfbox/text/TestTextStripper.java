@@ -1035,6 +1035,52 @@ public class TestTextStripper extends TestCase
     }
 
     /**
+     * Test that a page with fewer beads than the previous page doesn't get the articles of the
+     * previous page.
+     *
+     * @throws IOException
+     */
+    public void testFewerBeadsThanPreviousPage() throws IOException
+    {
+        PDDocument doc = new PDDocument();
+        PDPage page1 = new PDPage();
+        PDPageContentStream cs = new PDPageContentStream(doc, page1);
+        PDFont font = PDType1Font.HELVETICA;
+        cs.beginText();
+        cs.setFont(font, 12);
+        cs.newLineAtOffset(50, 700);
+        cs.showText("one");
+        cs.endText();
+        cs.beginText();
+        cs.setFont(font, 12);
+        cs.newLineAtOffset(350, 300);
+        cs.showText("two");
+        cs.endText();
+        cs.close();
+        PDThreadBead bead1 = new PDThreadBead();
+        bead1.setRectangle(new PDRectangle(40, 650, 200, 100));
+        PDThreadBead bead2 = new PDThreadBead();
+        bead2.setRectangle(new PDRectangle(340, 250, 200, 100));
+        List<PDThreadBead> beads = new ArrayList<PDThreadBead>();
+        beads.add(bead1);
+        beads.add(bead2);
+        page1.setThreadBeads(beads);
+        doc.addPage(page1);
+        // no beads
+        doc.addPage(createPageWithText(doc, "three"));
+
+        PDFTextStripper localStripper = new PDFTextStripper();
+        localStripper.setLineSeparator("\n");
+        localStripper.setPageEnd("\n");
+        localStripper.setArticleStart("[");
+        localStripper.setArticleEnd("]");
+        // page 1 has 5 articles (before, between and after the beads, and one for each bead),
+        // page 2 has only one
+        assertEquals("[][one][][two][]\n[three]\n", localStripper.getText(doc));
+        doc.close();
+    }
+
+    /**
      * Show text rotated like the page, so that it is upright when the page is displayed.
      */
     private static void showRotatedText(PDPageContentStream cs, PDFont font, String text,
@@ -1059,6 +1105,7 @@ public class TestTextStripper extends TestCase
         cs.close();
         return page;
     }
+
     private static PDPropertyList createActualText(String actualText)
     {
         COSDictionary dict = new COSDictionary();

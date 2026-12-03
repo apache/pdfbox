@@ -350,26 +350,21 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
                 fillBeadRectangles(page);
                 numberOfArticleSections += beadRectangles.size() * 2;
             }
+            // reuse the lists of the previous page, remove the ones that aren't needed anymore
+            // and add the missing ones
             int originalSize = charactersByArticle.size();
-            charactersByArticle.ensureCapacity(numberOfArticleSections);
-            int lastIndex = Math.max(numberOfArticleSections, originalSize);
-            for (int i = 0; i < lastIndex; i++)
+            if (originalSize > numberOfArticleSections)
             {
-                if (i < originalSize)
-                {
-                    charactersByArticle.get(i).clear();
-                }
-                else
-                {
-                    if (numberOfArticleSections < originalSize)
-                    {
-                        charactersByArticle.remove(i);
-                    }
-                    else
-                    {
-                        charactersByArticle.add(new ArrayList<TextPosition>());
-                    }
-                }
+                charactersByArticle.subList(numberOfArticleSections, originalSize).clear();
+            }
+            for (List<TextPosition> textList : charactersByArticle)
+            {
+                textList.clear();
+            }
+            charactersByArticle.ensureCapacity(numberOfArticleSections);
+            while (charactersByArticle.size() < numberOfArticleSections)
+            {
+                charactersByArticle.add(new ArrayList<TextPosition>());
             }
             overlappingTextFilter.clear();
             // marked content can't span pages, so drop anything left unclosed on a previous page
