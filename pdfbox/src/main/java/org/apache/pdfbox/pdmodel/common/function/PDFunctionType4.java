@@ -83,7 +83,7 @@ public class PDFunctionType4 extends PDFunction
         {
             instructions.execute(context);
         }
-        catch (EmptyStackException | ClassCastException ex)
+        catch (EmptyStackException | ClassCastException | IllegalStateException ex)
         {
             throw new IOException(ex);
         }

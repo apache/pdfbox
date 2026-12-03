@@ -25,8 +25,21 @@ import java.util.Stack;
 public class ExecutionContext
 {
 
+    // The PDF specification limits the operand stack to 100 entries, be more lenient
+    private static final int MAX_STACK_SIZE = 1000;
+
+    // Procedures are nested as deep as their braces, unless they are executed from the stack
+    private static final int MAX_DEPTH = 100;
+
+    // Without procedures executed from the stack, each instruction is executed at most once
+    private static final int MAX_EXECUTIONS_PER_INSTRUCTION = 10;
+
     private final Operators operators;
     private final Stack<Object> stack = new Stack<>();
+
+    private int depth;
+    private long maxInstructions;
+    private long executedInstructions;
 
     /**
      * Creates a new execution context.
@@ -35,6 +48,57 @@ public class ExecutionContext
     public ExecutionContext(Operators operatorSet)
     {
         this.operators = operatorSet;
+    }
+
+    /**
+     * Called before the given instruction sequence is executed. The executed instructions of the
+     * outermost sequence and of all sequences it executes are limited in proportion to the size
+     * of the outermost sequence.
+     *
+     * @param sequence the instruction sequence to be executed
+     * @throws IllegalStateException if the sequences are nested too deep
+     */
+    void enterSequence(InstructionSequence sequence)
+    {
+        if (depth == 0)
+        {
+            maxInstructions = (long) MAX_EXECUTIONS_PER_INSTRUCTION *
+                    sequence.getInstructionCount();
+            executedInstructions = 0;
+        }
+        if (++depth > MAX_DEPTH)
+        {
+            throw new IllegalStateException("procedures are nested deeper than " + MAX_DEPTH +
+                    " levels");
+        }
+    }
+
+    /**
+     * Called after an instruction sequence has been executed.
+     */
+    void leaveSequence()
+    {
+        depth--;
+    }
+
+    /**
+     * Called after each executed instruction.
+     *
+     * @throws IllegalStateException if too many instructions have been executed or the stack has
+     * become too large
+     */
+    void instructionExecuted()
+    {
+        if (++executedInstructions > maxInstructions)
+        {
+            throw new IllegalStateException("more than " + maxInstructions +
+                    " instructions executed");
+        }
+        if (stack.size() > MAX_STACK_SIZE)
+        {
+            throw new IllegalStateException("stack has more than " + MAX_STACK_SIZE +
+                    " entries");
+        }
     }
 
     /**
