@@ -131,7 +131,7 @@ public class PDWindowsLaunchParams implements COSObjectable
      */
     public void setOperation( String op )
     {
-        params.setString( COSName.D, op );
+        params.setString( COSName.O, op );
     }
 
     /**
