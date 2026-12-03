@@ -100,4 +100,81 @@ public class TestPDFunctionType4 extends TestCase
         assertEquals(-0.7f, output[0], 0.0001f);
     }
 
+    /**
+     * Each "copy" doubles the stack, so that a short function would build a huge stack.
+     */
+    public void testCopyChain() throws IOException
+    {
+        StringBuilder functionText = new StringBuilder("{ 1");
+        for (int i = 0; i < 20; i++)
+        {
+            functionText.append(' ').append(1 << i).append(" copy");
+        }
+        functionText.append(" }");
+        PDFunctionType4 function = createFunction(functionText.toString(),
+                new float[] { 0, 1 }, new float[] { 0, 1 });
+
+        assertIOException(function);
+    }
+
+    /**
+     * A procedure that leaves a copy of itself on the stack is executed again and again.
+     */
+    public void testSelfDuplicatingProcedure() throws IOException
+    {
+        PDFunctionType4 function = createFunction("{ { dup } dup }",
+                new float[] { 0, 1 }, new float[] { 0, 1 });
+
+        assertIOException(function);
+    }
+
+    /**
+     * A procedure on the stack that calls itself twice for each level, 2^30 calls in total.
+     */
+    public void testProcedureTree() throws IOException, InterruptedException
+    {
+        // stack before each call: procedure, level
+        String procedure = "{ dup 0 gt { 1 sub 2 copy 1 index true exch if "
+                + "1 index true exch if } { pop pop } ifelse }";
+        final PDFunctionType4 function = createFunction(
+                "{ " + procedure + " 30 1 index true exch if }",
+                new float[] { 0, 1 }, new float[] { 0, 1 });
+
+        // in a separate thread, so that the test fails if the evaluation doesn't end
+        final Throwable[] thrown = new Throwable[1];
+        Thread thread = new Thread(new Runnable()
+        {
+            @Override
+            public void run()
+            {
+                try
+                {
+                    function.eval(new float[] { 0.5f });
+                }
+                catch (Throwable t)
+                {
+                    thrown[0] = t;
+                }
+            }
+        });
+        thread.setDaemon(true);
+        thread.start();
+        thread.join(60000);
+        assertFalse("evaluation didn't finish within 60 seconds", thread.isAlive());
+        assertTrue("expected IOException, got " + thrown[0], thrown[0] instanceof IOException);
+    }
+
+    private static void assertIOException(PDFunctionType4 function)
+    {
+        try
+        {
+            function.eval(new float[] { 0.5f });
+            fail("expected IOException");
+        }
+        catch (IOException ex)
+        {
+            // expected
+        }
+    }
+
 }

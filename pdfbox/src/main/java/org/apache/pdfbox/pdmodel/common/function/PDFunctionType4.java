@@ -90,6 +90,10 @@ public class PDFunctionType4 extends PDFunction
         {
             throw new IOException(ex);
         }
+        catch (IllegalStateException ex)
+        {
+            throw new IOException(ex);
+        }
 
         //Extract the output values
         int numberOfOutputValues = getNumberOfOutputParameters();
