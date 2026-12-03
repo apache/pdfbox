@@ -277,9 +277,11 @@ public class PDPage implements COSObjectable, PDContentStream
     {
         // return a stream based reader if there is just one stream
         COSStream contentStream = page.getCOSStream(COSName.CONTENTS);
-        if (contentStream != null && COSName.FLATE_DECODE.equals(contentStream.getFilters()))
+        if (contentStream != null &&
+            COSName.FLATE_DECODE.equals(contentStream.getFilters()) &&
+            !hasPredictor(contentStream))
         {
-            // for now only streams using a flate filter are supported
+            // for now only streams using a flate filter without predictor are supported
             try
             {
                 FlateFilterDecoderStream decoderStream = new FlateFilterDecoderStream(
@@ -293,6 +295,16 @@ public class PDPage implements COSObjectable, PDContentStream
             }
         }
         return getContentsForRandomAccess();
+    }
+
+    private boolean hasPredictor(COSStream contentStream)
+    {
+        COSDictionary decodeParams = contentStream.getCOSDictionary(COSName.DECODE_PARMS);
+        if (decodeParams == null)
+        {
+            return false;
+        }
+        return decodeParams.getInt(COSName.PREDICTOR) > 1;
     }
 
     @Override
