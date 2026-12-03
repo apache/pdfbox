@@ -117,7 +117,7 @@ public class PDFHighlighter extends PDFTextStripper
         }
         for (String searchedWord : searchedWords)
         {
-            Pattern pattern = Pattern.compile(searchedWord, Pattern.CASE_INSENSITIVE);
+            Pattern pattern = Pattern.compile(searchedWord, Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
             Matcher matcher = pattern.matcher(page);
             while( matcher.find() )
             {
