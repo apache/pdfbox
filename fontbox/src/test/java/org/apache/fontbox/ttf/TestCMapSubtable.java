@@ -16,6 +16,9 @@
  */
 package org.apache.fontbox.ttf;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
@@ -79,5 +82,92 @@ public class TestCMapSubtable
         Assert.assertEquals(442, hgid2);
         Assert.assertEquals(7392, vgid1);
         Assert.assertEquals(7393, vgid2);
+    }
+
+    /**
+     * Two format 13 groups for all character codes, the second one starts again at 0. The second
+     * group exceeds the number of character codes and is ignored.
+     */
+    @Test
+    public void testFormat13OverlappingGroups() throws IOException
+    {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DataOutputStream out = new DataOutputStream(bytes);
+        out.writeInt(2); // numGroups
+        out.writeInt(0); // startCharCode
+        out.writeInt(0x10FFFE); // endCharCode
+        out.writeInt(1); // glyphID
+        out.writeInt(0);
+        out.writeInt(0x10FFFF);
+        out.writeInt(2);
+
+        CmapSubtable cmapSubtable = new CmapSubtable();
+        cmapSubtable.processSubtype13(createDataStream(bytes), 10);
+        Assert.assertEquals(1, cmapSubtable.getGlyphId(0));
+        Assert.assertEquals(0, cmapSubtable.getGlyphId(0x10FFFF));
+    }
+
+    /**
+     * Same as {@link #testFormat13OverlappingGroups()} for format 12.
+     */
+    @Test
+    public void testFormat12OverlappingGroups() throws IOException
+    {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DataOutputStream out = new DataOutputStream(bytes);
+        out.writeInt(2); // numGroups
+        out.writeInt(0); // startCharCode
+        out.writeInt(0x10FFFE); // endCharCode
+        out.writeInt(0); // startGlyphID
+        out.writeInt(0);
+        out.writeInt(0x10FFFF);
+        out.writeInt(5);
+
+        CmapSubtable cmapSubtable = new CmapSubtable();
+        cmapSubtable.processSubtype12(createDataStream(bytes), 10);
+        Assert.assertEquals(0, cmapSubtable.getGlyphId(0));
+        Assert.assertEquals(9, cmapSubtable.getGlyphId(9));
+    }
+
+    /**
+     * 18 format 4 segments that all map the codes 0 to 65534. 17 of them map 1114095 codes, the
+     * 18th exceeds the number of character codes and is ignored.
+     */
+    @Test
+    public void testFormat4OverlappingSegments() throws IOException
+    {
+        int segCount = 18;
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DataOutputStream out = new DataOutputStream(bytes);
+        out.writeShort(segCount * 2); // segCountX2
+        out.writeShort(0); // searchRange
+        out.writeShort(0); // entrySelector
+        out.writeShort(0); // rangeShift
+        for (int i = 0; i < segCount; i++)
+        {
+            out.writeShort(65534); // endCode
+        }
+        out.writeShort(0); // reservedPad
+        for (int i = 0; i < segCount; i++)
+        {
+            out.writeShort(0); // startCode
+        }
+        for (int i = 0; i < segCount; i++)
+        {
+            out.writeShort(i); // idDelta
+        }
+        for (int i = 0; i < segCount; i++)
+        {
+            out.writeShort(0); // idRangeOffset
+        }
+
+        CmapSubtable cmapSubtable = new CmapSubtable();
+        cmapSubtable.processSubtype4(createDataStream(bytes), 100);
+        Assert.assertEquals(16, cmapSubtable.getGlyphId(0));
+    }
+
+    private static TTFDataStream createDataStream(ByteArrayOutputStream bytes) throws IOException
+    {
+        return new MemoryTTFDataStream(new ByteArrayInputStream(bytes.toByteArray()));
     }
 }
