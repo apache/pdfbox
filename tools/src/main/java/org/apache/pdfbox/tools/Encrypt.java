@@ -154,13 +154,13 @@ public final class Encrypt implements Callable<Integer>
                 if (!certFileList.isEmpty())
                 {
                     PublicKeyProtectionPolicy ppp = new PublicKeyProtectionPolicy();
-                    PublicKeyRecipient recip = new PublicKeyRecipient();
-                    recip.setPermission(ap);
 
                     CertificateFactory cf = CertificateFactory.getInstance("X.509");
 
                     for (File certFile : certFileList)
                     {
+                        PublicKeyRecipient recip = new PublicKeyRecipient();
+                        recip.setPermission(ap);
                         try (InputStream inStream = new FileInputStream(certFile))
                         {
                             X509Certificate certificate = (X509Certificate) cf.generateCertificate(inStream);
