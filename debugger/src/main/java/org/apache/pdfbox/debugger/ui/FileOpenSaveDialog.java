@@ -24,6 +24,9 @@ import java.io.IOException;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileFilter;
+
+import org.apache.pdfbox.io.IOUtils;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
@@ -35,7 +38,7 @@ public class FileOpenSaveDialog
 {
     private final Component mainUI;
 
-    private static final JFileChooser FILE_CHOOSER = new JFileChooser() 
+    private static final JFileChooser FILE_CHOOSER = new JFileChooser()
     {
         @Override
         public void approveSelection()
@@ -44,9 +47,9 @@ public class FileOpenSaveDialog
             if (selectedFile.exists() && getDialogType() == JFileChooser.SAVE_DIALOG)
             {
                 int result = JOptionPane.showConfirmDialog(this,
-                        "Do you want to overwrite?",
-                        "File already exists",
-                        JOptionPane.YES_NO_OPTION);
+                    "Do you want to overwrite?",
+                    "File already exists",
+                    JOptionPane.YES_NO_OPTION);
                 if (result != JOptionPane.YES_OPTION)
                 {
                     cancelSelection();
@@ -73,6 +76,7 @@ public class FileOpenSaveDialog
      * Saves data into a file after the user is prompted to choose the destination.
      *
      * @param bytes byte array to be saved in a file.
+     * @param extension file extension.
      * @return true if the file is saved successfully or false if failed.
      * @throws IOException if there is an error in creation of the file.
      */
@@ -81,26 +85,21 @@ public class FileOpenSaveDialog
         int result = FILE_CHOOSER.showSaveDialog(mainUI);
         if (result == JFileChooser.APPROVE_OPTION)
         {
-            String filename = FILE_CHOOSER.getSelectedFile().getAbsolutePath();
-            if (extension != null && !filename.endsWith(extension))
+            String filename = getTargetFilename(extension);
+            if (filename != null)
             {
-                filename += "." + extension;
-            }
-            
-            FileOutputStream outputStream = null;
-            try
-            {
-                outputStream = new FileOutputStream(filename);
-                outputStream.write(bytes);
-            }
-            finally
-            {
-                if (outputStream != null)
+                FileOutputStream outputStream = null;
+                try
                 {
-                    outputStream.close();
+                    outputStream = new FileOutputStream(filename);
+                    outputStream.write(bytes);
+                    return true;
+                }
+                finally
+                {
+                    IOUtils.closeQuietly(outputStream);
                 }
             }
-            return true;
         }
         return false;
     }
@@ -118,14 +117,13 @@ public class FileOpenSaveDialog
         int result = FILE_CHOOSER.showSaveDialog(mainUI);
         if (result == JFileChooser.APPROVE_OPTION)
         {
-            String filename = FILE_CHOOSER.getSelectedFile().getAbsolutePath();
-            if (!filename.endsWith(extension))
+            String filename = getTargetFilename(extension);
+            if (filename != null)
             {
-                filename += "." + extension;
+                document.setAllSecurityToBeRemoved(true);
+                document.save(filename);
+                return true;
             }
-            document.setAllSecurityToBeRemoved(true);
-            document.save(filename);
-            return true;
         }
         return false;
     }
@@ -143,5 +141,35 @@ public class FileOpenSaveDialog
             return FILE_CHOOSER.getSelectedFile();
         }
         return null;
+    }
+
+    /**
+     * Returns the file name to write to, with the extension appended if it is missing. If appending
+     * the extension results in an existing file, the user is asked whether to overwrite it.
+     *
+     * @param extension file extension without the dot, may be null.
+     * @return the target file name, or null if the user doesn't want to overwrite.
+     */
+    private String getTargetFilename(String extension)
+    {
+        String filename = FILE_CHOOSER.getSelectedFile().getAbsolutePath();
+        if (extension == null || filename.endsWith("." + extension))
+        {
+            // name is unchanged, approveSelection() has already asked if necessary
+            return filename;
+        }
+        filename += "." + extension;
+        if (new File(filename).exists())
+        {
+            int result = JOptionPane.showConfirmDialog(mainUI,
+                    "Do you want to overwrite?",
+                    "File already exists",
+                    JOptionPane.YES_NO_OPTION);
+            if (result != JOptionPane.YES_OPTION)
+            {
+                return null;
+            }
+        }
+        return filename;
     }
 }
