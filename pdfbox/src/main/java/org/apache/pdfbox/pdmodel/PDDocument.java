@@ -1120,16 +1120,25 @@ public class PDDocument implements Closeable
     public static PDDocument load(File file, String password, InputStream keyStore, String alias,
                                   MemoryUsageSetting memUsageSetting) throws IOException
     {
+        boolean success = false; // used to close on non checked exceptions
         @SuppressWarnings({"squid:S2095"}) // raFile not closed here, may be needed for signing
         RandomAccessBufferedFileInputStream raFile = new RandomAccessBufferedFileInputStream(file);
         try
         {
-            return load(raFile, password, keyStore, alias, memUsageSetting);
+            PDDocument doc = load(raFile, password, keyStore, alias, memUsageSetting);
+            success = true;
+            return doc;
         }
         catch (IOException ioe)
         {
-            IOUtils.closeQuietly(raFile);
             throw ioe;
+        }
+        finally
+        {
+            if (!success)
+            {
+                IOUtils.closeQuietly(raFile);
+            }
         }
     }
 
