@@ -25,6 +25,7 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
+import org.apache.pdfbox.io.IOUtils;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
@@ -172,13 +173,13 @@ public final class Encrypt
                     if (!certFileList.isEmpty())
                     {
                         PublicKeyProtectionPolicy ppp = new PublicKeyProtectionPolicy();
-                        PublicKeyRecipient recip = new PublicKeyRecipient();
-                        recip.setPermission(ap);
 
                         CertificateFactory cf = CertificateFactory.getInstance("X.509");
 
                         for (File certFile : certFileList)
                         {
+                            PublicKeyRecipient recip = new PublicKeyRecipient();
+                            recip.setPermission(ap);
                             InputStream inStream = null;
                             try
                             {
@@ -188,10 +189,7 @@ public final class Encrypt
                             }
                             finally
                             {
-                                if (inStream != null)
-                                {
-                                    inStream.close();
-                                }
+                                IOUtils.closeQuietly(inStream);
                             }
                             ppp.addRecipient(recip);
                         }
