@@ -254,7 +254,12 @@ public class RandomAccessReadBuffer implements RandomAccessRead
             {
                 nextBuffer();
             }
-            bytesRead += readRemainingBytes(b, offset + bytesRead, length - bytesRead);
+            int br = readRemainingBytes(b, offset + bytesRead, length - bytesRead);
+            if (br == -1)
+            {
+                break;
+            }
+            bytesRead += br;
         }
         return bytesRead;
     }
