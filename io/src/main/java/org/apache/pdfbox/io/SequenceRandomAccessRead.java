@@ -129,7 +129,12 @@ public class SequenceRandomAccessRead implements RandomAccessRead
         while (bytesRead > -1 && bytesRead < maxAvailBytes)
         {
             randomAccessRead = getCurrentReader();
-            bytesRead += randomAccessRead.read(b, offset + bytesRead, maxAvailBytes - bytesRead);
+            int br = randomAccessRead.read(b, offset + bytesRead, maxAvailBytes - bytesRead);
+            if (br == -1)
+            {
+                break;
+            }
+            bytesRead += br;
         }
         currentPosition += bytesRead;
         return bytesRead;

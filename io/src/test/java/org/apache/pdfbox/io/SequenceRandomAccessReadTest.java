@@ -275,4 +275,22 @@ class SequenceRandomAccessReadTest
             assertEquals(srar.length(), result.length);
         }
     }
+
+    /**
+     * PDFBOX-6374: this hung before the fix.
+     *
+     * @throws IOException 
+     */
+    @Test
+    void testSequenceReadOverALyingView() throws IOException
+    {
+        String input1 = "0123456789";
+        RandomAccessReadBuffer rarb = new RandomAccessReadBuffer(input1.getBytes());
+        RandomAccessReadView rarv = new RandomAccessReadView(rarb, 0, 100);
+        List<RandomAccessRead> list = new ArrayList<>();
+        list.add(rarv);
+        SequenceRandomAccessRead seq = new SequenceRandomAccessRead(list);
+        int cnt = seq.read(new byte[20]);
+        assertEquals(10, cnt);
+    }
 }
