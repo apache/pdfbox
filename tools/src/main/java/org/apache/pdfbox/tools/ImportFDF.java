@@ -58,9 +58,7 @@ public class ImportFDF
         }
         acroForm.setCacheFields( true );
         acroForm.importFDF( fdfDocument );
-        
-        //TODO this can be removed when we create appearance streams
-        acroForm.setNeedAppearances(true);
+        acroForm.refreshAppearances();
     }
 
     /**
