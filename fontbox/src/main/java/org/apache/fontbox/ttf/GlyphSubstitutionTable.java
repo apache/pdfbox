@@ -79,6 +79,15 @@ public class GlyphSubstitutionTable extends TTFTable
 
     private GsubData gsubData;
 
+    // Subtables can be referenced several times through their offsets and are read again for each
+    // reference. Real fonts create up to about 1.3 entries per byte when read, allow 4 per byte.
+    private static final long MIN_ENTRIES = 0x10000;
+    private static final int ENTRIES_PER_BYTE = 4;
+    // Real fonts create up to about 0.13 substitutions per byte, allow 1 per 2 bytes.
+    private static final int BYTES_PER_SUBSTITUTION = 2;
+    private long maxEntries;
+    private long entries;
+
     /**
      * The regex represents 4 'word characters' [a-zA-Z_0-9], see
      * {@link java.util.regex.ASCII#WORD}.
@@ -109,16 +118,28 @@ public class GlyphSubstitutionTable extends TTFTable
             featureVariationsOffset = data.readUnsignedInt();
         }
 
-        scriptList = readScriptList(data, start + scriptListOffset);
-        featureListTable = readFeatureList(data, start + featureListOffset);
-        if (lookupListOffset > 0)
+        maxEntries = getMaxEntries();
+        entries = 0;
+        try
         {
-            lookupListTable = readLookupList(data, start + lookupListOffset);
+            scriptList = readScriptList(data, start + scriptListOffset);
+            featureListTable = readFeatureList(data, start + featureListOffset);
+            if (lookupListOffset > 0)
+            {
+                lookupListTable = readLookupList(data, start + lookupListOffset);
+            }
+            else
+            {
+                // happened with NotoSansNewTaiLue-Regular.ttf in noto-fonts-20201206-phase3.zip
+                LOG.warn("lookupListOffset is 0, LookupListTable is considered empty");
+                lookupListTable = new LookupListTable(0, new LookupTable[0]);
+            }
         }
-        else
+        catch (EntryLimitException ex)
         {
-            // happened with NotoSansNewTaiLue-Regular.ttf in noto-fonts-20201206-phase3.zip
-            LOG.warn("lookupListOffset is 0, LookupListTable is considered empty");
+            LOG.warn("GSUB table is considered empty, {}", ex.getMessage());
+            scriptList = new LinkedHashMap<>();
+            featureListTable = new FeatureListTable(0, new FeatureRecord[0]);
             lookupListTable = new LookupListTable(0, new LookupTable[0]);
         }
 
@@ -149,19 +170,57 @@ public class GlyphSubstitutionTable extends TTFTable
             }
         }
 
-        GlyphSubstitutionDataExtractor glyphSubstitutionDataExtractor = new GlyphSubstitutionDataExtractor();
-
-        gsubData = glyphSubstitutionDataExtractor
-                .getGsubData(scriptList, featureListTable, lookupListTable);
+        // the GsubData is only needed for writing text, it is built in getGsubData() on demand
 
         initialized = true;
+    }
+
+    /**
+     * Returns the maximum number of entries created when reading this table, and of the entries
+     * in the GsubData built from it.
+     */
+    private long getMaxEntries()
+    {
+        return Math.max(MIN_ENTRIES, ENTRIES_PER_BYTE * getLength());
+    }
+
+    private long getMaxSubstitutions()
+    {
+        return Math.max(MIN_ENTRIES, getLength() / BYTES_PER_SUBSTITUTION);
+    }
+
+    /**
+     * Reads the number of entries of an array and counts them against the limit for this table.
+     */
+    private int readCount(TTFDataStream data) throws IOException
+    {
+        int count = data.readUnsignedShort();
+        entries += count;
+        if (entries > maxEntries)
+        {
+            throw new EntryLimitException("more than " + maxEntries + " entries");
+        }
+        return count;
+    }
+
+    /**
+     * Thrown if reading the table creates too many entries.
+     */
+    private static final class EntryLimitException extends IOException
+    {
+        private static final long serialVersionUID = 1L;
+
+        EntryLimitException(String message)
+        {
+            super(message);
+        }
     }
 
     private Map<String, ScriptTable> readScriptList(TTFDataStream data, long offset)
             throws IOException
     {
         data.seek(offset);
-        int scriptCount = data.readUnsignedShort();
+        int scriptCount = readCount(data);
         int[] scriptOffsets = new int[scriptCount];
         String[] scriptTags = new String[scriptCount];
         Map<String, ScriptTable> resultScriptList = new LinkedHashMap<>(scriptCount);
@@ -194,7 +253,7 @@ public class GlyphSubstitutionTable extends TTFTable
     {
         data.seek(offset);
         int defaultLangSysOffset = data.readUnsignedShort();
-        int langSysCount = data.readUnsignedShort();
+        int langSysCount = readCount(data);
         String[] langSysTags = new String[langSysCount];
         int[] langSysOffsets = new int[langSysCount];
         for (int i = 0; i < langSysCount; i++)
@@ -238,7 +297,7 @@ public class GlyphSubstitutionTable extends TTFTable
         data.seek(offset);
         int lookupOrder = data.readUnsignedShort();
         int requiredFeatureIndex = data.readUnsignedShort();
-        int featureIndexCount = data.readUnsignedShort();
+        int featureIndexCount = readCount(data);
         int[] featureIndices = new int[featureIndexCount];
         for (int i = 0; i < featureIndexCount; i++)
         {
@@ -251,7 +310,7 @@ public class GlyphSubstitutionTable extends TTFTable
     private FeatureListTable readFeatureList(TTFDataStream data, long offset) throws IOException
     {
         data.seek(offset);
-        int featureCount = data.readUnsignedShort();
+        int featureCount = readCount(data);
         FeatureRecord[] featureRecords = new FeatureRecord[featureCount];
         int[] featureOffsets = new int[featureCount];
         String[] featureTags = new String[featureCount];
@@ -291,7 +350,7 @@ public class GlyphSubstitutionTable extends TTFTable
     {
         data.seek(offset);
         int featureParams = data.readUnsignedShort();
-        int lookupIndexCount = data.readUnsignedShort();
+        int lookupIndexCount = readCount(data);
         int[] lookupListIndices = new int[lookupIndexCount];
         for (int i = 0; i < lookupIndexCount; i++)
         {
@@ -303,7 +362,7 @@ public class GlyphSubstitutionTable extends TTFTable
     private LookupListTable readLookupList(TTFDataStream data, long offset) throws IOException
     {
         data.seek(offset);
-        int lookupCount = data.readUnsignedShort();
+        int lookupCount = readCount(data);
         int[] lookups = new int[lookupCount];
         for (int i = 0; i < lookupCount; i++)
         {
@@ -377,7 +436,7 @@ public class GlyphSubstitutionTable extends TTFTable
         data.seek(offset);
         int lookupType = data.readUnsignedShort();
         int lookupFlag = data.readUnsignedShort();
-        int subTableCount = data.readUnsignedShort();
+        int subTableCount = readCount(data);
         int[] subTableOffsets = new int[subTableCount];
         for (int i = 0; i < subTableCount; i++)
         {
@@ -472,7 +531,7 @@ public class GlyphSubstitutionTable extends TTFTable
             // Single Substitution Format 2
             // https://docs.microsoft.com/en-us/typography/opentype/spec/gsub#12-single-substitution-format-2
             int coverageOffset = data.readUnsignedShort();
-            int glyphCount = data.readUnsignedShort();
+            int glyphCount = readCount(data);
             int[] substituteGlyphIDs = new int[glyphCount];
             for (int i = 0; i < glyphCount; i++)
             {
@@ -500,7 +559,7 @@ public class GlyphSubstitutionTable extends TTFTable
         }
 
         int coverage = data.readUnsignedShort();
-        int sequenceCount = data.readUnsignedShort();
+        int sequenceCount = readCount(data);
         int[] sequenceOffsets = new int[sequenceCount];
         for (int i = 0; i < sequenceCount; i++)
         {
@@ -519,7 +578,7 @@ public class GlyphSubstitutionTable extends TTFTable
         for (int i = 0; i < sequenceCount; i++)
         {
             data.seek(offset + sequenceOffsets[i]);
-            int glyphCount = data.readUnsignedShort();
+            int glyphCount = readCount(data);
             int[] substituteGlyphIDs = data.readUnsignedShortArray(glyphCount);
             sequenceTables[i] = new SequenceTable(glyphCount, substituteGlyphIDs);
         }
@@ -539,7 +598,7 @@ public class GlyphSubstitutionTable extends TTFTable
         }
 
         int coverage = data.readUnsignedShort();
-        int altSetCount = data.readUnsignedShort();
+        int altSetCount = readCount(data);
 
         int[] alternateOffsets = new int[altSetCount];
 
@@ -561,7 +620,7 @@ public class GlyphSubstitutionTable extends TTFTable
         for (int i = 0; i < altSetCount; i++)
         {
             data.seek(offset + alternateOffsets[i]);
-            int glyphCount = data.readUnsignedShort();
+            int glyphCount = readCount(data);
             int[] alternateGlyphIDs = data.readUnsignedShortArray(glyphCount);
             alternateSetTables[i] = new AlternateSetTable(glyphCount, alternateGlyphIDs);
         }
@@ -583,7 +642,7 @@ public class GlyphSubstitutionTable extends TTFTable
         }
 
         int coverage = data.readUnsignedShort();
-        int ligSetCount = data.readUnsignedShort();
+        int ligSetCount = readCount(data);
 
         int[] ligatureOffsets = new int[ligSetCount];
 
@@ -620,7 +679,7 @@ public class GlyphSubstitutionTable extends TTFTable
     {
         data.seek(ligatureSetTableLocation);
 
-        int ligatureCount = data.readUnsignedShort();
+        int ligatureCount = readCount(data);
 
         int[] ligatureOffsets = new int[ligatureCount];
         LigatureTable[] ligatureTables = new LigatureTable[ligatureCount];
@@ -647,7 +706,7 @@ public class GlyphSubstitutionTable extends TTFTable
 
         int ligatureGlyph = data.readUnsignedShort();
 
-        int componentCount = data.readUnsignedShort();
+        int componentCount = readCount(data);
         if (componentCount > 100)
         {
             throw new IOException("componentCount in ligature table is " +
@@ -678,7 +737,7 @@ public class GlyphSubstitutionTable extends TTFTable
         {
         case 1:
         {
-            int glyphCount = data.readUnsignedShort();
+            int glyphCount = readCount(data);
             int[] glyphArray = new int[glyphCount];
             for (int i = 0; i < glyphCount; i++)
             {
@@ -688,7 +747,7 @@ public class GlyphSubstitutionTable extends TTFTable
         }
         case 2:
         {
-            int rangeCount = data.readUnsignedShort();
+            int rangeCount = readCount(data);
             RangeRecord[] rangeRecords = new RangeRecord[rangeCount];
 
 
@@ -721,6 +780,10 @@ public class GlyphSubstitutionTable extends TTFTable
                     || (OpenTypeScript.TAG_DEFAULT.equals(tag) && !scriptList.containsKey(tag)))
             {
                 // We don't know what script this should be.
+                if (scriptList.isEmpty())
+                {
+                    return tag;
+                }
                 if (lastUsedSupportedScript == null)
                 {
                     // We have no past context and (currently) no way to get future context so we guess.
@@ -934,8 +997,13 @@ public class GlyphSubstitutionTable extends TTFTable
      *
      * @return the GsubData instance representing the table
      */
-    public GsubData getGsubData()
+    public synchronized GsubData getGsubData()
     {
+        if (gsubData == null && scriptList != null)
+        {
+            gsubData = new GlyphSubstitutionDataExtractor(getMaxSubstitutions())
+                    .getGsubData(scriptList, featureListTable, lookupListTable);
+        }
         return gsubData;
     }
 
@@ -959,8 +1027,8 @@ public class GlyphSubstitutionTable extends TTFTable
         {
             return null;
         }
-        return new GlyphSubstitutionDataExtractor().getGsubData(scriptTag, scriptTable,
-                featureListTable, lookupListTable);
+        return new GlyphSubstitutionDataExtractor(getMaxSubstitutions()).getGsubData(scriptTag,
+                scriptTable, featureListTable, lookupListTable);
     }
 
     /**

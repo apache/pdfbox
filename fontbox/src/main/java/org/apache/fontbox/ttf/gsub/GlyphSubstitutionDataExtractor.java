@@ -19,6 +19,7 @@ package org.apache.fontbox.ttf.gsub;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +60,31 @@ public class GlyphSubstitutionDataExtractor
 {
     private static final Logger LOG = LogManager.getLogger(GlyphSubstitutionDataExtractor.class);
 
+    // one substitution for each possible glyph id
+    private static final long DEFAULT_MAX_ENTRIES = 0x10000;
+
+    private final long maxEntries;
+    private long entries;
+
+    /**
+     * Creates an extractor that extracts up to 65536 substitution entries.
+     */
+    public GlyphSubstitutionDataExtractor()
+    {
+        this(DEFAULT_MAX_ENTRIES);
+    }
+
+    /**
+     * Creates an extractor with the given limit. Feature records referencing the same lookups can
+     * multiply the substitution entries, the limit protects against malicious fonts.
+     *
+     * @param maxEntries the maximum number of substitution entries to extract
+     */
+    public GlyphSubstitutionDataExtractor(long maxEntries)
+    {
+        this.maxEntries = maxEntries;
+    }
+
     public GsubData getGsubData(Map<String, ScriptTable> scriptList,
             FeatureListTable featureListTable, LookupListTable lookupListTable)
     {
@@ -98,15 +124,27 @@ public class GlyphSubstitutionDataExtractor
         ScriptTable scriptTable = scriptTableDetails.getScriptTable();
 
         Map<String, Map<List<Integer>, List<Integer>>> gsubData = new LinkedHashMap<>();
-        // the starting point is really the scriptTags
-        if (scriptTable.getDefaultLangSysTable() != null)
+        // the same feature record is often used by several language systems, extract it once
+        Map<Integer, Map<List<Integer>, List<Integer>>> featureMaps = new HashMap<>();
+        entries = 0;
+        try
         {
-            populateGsubData(gsubData, scriptTable.getDefaultLangSysTable(), featureListTable,
-                    lookupListTable);
+            // the starting point is really the scriptTags
+            if (scriptTable.getDefaultLangSysTable() != null)
+            {
+                populateGsubData(gsubData, featureMaps, scriptTable.getDefaultLangSysTable(),
+                        featureListTable, lookupListTable);
+            }
+            for (LangSysTable langSysTable : scriptTable.getLangSysTables().values())
+            {
+                populateGsubData(gsubData, featureMaps, langSysTable, featureListTable,
+                        lookupListTable);
+            }
         }
-        for (LangSysTable langSysTable : scriptTable.getLangSysTables().values())
+        catch (EntryLimitException ex)
         {
-            populateGsubData(gsubData, langSysTable, featureListTable, lookupListTable);
+            LOG.warn("more than {} GSUB substitutions, the remaining ones are ignored",
+                    maxEntries);
         }
 
         return new MapBackedGsubData(scriptTableDetails.getLanguage(),
@@ -131,6 +169,7 @@ public class GlyphSubstitutionDataExtractor
     }
 
     private void populateGsubData(Map<String, Map<List<Integer>, List<Integer>>> gsubData,
+            Map<Integer, Map<List<Integer>, List<Integer>>> featureMaps,
             LangSysTable langSysTable, FeatureListTable featureListTable,
             LookupListTable lookupListTable)
     {
@@ -139,14 +178,22 @@ public class GlyphSubstitutionDataExtractor
         {
             if (featureIndex < featureRecords.length)
             {
-                populateGsubData(gsubData, featureRecords[featureIndex], lookupListTable);
+                FeatureRecord featureRecord = featureRecords[featureIndex];
+                Map<List<Integer>, List<Integer>> glyphSubstitutionMap =
+                        featureMaps.get(featureIndex);
+                if (glyphSubstitutionMap == null)
+                {
+                    glyphSubstitutionMap = extractFeature(featureRecord, lookupListTable);
+                    featureMaps.put(featureIndex, glyphSubstitutionMap);
+                }
+                gsubData.put(featureRecord.getFeatureTag(), glyphSubstitutionMap);
             }
         }
     }
 
     // Creates a Map<List<Integer>, Integer> from the lookup tables
-    private void populateGsubData(Map<String, Map<List<Integer>, List<Integer>>> gsubData,
-            FeatureRecord featureRecord, LookupListTable lookupListTable)
+    private Map<List<Integer>, List<Integer>> extractFeature(FeatureRecord featureRecord,
+            LookupListTable lookupListTable)
     {
         LookupTable[] lookups = lookupListTable.getLookups();
         Map<List<Integer>, List<Integer>> glyphSubstitutionMap = new LinkedHashMap<>();
@@ -161,8 +208,7 @@ public class GlyphSubstitutionDataExtractor
         LOG.debug("*********** extracting GSUB data for the feature: {}, glyphSubstitutionMap: {}",
                 featureRecord.getFeatureTag(), glyphSubstitutionMap);
 
-        gsubData.put(featureRecord.getFeatureTag(),
-                Collections.unmodifiableMap(glyphSubstitutionMap));
+        return Collections.unmodifiableMap(glyphSubstitutionMap);
     }
 
     private void extractData(Map<List<Integer>, List<Integer>> glyphSubstitutionMap,
@@ -351,6 +397,10 @@ public class GlyphSubstitutionDataExtractor
     private void putNewSubstitutionEntry(Map<List<Integer>, List<Integer>> glyphSubstitutionMap,
             List<Integer> newGlyphList, List<Integer> glyphsToBeSubstituted)
     {
+        if (++entries > maxEntries)
+        {
+            throw new EntryLimitException();
+        }
         List<Integer> oldValues = glyphSubstitutionMap.put(glyphsToBeSubstituted, newGlyphList);
 
         if (oldValues != null)
@@ -390,4 +440,11 @@ public class GlyphSubstitutionDataExtractor
 
     }
 
+    /**
+     * Thrown if more substitution entries than allowed are extracted.
+     */
+    private static final class EntryLimitException extends RuntimeException
+    {
+        private static final long serialVersionUID = 1L;
+    }
 }
