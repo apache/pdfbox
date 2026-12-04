@@ -59,10 +59,10 @@ public class KerningTable extends TTFTable
         int numSubtables = 0;
         switch (version)
         {
-            case 0:
+            case 0: // MS
                 numSubtables = data.readUnsignedShort();
                 break;
-            case 1:
+            case 0x00010000: // Apple
                 numSubtables = (int) data.readUnsignedInt();
                 break;
             default:
