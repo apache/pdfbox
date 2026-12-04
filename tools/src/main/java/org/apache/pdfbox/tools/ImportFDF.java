@@ -58,7 +58,6 @@ public class ImportFDF
         }
         acroForm.setCacheFields( true );
         acroForm.importFDF( fdfDocument );
-        acroForm.refreshAppearances();
     }
 
     /**
