@@ -60,6 +60,8 @@ public class ScratchFile implements RandomAccessStreamCache
     private static final int INIT_UNRESTRICTED_MAINMEM_PAGECOUNT = 100000;
     static final int PAGE_SIZE = 4096;
     
+    /** serializes {@link #close()}; never acquired while holding another lock */
+    private final Object closeLock = new Object();
     private final Object ioLock = new Object();
     private final File scratchFileDirectory;
     /** scratch file; only to be accessed under synchronization of {@link #ioLock} */
@@ -446,6 +448,8 @@ public class ScratchFile implements RandomAccessStreamCache
         ScratchFileBuffer newBuffer = new ScratchFileBuffer(this);
         synchronized (buffers)
         {
+            // close() sets the flag before it takes its snapshot of the buffers
+            checkClosed();
             buffers.add(newBuffer);
         }
         return newBuffer;
@@ -495,25 +499,55 @@ public class ScratchFile implements RandomAccessStreamCache
     @Override
     public void close() throws IOException
     {
-        IOException ioexc = null;
-        
-        synchronized (ioLock)
+        synchronized (closeLock)
         {
-            if (isClosed)
+            synchronized (ioLock)
             {
-                return;
+                if (isClosed)
+                {
+                    return;
+                }
+                isClosed = true;
             }
-        
-            isClosed = true;
 
-            for (ScratchFileBuffer buffer : buffers)
+            List<ScratchFileBuffer> openBuffers;
+            synchronized (buffers)
             {
-                if (buffer != null && !buffer.isClosed())
+                openBuffers = new ArrayList<>(buffers);
+                buffers.clear();
+            }
+
+            IOException ioexc = null;
+            try
+            {
+                // no ioLock here: closing a buffer takes freePages, which comes before ioLock
+                for (ScratchFileBuffer buffer : openBuffers)
                 {
                     buffer.close(false);
                 }
             }
-            buffers.clear();
+            finally
+            {
+                ioexc = closeScratchFile();
+                synchronized (freePages)
+                {
+                    freePages.clear();
+                    pageCount = 0;
+                }
+            }
+
+            if (ioexc != null)
+            {
+                throw ioexc;
+            }
+        }
+    }
+
+    private IOException closeScratchFile()
+    {
+        IOException ioexc = null;
+        synchronized (ioLock)
+        {
             if (raf != null)
             {
                 try
@@ -531,16 +565,6 @@ public class ScratchFile implements RandomAccessStreamCache
                 ioexc = new IOException("Error deleting scratch file: " + file.getAbsolutePath());
             }
         }
-        
-        synchronized (freePages)
-        {
-            freePages.clear();
-            pageCount = 0;
-        }
-        
-        if (ioexc != null)
-        {
-            throw ioexc;
-        }
+        return ioexc;
     }
 }
