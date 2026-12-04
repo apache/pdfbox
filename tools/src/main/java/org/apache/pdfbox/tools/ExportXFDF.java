@@ -81,6 +81,7 @@ public final class ExportXFDF implements Callable<Integer>
             if( form == null )
             {
                 SYSERR.println( "Error: This PDF does not contain a form." );
+                return 1;
             }
             else
             {
