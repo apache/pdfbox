@@ -321,6 +321,10 @@ public class XMPMetadata
         PDFAExtensionSchema pdfAExt = new PDFAExtensionSchema(this);
         pdfAExt.setAboutAsSimple("");
         addSchema(pdfAExt);
+        for (Map.Entry<String, String> entry : namespaces.entrySet())
+        {
+            pdfAExt.addNamespace(entry.getKey(), entry.getValue());
+        }
         return pdfAExt;
     }
 
