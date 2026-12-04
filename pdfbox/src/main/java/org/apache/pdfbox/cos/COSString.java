@@ -101,6 +101,7 @@ public final class COSString extends COSBase
 
     /**
      * This will create a COS string from a string of hex characters.
+     * Leading and trailing whitespaces are ignored.
      *
      * @param hex A hex string.
      * @return A cos string with the hex characters converted to their actual bytes.
@@ -130,7 +131,7 @@ public final class COSString extends COSBase
         }
         for (int i = 0; i < length; i += 2)
         {
-            int value = 16 * Hex.getHexValue(hex.charAt(i)) + Hex.getHexValue(hex.charAt(i + 1));
+            int value = 16 * Hex.getHexValue(hex.charAt(start + i)) + Hex.getHexValue(hex.charAt(start + i + 1));
             if (value >= 0)
             {
                 bytes.write(value);

@@ -169,6 +169,9 @@ public class TestCOSString extends TestCOSBase
         testStr = "Line1\nLine2\nLine3\n";
         COSString lineFeedString = new COSString(testStr);
         Assert.assertEquals(testStr, lineFeedString.getString());
+
+        COSString fourtyTwo = COSString.parseHex(" 3432 ");
+        Assert.assertEquals("42", fourtyTwo.getString());
     }
 
     /**
