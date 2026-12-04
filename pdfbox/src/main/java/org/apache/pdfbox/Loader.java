@@ -352,16 +352,21 @@ public class Loader
             StreamCacheCreateFunction streamCacheCreateFunction) throws IOException
     {
         RandomAccessRead raFile = null;
+        boolean success = false; // used to close on non checked exceptions
         try
         {
             // RandomAccessRead is not closed here, may be needed for signing
             raFile = new RandomAccessReadBufferedFile(file);
-            return Loader.loadPDF(raFile, password, keyStore, alias, streamCacheCreateFunction);
+            PDDocument doc = Loader.loadPDF(raFile, password, keyStore, alias, streamCacheCreateFunction);
+            success = true;
+            return doc;
         }
-        catch (IOException ioe)
+        finally
         {
-            IOUtils.closeQuietly(raFile);
-            throw ioe;
+            if (!success)
+            {
+                IOUtils.closeQuietly(raFile);
+            }
         }
     }
 
