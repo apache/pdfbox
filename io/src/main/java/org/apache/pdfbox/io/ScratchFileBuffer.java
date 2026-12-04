@@ -424,7 +424,7 @@ class ScratchFileBuffer implements RandomAccess
      * 
      * @param removeBuffer remove buffer from ScratchFile if set to true
      */
-    void close(boolean removeBuffer)
+    synchronized void close(boolean removeBuffer)
     {
         if (pageHandler != null) {
 
