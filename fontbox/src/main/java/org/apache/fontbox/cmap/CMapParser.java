@@ -25,6 +25,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
 
@@ -35,8 +37,18 @@ import org.apache.pdfbox.io.RandomAccessReadBuffer;
  */
 public class CMapParser
 {
+    private static final Log LOG = LogFactory.getLog(CMapParser.class);
+
     private static final String MARK_END_OF_DICTIONARY = ">>";
     private static final String MARK_END_OF_ARRAY = "]";
+
+    // a bfrange entry shall span 256 codes at most, allow 65536 for the malformed identity range
+    // <0000> <FFFF> <0000> (PDFBOX-4720)
+    private static final int MAX_MAPPINGS_PER_BFRANGE = 0x10000;
+
+    // fonts with 2-byte codes have up to 65536 codes, allow overlapping bfrange entries
+    // mapping each of them up to four times
+    private static final int MAX_BFRANGE_MAPPINGS = 4 * MAX_MAPPINGS_PER_BFRANGE;
 
     private final byte[] tokenParserByteBuffer = new byte[512];
 
@@ -86,6 +98,7 @@ public class CMapParser
     public CMap parse(RandomAccessRead randomAccessRead) throws IOException
     {
         CMap result = new CMap();
+        MappingCounter bfrangeMappings = new MappingCounter();
         Object previousToken = null;
         Object token = parseNextToken(randomAccessRead);
         while (token != null)
@@ -115,7 +128,7 @@ public class CMapParser
                     }
                     else if (op.op.equals("beginbfrange"))
                     {
-                        parseBeginbfrange((Number) previousToken, randomAccessRead, result);
+                        parseBeginbfrange((Number) previousToken, randomAccessRead, result, bfrangeMappings);
                     }
                     else if (op.op.equals("begincidchar"))
                     {
@@ -365,7 +378,8 @@ public class CMapParser
     }
 
     private void parseBeginbfrange(Number cosCount, RandomAccessRead randomAccessRead,
-            CMap result) throws IOException
+            CMap result,
+            MappingCounter counter) throws IOException
     {
         for (int j = 0; j < cosCount.intValue(); j++)
         {
@@ -406,7 +420,7 @@ public class CMapParser
                 // ignore empty and malformed arrays
                 if (!array.isEmpty() && array.size() >= end - start)
                 {
-                    addMappingFrombfrange(result, startCode, array);
+                    addMappingFrombfrange(result, startCode, array, counter);
                 }
             }
             // PDFBOX-3807: ignore null
@@ -429,33 +443,54 @@ public class CMapParser
                             startCode[1] = 0;
                             tokenBytes[0] = (byte) i;
                             tokenBytes[1] = 0;
-                            addMappingFrombfrange(result, startCode, 256, tokenBytes);
+                            addMappingFrombfrange(result, startCode, 256, tokenBytes, counter);
                         }
                     }
                     else
                     {
-                        addMappingFrombfrange(result, startCode, end - start + 1, tokenBytes);
+                        long span = (long) end - start + 1;
+                        if (span > MAX_MAPPINGS_PER_BFRANGE)
+                        {
+                            warnLimitReached(counter, "bfrange entry spans " + span +
+                                    " codes, only the first " + MAX_MAPPINGS_PER_BFRANGE +
+                                    " are mapped");
+                            span = MAX_MAPPINGS_PER_BFRANGE;
+                        }
+                        addMappingFrombfrange(result, startCode, (int) span, tokenBytes, counter);
                     }
                 }
             }
         }
     }
 
-    private void addMappingFrombfrange(CMap cmap, byte[] startCode, List<byte[]> tokenBytesList)
+    private void addMappingFrombfrange(CMap cmap, byte[] startCode, List<byte[]> tokenBytesList,
+            MappingCounter counter)
     {
         for (byte[] tokenBytes : tokenBytesList)
         {
+            if (!countMapping(counter))
+            {
+                break;
+            }
             String value = createStringFromBytes(tokenBytes);
             cmap.addCharMapping(startCode, value);
-            increment(startCode, startCode.length - 1, false);
+            if (!increment(startCode, startCode.length - 1, false))
+            {
+                // overflow of the code -> stop adding further mappings
+                break;
+            }
         }
     }
 
     private void addMappingFrombfrange(CMap cmap, byte[] startCode, int values,
-            byte[] tokenBytes)
+            byte[] tokenBytes, MappingCounter counter)
     {
         for (int i = 0; i < values; i++)
         {
+            if (!countMapping(counter))
+            {
+                break;
+            }
             String value = createStringFromBytes(tokenBytes);
             cmap.addCharMapping(startCode, value);
             if (!increment(tokenBytes, tokenBytes.length - 1, strictMode))
@@ -463,7 +498,32 @@ public class CMapParser
                 // overflow detected -> stop adding further mappings
                 break;
             }
-            increment(startCode, startCode.length - 1, false);
+            if (!increment(startCode, startCode.length - 1, false))
+            {
+                // overflow of the code -> stop adding further mappings
+                break;
+            }
+        }
+    }
+
+    private static boolean countMapping(MappingCounter counter)
+    {
+        if (counter.count >= MAX_BFRANGE_MAPPINGS)
+        {
+            warnLimitReached(counter, "more than " + MAX_BFRANGE_MAPPINGS +
+                    " mappings in bfrange entries, the remaining ones are ignored");
+            return false;
+        }
+        counter.count++;
+        return true;
+    }
+
+    private static void warnLimitReached(MappingCounter counter, String message)
+    {
+        if (!counter.limitReported)
+        {
+            counter.limitReported = true;
+            LOG.warn(message);
         }
     }
 
@@ -808,21 +868,19 @@ public class CMapParser
         {
             return false;
         }
-        if (position > 0 && (data[position] & 0xFF) == 255)
+        if ((data[position] & 0xFF) == 255)
         {
             // PDFBOX-4661: avoid overflow of the last byte, all following values are undefined
             // PDFBOX-5090: strict mode has to be used for CMaps within pdfs
-            if (useStrictMode)
+            // an overflow of the first byte exhausts all values, also in non strict mode
+            if (useStrictMode || position == 0)
             {
                 return false;
             }
             data[position] = 0;
-            increment(data, position - 1, useStrictMode);
+            return increment(data, position - 1, useStrictMode);
         }
-        else
-        {
-            data[position] = (byte) (data[position] + 1);
-        }
+        data[position] = (byte) (data[position] + 1);
         return true;
     }
 
@@ -859,5 +917,14 @@ public class CMapParser
         {
             op = theOp;
         }
+    }
+
+    /**
+     * Counts the mappings created from the bfrange entries of a CMap.
+     */
+    private static final class MappingCounter
+    {
+        private int count;
+        private boolean limitReported;
     }
 }

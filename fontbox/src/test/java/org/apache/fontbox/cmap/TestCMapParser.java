@@ -540,4 +540,52 @@ class TestCMapParser
         assertEquals(700, cMap.toCID(0x41, 2), "the two byte code maps to 700");
         assertEquals(0, cMap.toCID(0x41), "the shortest length maps the code, so that is the answer");
     }
+
+    /**
+     * A single bfrange entry must not span more than 65536 codes, otherwise an entry spanning the
+     * whole 4-byte code space would create billions of mappings.
+     */
+    @Test
+    void testHugeBfrange() throws IOException
+    {
+        byte[] cmapData = "1 beginbfrange\n<00000000> <0001ffff> <00000041>\nendbfrange"
+                .getBytes(StandardCharsets.US_ASCII);
+        CMap cMap = new CMapParser().parse(new RandomAccessReadBuffer(cmapData));
+        assertNotNull(cMap.toUnicode(new byte[] { 0, 0, 0, 0 }));
+        assertNotNull(cMap.toUnicode(new byte[] { 0, 0, (byte) 0xFF, (byte) 0xFF }));
+        assertNull(cMap.toUnicode(new byte[] { 0, 1, 0, 0 }));
+    }
+
+    /**
+     * Many large bfrange entries must not add up to an unlimited number of mappings.
+     */
+    @Test
+    void testManyLargeBfranges() throws IOException
+    {
+        StringBuilder cmapData = new StringBuilder("5 beginbfrange\n");
+        for (int i = 0; i < 5; i++)
+        {
+            cmapData.append("<000").append(i).append("0000> <000").append(i)
+                    .append("ffff> <0000>\n");
+        }
+        cmapData.append("endbfrange");
+        CMap cMap = new CMapParser().parse(new RandomAccessReadBuffer(
+                cmapData.toString().getBytes(StandardCharsets.US_ASCII)));
+        assertNotNull(cMap.toUnicode(new byte[] { 0, 3, (byte) 0xFF, (byte) 0xFF }));
+        assertNull(cMap.toUnicode(new byte[] { 0, 4, 0, 0 }));
+    }
+
+    /**
+     * A single byte destination must end the bfrange entry when it overflows instead of
+     * starting again at 0.
+     */
+    @Test
+    void testBfrangeSingleByteDestinationOverflow() throws IOException
+    {
+        byte[] cmapData = "1 beginbfrange\n<00> <ff> <f0>\nendbfrange"
+                .getBytes(StandardCharsets.US_ASCII);
+        CMap cMap = new CMapParser().parse(new RandomAccessReadBuffer(cmapData));
+        assertNotNull(cMap.toUnicode(new byte[] { 0x0F }));
+        assertNull(cMap.toUnicode(new byte[] { 0x10 }));
+    }
 }
