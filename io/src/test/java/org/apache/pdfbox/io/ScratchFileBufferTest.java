@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 class ScratchFileBufferTest
 {
 
-    private static final int PAGE_SIZE = 4096;
+    private static final int PAGE_SIZE = ScratchFile.PAGE_SIZE;
     private static final int NUM_ITERATIONS = 3;
 
     /**
@@ -163,4 +163,21 @@ class ScratchFileBufferTest
         }
     }
 
+    @Test
+    void testMarkPagesAsFree() throws IOException
+    {
+        ScratchFile scratchFile = new ScratchFile(MemoryUsageSetting.setupMainMemoryOnly(NUM_ITERATIONS * PAGE_SIZE));
+        RandomAccess scratchFileBuffer = scratchFile.createBuffer();
+        for (int i = 0; i < NUM_ITERATIONS; ++i)
+        {
+            scratchFileBuffer.write(new byte[PAGE_SIZE]);
+        }
+        assertEquals(NUM_ITERATIONS * PAGE_SIZE, scratchFileBuffer.length());
+        scratchFileBuffer.clear();
+        for (int i = 0; i < NUM_ITERATIONS; ++i)
+        {
+            scratchFileBuffer.write(new byte[PAGE_SIZE]);
+        }
+        assertEquals(NUM_ITERATIONS * PAGE_SIZE, scratchFileBuffer.length());
+    }
 }

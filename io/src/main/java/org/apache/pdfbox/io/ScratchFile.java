@@ -58,7 +58,7 @@ public class ScratchFile implements RandomAccessStreamCache
     /** in case of unrestricted main memory usage this is the initial number of pages
      *  {@link #inMemoryPages} is setup for */
     private static final int INIT_UNRESTRICTED_MAINMEM_PAGECOUNT = 100000;
-    private static final int PAGE_SIZE = 4096;
+    static final int PAGE_SIZE = 4096;
     
     private final Object ioLock = new Object();
     private final File scratchFileDirectory;
@@ -468,7 +468,7 @@ public class ScratchFile implements RandomAccessStreamCache
         
         synchronized (freePages)
         {
-            for (int aIdx = off; aIdx < count; aIdx++)
+            for (int aIdx = off; aIdx < off + count; aIdx++)
             {
                 int pageIdx = pageIndexes[aIdx];
                 if ((pageIdx>=0) && (pageIdx<pageCount) && (!freePages.get(pageIdx)))
