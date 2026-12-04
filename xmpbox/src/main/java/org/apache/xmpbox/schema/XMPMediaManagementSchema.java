@@ -748,7 +748,7 @@ public class XMPMediaManagementSchema extends XMPSchema
 
     public void addVersions(String value)
     {
-        addQualifiedBagValue(VERSIONS, value);
+        addUnqualifiedSequenceValue(VERSIONS, value);
     }
 
     /**
