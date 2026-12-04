@@ -611,6 +611,11 @@ public class DomXmpParser
             {
                 String name = property.getLocalName();
                 PropertyType dtype = checkPropertyDefinition(tm, DomHelper.getQName(property), null);
+                if (dtype == null)
+                {
+                    throw new XmpParsingException(ErrorType.NoType,
+                        "Property '" + name + "' not defined in " + property.getNamespaceURI());
+                }
                 PropertyType ptype = tm.getStructuredPropMapping(dtype.type()).getPropertyType(name);
                 // create property
                 createProperty(xmp, property, ptype, parentContainer);
