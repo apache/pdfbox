@@ -17,6 +17,8 @@
 package org.apache.fontbox.ttf;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * A table in a true type font.
@@ -51,6 +53,13 @@ public class GlyphTable extends TTFTable
      * Don't cache more glyphs than this.
      */
     private static final int MAX_CACHED_GLYPHS = 100;
+
+    // the depth declared in the maxp table can be up to 65535, real fonts need a few levels
+    private static final int MAX_COMPONENT_DEPTH = 16;
+
+    // Component glyphs parsed while resolving the current composite glyph, so that a component
+    // that is referenced several times is parsed only once. Guarded by the lock on data.
+    private final Map<Integer, GlyphData> componentGlyphs = new HashMap<Integer, GlyphData>();
 
     GlyphTable(TrueTypeFont font)
     {
@@ -142,7 +151,14 @@ public class GlyphTable extends TTFTable
                 {
                     ++cached;
                 }
-                glyphs[gid] = getGlyphData(gid, 0);
+                try
+                {
+                    glyphs[gid] = getGlyphData(gid, 0);
+                }
+                finally
+                {
+                    componentGlyphs.clear();
+                }
             }
             initialized = true;
             return glyphs;
@@ -186,46 +202,69 @@ public class GlyphTable extends TTFTable
         // when PDFBox is accessing a standard 14 font for the first time
         synchronized (data)
         {
-            // read a single glyph
-            long[] offsets = loca.getOffsets();
-
-            if (offsets[gid] == offsets[gid + 1] || offsets[gid] == data.getOriginalDataSize())
+            if (level > 0)
             {
-                // no outline
-                // PDFBOX-5135: can't return null, must return an empty glyph because
-                // sometimes this is used in a composite glyph.
-                // PDFBOX-5917: offset points to end of the stream
-                glyph = new GlyphData();
-                glyph.initEmptyData();
+                glyph = componentGlyphs.get(gid);
+                if (glyph != null)
+                {
+                    return glyph;
+                }
             }
-            else
+            try
             {
-                // save
-                long currentPosition = data.getCurrentPosition();
+                // read a single glyph
+                long[] offsets = loca.getOffsets();
 
-                data.seek(getOffset() + offsets[gid]);
+                if (offsets[gid] == offsets[gid + 1] || offsets[gid] == data.getOriginalDataSize())
+                {
+                    // no outline
+                    // PDFBOX-5135: can't return null, must return an empty glyph because
+                    // sometimes this is used in a composite glyph.
+                    // PDFBOX-5917: offset points to end of the stream
+                    glyph = new GlyphData();
+                    glyph.initEmptyData();
+                }
+                else
+                {
+                    // save
+                    long currentPosition = data.getCurrentPosition();
 
-                glyph = getGlyphData(gid, level);
+                    data.seek(getOffset() + offsets[gid]);
 
-                // restore
-                data.seek(currentPosition);
+                    glyph = getGlyphData(gid, level);
+
+                    // restore
+                    data.seek(currentPosition);
+                }
+
+                if (glyphs != null && glyphs[gid] == null && cached < MAX_CACHED_GLYPHS)
+                {
+                    glyphs[gid] = glyph;
+                    ++cached;
+                }
+                if (level > 0)
+                {
+                    componentGlyphs.put(gid, glyph);
+                }
+
+                return glyph;
             }
-
-            if (glyphs != null && glyphs[gid] == null && cached < MAX_CACHED_GLYPHS)
+            finally
             {
-                glyphs[gid] = glyph;
-                ++cached;
+                if (level == 0)
+                {
+                    componentGlyphs.clear();
+                }
             }
-
-            return glyph;
         }
     }
 
     private GlyphData getGlyphData(int gid, int level) throws IOException
     {
-        if (level > maxp.getMaxComponentDepth())
+        int maxComponentDepth = Math.min(maxp.getMaxComponentDepth(), MAX_COMPONENT_DEPTH);
+        if (level > maxComponentDepth)
         {
-            throw new IOException("composite glyph maximum level (" + maxp.getMaxComponentDepth() + ") reached");
+            throw new IOException("composite glyph maximum level (" + maxComponentDepth + ") reached");
         }
         GlyphData glyph = new GlyphData();
         int leftSideBearing = hmt == null ? 0 : hmt.getLeftSideBearing(gid);
