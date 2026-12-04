@@ -457,4 +457,49 @@ public class TestCMapParser extends TestCase
     }
     
     // testToCidZeroAtShortestLengthStopsTheLengthProbing missing in 2.0 because length not properly supported
+
+    /**
+     * A single bfrange entry must not span more than 65536 codes, otherwise an entry spanning the
+     * whole 4-byte code space would create billions of mappings.
+     */
+    public void testHugeBfrange() throws IOException
+    {
+        byte[] cmapData = "1 beginbfrange\n<00000000> <0001ffff> <00000041>\nendbfrange"
+                .getBytes("US-ASCII");
+        CMap cMap = new CMapParser().parse(new ByteArrayInputStream(cmapData));
+        assertNotNull(cMap.toUnicode(0));
+        assertNotNull(cMap.toUnicode(0xFFFF));
+        assertNull(cMap.toUnicode(0x10000));
+    }
+
+    /**
+     * Many large bfrange entries must not add up to an unlimited number of mappings.
+     */
+    public void testManyLargeBfranges() throws IOException
+    {
+        StringBuilder cmapData = new StringBuilder("5 beginbfrange\n");
+        for (int i = 0; i < 5; i++)
+        {
+            cmapData.append("<000").append(i).append("0000> <000").append(i)
+                    .append("ffff> <0000>\n");
+        }
+        cmapData.append("endbfrange");
+        CMap cMap = new CMapParser().parse(new ByteArrayInputStream(
+                cmapData.toString().getBytes("US-ASCII")));
+        assertNotNull(cMap.toUnicode(0x3FFFF));
+        assertNull(cMap.toUnicode(0x40000));
+    }
+
+    /**
+     * A single byte destination must end the bfrange entry when it overflows instead of
+     * starting again at 0.
+     */
+    public void testBfrangeSingleByteDestinationOverflow() throws IOException
+    {
+        byte[] cmapData = "1 beginbfrange\n<00> <ff> <f0>\nendbfrange"
+                .getBytes("US-ASCII");
+        CMap cMap = new CMapParser().parse(new ByteArrayInputStream(cmapData));
+        assertNotNull(cMap.toUnicode(0x0F));
+        assertNull(cMap.toUnicode(0x10));
+    }
 }
