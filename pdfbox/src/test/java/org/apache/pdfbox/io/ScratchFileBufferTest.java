@@ -17,7 +17,8 @@
 package org.apache.pdfbox.io;
 
 import java.io.IOException;
-import org.junit.Assert;
+
+import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
@@ -29,7 +30,7 @@ import org.junit.Test;
 public class ScratchFileBufferTest
 {
 
-    private static final int PAGE_SIZE = 4096;
+    private static final int PAGE_SIZE = ScratchFile.PAGE_SIZE;
     private static final int NUM_ITERATIONS = 3;
 
     /**
@@ -49,13 +50,31 @@ public class ScratchFileBufferTest
             long p0 = scratchFileBuffer.getPosition();
             scratchFileBuffer.write(bytes);
             long p1 = scratchFileBuffer.getPosition();
-            Assert.assertEquals(PAGE_SIZE, p1 - p0);
+            assertEquals(PAGE_SIZE, p1 - p0);
             scratchFileBuffer.write(bytes);
             long p2 = scratchFileBuffer.getPosition();
-            Assert.assertEquals(PAGE_SIZE, p2 - p1);
+            assertEquals(PAGE_SIZE, p2 - p1);
             scratchFileBuffer.seek(0);
             scratchFileBuffer.seek(i * 2 * PAGE_SIZE);
         }
         scratchFile.close();
+    }
+
+    @Test
+    public void testMarkPagesAsFree() throws IOException
+    {
+        ScratchFile scratchFile = new ScratchFile(MemoryUsageSetting.setupMainMemoryOnly(NUM_ITERATIONS * PAGE_SIZE));
+        RandomAccess scratchFileBuffer = scratchFile.createBuffer();
+        for (int i = 0; i < NUM_ITERATIONS; ++i)
+        {
+            scratchFileBuffer.write(new byte[PAGE_SIZE]);
+        }
+        assertEquals(NUM_ITERATIONS * PAGE_SIZE, scratchFileBuffer.length());
+        scratchFileBuffer.clear();
+        for (int i = 0; i < NUM_ITERATIONS; ++i)
+        {
+            scratchFileBuffer.write(new byte[PAGE_SIZE]);
+        }
+        assertEquals(NUM_ITERATIONS * PAGE_SIZE, scratchFileBuffer.length());
     }
 }
