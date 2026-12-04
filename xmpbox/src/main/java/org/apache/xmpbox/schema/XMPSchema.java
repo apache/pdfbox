@@ -1165,10 +1165,7 @@ public class XMPSchema extends AbstractStructuredType
                                 tmpEmbeddedProperty.getPropertyName().equals(analyzedPropQualifiedName))
                         {
                             Iterator<AbstractField> itNewValues = ((ArrayProperty) child).getContainer().getAllProperties().iterator();
-                            if (mergeComplexProperty(itNewValues, (ArrayProperty) tmpEmbeddedProperty)) 
-                            {
-                                return;
-                            }
+                            mergeComplexProperty(itNewValues, (ArrayProperty) tmpEmbeddedProperty);
                         }
                     }
                 }
@@ -1185,15 +1182,20 @@ public class XMPSchema extends AbstractStructuredType
         while (itNewValues.hasNext())
         {
             TextType tmpNewValue = (TextType) itNewValues.next();
+            boolean held = false;
             for (AbstractField abstractField : arrayProperty.getContainer().getAllProperties())
             {
                 TextType tmpOldValue = (TextType) abstractField;
                 if (tmpOldValue.getStringValue().equals(tmpNewValue.getStringValue()))
                 {
-                    return true;
+                    held = true;
+                    break;
                 }
             }
-            arrayProperty.getContainer().addProperty(tmpNewValue);
+            if (!held)
+            {
+                arrayProperty.getContainer().addProperty(tmpNewValue);
+            }
         }
         return false;
     }
