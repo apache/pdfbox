@@ -41,6 +41,9 @@ public class CmapSubtable implements CmapLookup
     private static final long LEAD_OFFSET = 0xD800l - (0x10000 >> 10);
     private static final long SURROGATE_OFFSET = 0x10000l - (0xD800 << 10) - 0xDC00;
     private static final long MAX_UCS4_VALUE = 0x0010FFFF;
+    // Real subtables map each code once, so they can't have more mappings than there are codes.
+    // Overlapping groups or segments could map the same codes over and over again.
+    private static final long MAX_MAPPINGS = MAX_UCS4_VALUE + 1;
 
     private int platformId;
     private int platformEncodingId;
@@ -151,6 +154,7 @@ public class CmapSubtable implements CmapLookup
         }
         // -- Read all sub header
         long lastEndCode = 0;
+        long mappings = 0;
         for (long i = 0; i < nbGroups; ++i)
         {
             long firstCode = data.readUnsignedInt();
@@ -168,6 +172,13 @@ public class CmapSubtable implements CmapLookup
                 continue;
             }
             lastEndCode = endCode;
+            mappings += endCode - firstCode + 1;
+            if (mappings > MAX_MAPPINGS)
+            {
+                LOG.warn("Format 8 cmap has more than " + MAX_MAPPINGS
+                        + " mappings, the remaining ones are ignored");
+                break;
+            }
 
             for (long j = firstCode; j <= endCode; ++j)
             {
@@ -264,6 +275,7 @@ public class CmapSubtable implements CmapLookup
             return;
         }
         long lastEndCode = 0;
+        long mappings = 0;
         for (long i = 0; i < nbGroups; ++i)
         {
             long firstCode = data.readUnsignedInt();
@@ -289,6 +301,13 @@ public class CmapSubtable implements CmapLookup
                 continue;
             }
             lastEndCode = endCode;
+            mappings += endCode - firstCode + 1;
+            if (mappings > MAX_MAPPINGS)
+            {
+                LOG.warn("Format 12 cmap has more than " + MAX_MAPPINGS
+                        + " mappings, the remaining ones are ignored");
+                break;
+            }
             for (long j = 0; j <= endCode - firstCode; ++j)
             {
                 long glyphIndex = startGlyph + j;
@@ -335,6 +354,7 @@ public class CmapSubtable implements CmapLookup
             return;
         }
         long lastEndCode = 0;
+        long mappings = 0;
         for (long i = 0; i < nbGroups; ++i)
         {
             long firstCode = data.readUnsignedInt();
@@ -365,6 +385,13 @@ public class CmapSubtable implements CmapLookup
                 continue;
             }
             lastEndCode = endCode;
+            mappings += endCode - firstCode + 1;
+            if (mappings > MAX_MAPPINGS)
+            {
+                LOG.warn("Format 13 cmap has more than " + MAX_MAPPINGS
+                        + " mappings, the remaining ones are ignored");
+                break;
+            }
 
             for (long j = 0; j <= endCode - firstCode; ++j)
             {
@@ -448,6 +475,7 @@ public class CmapSubtable implements CmapLookup
 
         characterCodeToGlyphId = new HashMap<>(numGlyphs);
         int maxGlyphId = 0;
+        long mappings = 0;
 
         for (int i = 0; i < segCount; i++)
         {
@@ -455,6 +483,16 @@ public class CmapSubtable implements CmapLookup
             int end = endCount[i];
             if (start != 65535 && end != 65535)
             {
+                if (end >= start)
+                {
+                    mappings += end - start + 1;
+                }
+                if (mappings > MAX_MAPPINGS)
+                {
+                    LOG.warn("Format 4 cmap has more than " + MAX_MAPPINGS
+                            + " mappings, the remaining ones are ignored");
+                    break;
+                }
                 int delta = idDelta[i];
                 int rangeOffset = idRangeOffset[i];
                 long segmentRangeOffset = idRangeOffsetPosition + (i * 2L) + rangeOffset;
@@ -559,6 +597,7 @@ public class CmapSubtable implements CmapLookup
         }
         Set<Integer> logged = new HashSet<>();
         boolean maxLoggingReached = false;
+        long mappings = 0;
         for (int i = 0; i <= maxSubHeaderIndex; ++i)
         {
             SubHeader sh = subHeaders[i];
@@ -566,6 +605,13 @@ public class CmapSubtable implements CmapLookup
             int idRangeOffset = sh.getIdRangeOffset();
             int idDelta = sh.getIdDelta();
             int entryCount = sh.getEntryCount();
+            mappings += entryCount;
+            if (mappings > MAX_MAPPINGS)
+            {
+                LOG.warn("Format 2 cmap has more than " + MAX_MAPPINGS
+                        + " mappings, the remaining ones are ignored");
+                break;
+            }
             data.seek(startGlyphIndexOffset + idRangeOffset);
             for (int j = 0; j < entryCount; ++j)
             {
