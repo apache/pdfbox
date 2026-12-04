@@ -74,6 +74,7 @@ public class ExportXFDF
                 if( form == null )
                 {
                     System.err.println( "Error: This PDF does not contain a form." );
+                    System.exit(1);
                 }
                 else
                 {
