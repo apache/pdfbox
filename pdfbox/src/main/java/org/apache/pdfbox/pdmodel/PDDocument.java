@@ -1129,10 +1129,6 @@ public class PDDocument implements Closeable
             success = true;
             return doc;
         }
-        catch (IOException ioe)
-        {
-            throw ioe;
-        }
         finally
         {
             if (!success)
