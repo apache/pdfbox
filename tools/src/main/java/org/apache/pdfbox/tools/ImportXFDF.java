@@ -67,6 +67,11 @@ public class ImportXFDF implements Callable<Integer>
     {
         PDDocumentCatalog docCatalog = pdfDocument.getDocumentCatalog();
         PDAcroForm acroForm = docCatalog.getAcroForm();
+        if (acroForm == null)
+        {
+            SYSERR.println("Error: This PDF does not contain a form.");
+            System.exit(1);
+        }
         acroForm.setCacheFields( true );
         acroForm.importFDF( fdfDocument );
     }
