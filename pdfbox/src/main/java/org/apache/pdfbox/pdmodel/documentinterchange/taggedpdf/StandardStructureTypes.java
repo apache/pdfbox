@@ -299,7 +299,7 @@ public class StandardStructureTypes
         Field[] fields = StandardStructureTypes.class.getFields();
         for (Field field : fields)
         {
-            if (Modifier.isFinal(field.getModifiers()))
+            if (Modifier.isFinal(field.getModifiers()) && field.getType() == String.class)
             {
                 try
                 {
