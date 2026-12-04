@@ -71,7 +71,6 @@ public class ImportFDF implements Callable<Integer>
         }
         acroForm.setCacheFields( true );
         acroForm.importFDF( fdfDocument );
-        acroForm.refreshAppearances();
     }
 
     /**
