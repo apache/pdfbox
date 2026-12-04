@@ -29,6 +29,7 @@ import org.apache.xmpbox.type.Cardinality;
 import org.apache.xmpbox.type.ProperNameType;
 import org.apache.xmpbox.type.PropertyType;
 import org.apache.xmpbox.type.StructuredType;
+import org.apache.xmpbox.type.TextType;
 import org.apache.xmpbox.type.Types;
 
 @StructuredType(preferedPrefix = "tiff", namespace = "http://ns.adobe.com/tiff/1.0/")
@@ -147,7 +148,8 @@ public class TiffSchema extends XMPSchema
      */
     public void setArtist(String text)
     {
-        addProperty(createTextType(ARTIST, text));
+        TextType tt = (TextType) instanciateSimple(ARTIST, text);
+        addProperty(tt);
     }
 
     /**
