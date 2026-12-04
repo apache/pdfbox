@@ -59,17 +59,17 @@ public class KerningTable extends TTFTable
             version = (version << 16) | data.readUnsignedShort();
         }
         int numSubtables = 0;
-        if (version == 0)
+        switch (version)
         {
-            numSubtables = data.readUnsignedShort();
-        }
-        else if (version == 1)
-        {
-            numSubtables = (int) data.readUnsignedInt();
-        }
-        else
-        {
-            LOG.debug("Skipped kerning table due to an unsupported kerning table version: " + version);
+            case 0: // MS
+                numSubtables = data.readUnsignedShort();
+                break;
+            case 0x00010000: // Apple
+                numSubtables = (int) data.readUnsignedInt();
+                break;
+            default:
+                LOG.debug("Skipped kerning table due to an unsupported kerning table version: " + version);
+                break;
         }
         if (numSubtables > 0)
         {
