@@ -88,7 +88,15 @@ public class RandomAccessReadMemoryMappedFile implements RandomAccessRead
         }
         fileChannel = FileChannel.open(path, EnumSet.of(StandardOpenOption.READ));
         // map the whole file to memory
-        mappedByteBuffer = fileChannel.map(FileChannel.MapMode.READ_ONLY, 0, size);
+        try
+        {
+            mappedByteBuffer = fileChannel.map(FileChannel.MapMode.READ_ONLY, 0, size);
+        }
+        catch (IOException ex)
+        {
+            IOUtils.closeQuietly(fileChannel);
+            throw ex;
+        }
         unmapper = IOUtils::unmap;
     }
 
