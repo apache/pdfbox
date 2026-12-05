@@ -166,6 +166,11 @@ public class RandomAccessReadView implements RandomAccessRead
     {
         checkClosed();
         restorePosition();
+        if (currentPosition - bytes < 0)
+        {
+            throw new IOException("Invalid rewind parameter " + bytes +
+                    " at position " + currentPosition + " would go before the beginning");
+        }
         randomAccessRead.rewind(bytes);
         currentPosition -= bytes;
     }

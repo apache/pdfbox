@@ -172,6 +172,9 @@ class RandomAccessReadViewTest
             assertEquals(7, randomAccessReadView.getPosition());
             randomAccessReadView.rewind(4);
             assertEquals(3, randomAccessReadView.getPosition());
+            IOException ex =
+                    assertThrows(IOException.class, () -> randomAccessReadView.rewind(4));
+            assertEquals("Invalid rewind parameter 4 at position 3 would go before the beginning", ex.getMessage());
         }
     }
 
