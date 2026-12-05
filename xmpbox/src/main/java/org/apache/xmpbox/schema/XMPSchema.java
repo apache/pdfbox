@@ -939,7 +939,11 @@ public class XMPSchema extends AbstractStructuredType
         {
             if (child instanceof DateType)
             {
-                retval.add(((DateType) child).getValue());
+                Calendar cal = ((DateType) child).getValue();
+                if (cal != null)
+                {
+                    retval.add(cal);
+                }
             }
         }
         return retval;
