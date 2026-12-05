@@ -214,4 +214,16 @@ class RandomAccessReadMemoryMappedFileTest
             assertEquals(3, view.getPosition());
         }
     }
+
+    @Test
+    void testViewOnClosed() throws IOException, URISyntaxException
+    {
+        RandomAccessRead randomAccessSource = new RandomAccessReadMemoryMappedFile(
+                new File(getClass().getResource("RandomAccessReadFile1.txt").toURI()));
+        randomAccessSource.close();
+        IOException ex = Assertions.assertThrows(
+                IOException.class, () -> randomAccessSource.createView(0, 1));
+        assertEquals("RandomAccessReadMemoryMappedFile already closed", ex.getMessage());
+
+    }
 }

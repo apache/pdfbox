@@ -220,8 +220,9 @@ public class RandomAccessReadMemoryMappedFile implements RandomAccessRead
     }
 
     @Override
-    public RandomAccessReadView createView(long startPosition, long streamLength)
+    public RandomAccessReadView createView(long startPosition, long streamLength) throws IOException
     {
+        checkClosed();
         return new RandomAccessReadView(new RandomAccessReadMemoryMappedFile(this), startPosition,
                 streamLength, true);
     }
