@@ -19,8 +19,10 @@ package org.apache.pdfbox.multipdf;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.apache.logging.log4j.Logger;
@@ -195,19 +197,41 @@ public class PDFCloneUtility
      */
     void cloneMerge(final COSObjectable base, COSObjectable target) throws IOException
     {
+        cloneMerge(base, target, new HashSet<>());
+    }
+
+    /**
+     * Merges two objects, see {@link #cloneMerge(COSObjectable, COSObjectable)}.
+     *
+     * @param base the base object to be cloned
+     * @param target the merge target
+     * @param merged all pairs of source and target arrays and dictionaries which were already
+     * merged, each pair is merged only once
+     * @throws IOException if an I/O error occurs
+     */
+    private void cloneMerge(final COSObjectable base, COSObjectable target,
+            Set<List<COSBase>> merged) throws IOException
+    {
         if (base == null || base == target)
         {
             return;
         }
-        cloneMergeCOSBase(base.getCOSObject(), target.getCOSObject());
+        cloneMergeCOSBase(base.getCOSObject(), target.getCOSObject(), merged);
     }
 
-    private void cloneMergeCOSBase(final COSBase source, final COSBase target) throws IOException
+    private void cloneMergeCOSBase(final COSBase source, final COSBase target,
+            Set<List<COSBase>> merged) throws IOException
     {
         COSBase sourceBase = source instanceof COSObject ? ((COSObject) source).getObject()
                 : source;
         COSBase targetBase = target instanceof COSObject ? ((COSObject) target).getObject()
                 : target;
+        if ((sourceBase instanceof COSArray || sourceBase instanceof COSDictionary)
+                && !merged.add(Arrays.asList(sourceBase, targetBase)))
+        {
+            // shared objects would be merged again and again, cycles endlessly
+            return;
+        }
         if (sourceBase instanceof COSArray && targetBase instanceof COSArray)
         {
             COSArray array = (COSArray) sourceBase;
@@ -227,7 +251,7 @@ public class PDFCloneUtility
                 COSBase value = entry.getValue();
                 if (targetDict.getItem(key) != null)
                 {
-                    cloneMerge(value, targetDict.getItem(key));
+                    cloneMerge(value, targetDict.getItem(key), merged);
                 }
                 else
                 {
