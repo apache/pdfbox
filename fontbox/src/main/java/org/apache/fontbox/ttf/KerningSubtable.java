@@ -65,17 +65,16 @@ public class KerningSubtable
      */
     void read(TTFDataStream data, int version) throws IOException
     {
-        if (version == 0)
+        switch (version)
         {
-            readSubtable0(data);
-        }
-        else if (version == 1)
-        {
-            readSubtable1(data);
-        }
-        else
-        {
-            throw new IllegalStateException();
+            case 0: // MS
+                readSubtable0(data);
+                break;
+            case 0x00010000: // Apple
+                readSubtable1(data);
+                break;
+            default:
+                throw new IllegalStateException();
         }
     }
 
