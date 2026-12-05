@@ -32,6 +32,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSDocument;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSObjectKey;
+import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.font.PDFont;
@@ -436,5 +437,90 @@ class TestPDFParser
         xref.write(field2);
         xref.write(field3 >>> 8);
         xref.write(field3);
+    }
+
+    /**
+     * A chain of 1000 xref tables whose /Prev offsets point one byte behind the previous table.
+     * The file must not be searched again for each broken offset.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testBrokenPrevChain() throws IOException
+    {
+        byte[] pdf = createBrokenPrevChainPDF(1000, 100000);
+        CountingRandomAccessReadBuffer source = new CountingRandomAccessReadBuffer(pdf);
+        try (PDDocument doc = Loader.loadPDF(source))
+        {
+            assertEquals(0, doc.getNumberOfPages());
+        }
+        assertTrue(source.bytesRead < 10L * pdf.length, source.bytesRead + " bytes read");
+    }
+
+    /**
+     * Creates a PDF with a comment of the given length and a chain of the given number of xref
+     * tables. Each /Prev offset points one byte behind the start of the previous xref table.
+     */
+    private static byte[] createBrokenPrevChainPDF(int sections, int commentLength)
+    {
+        ByteArrayOutputStream pdf = new ByteArrayOutputStream();
+        write(pdf, "%PDF-1.4\n%" + new String(new char[commentLength]).replace('\0', 'a') + "\n");
+        int catalog = pdf.size();
+        write(pdf, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+        int pages = pdf.size();
+        write(pdf, "2 0 obj\n<< /Type /Pages /Kids [] /Count 0 >>\nendobj\n");
+        int previous = pdf.size();
+        write(pdf, String.format("xref\n0 3\n0000000000 65535 f\r\n%010d 00000 n\r\n"
+                + "%010d 00000 n\r\ntrailer\n<< /Size 3 /Root 1 0 R >>\n", catalog, pages));
+        for (int i = 1; i < sections; i++)
+        {
+            int offset = pdf.size();
+            write(pdf, "xref\n0 1\n0000000000 65535 f\r\ntrailer\n<< /Size 3 /Root 1 0 R /Prev "
+                    + (previous + 1) + " >>\n");
+            previous = offset;
+        }
+        write(pdf, "startxref\n" + previous + "\n%%EOF\n");
+        return pdf.toByteArray();
+    }
+
+    private static void write(ByteArrayOutputStream out, String text)
+    {
+        byte[] bytes = text.getBytes(StandardCharsets.US_ASCII);
+        out.write(bytes, 0, bytes.length);
+    }
+
+    /**
+     * Counts the bytes read from the buffer.
+     */
+    private static class CountingRandomAccessReadBuffer extends RandomAccessReadBuffer
+    {
+        private long bytesRead = 0;
+
+        CountingRandomAccessReadBuffer(byte[] input)
+        {
+            super(input);
+        }
+
+        @Override
+        public int read() throws IOException
+        {
+            int b = super.read();
+            if (b != -1)
+            {
+                bytesRead++;
+            }
+            return b;
+        }
+
+        @Override
+        public int read(byte[] b, int offset, int length) throws IOException
+        {
+            int n = super.read(b, offset, length);
+            if (n > 0)
+            {
+                bytesRead += n;
+            }
+            return n;
+        }
     }
 }
