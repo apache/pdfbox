@@ -316,7 +316,7 @@ public class XMPMetadata
         PDFAExtensionSchema pdfAExt = new PDFAExtensionSchema(this);
         pdfAExt.setAboutAsSimple("");
         addSchema(pdfAExt);
-        namespaces.forEach((namespace, prefix) -> pdfAExt.addNamespace(namespace, prefix));
+        namespaces.forEach(pdfAExt::addNamespace);
         return pdfAExt;
     }
 
