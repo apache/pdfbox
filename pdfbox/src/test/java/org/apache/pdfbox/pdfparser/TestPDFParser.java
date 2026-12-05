@@ -23,12 +23,19 @@ package org.apache.pdfbox.pdfparser;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
+import java.lang.reflect.Method;
 import java.net.URISyntaxException;
+import java.util.zip.DeflaterOutputStream;
 
 import org.apache.pdfbox.cos.COSDocument;
 import org.apache.pdfbox.cos.COSName;
@@ -392,5 +399,117 @@ public class TestPDFParser
         int length1 = font.getFontDescriptor().getFontFile2().getCOSObject().getInt(COSName.LENGTH1);
         assertEquals(74191, length1);
         doc.close();
+    }
+
+    /**
+     * The catalog refers to 1000 objects which an xref stream marks as part of an object stream
+     * which doesn't contain them. The object stream must not be read again for each of them.
+     *
+     * @throws Exception
+     */
+    @Test
+    public void testObjectsMissingInObjectStream() throws Exception
+    {
+        ThreadMXBean threadBean = ManagementFactory.getThreadMXBean();
+        Method getAllocatedBytes;
+        try
+        {
+            // com.sun.management.ThreadMXBean, not available on all JVMs
+            getAllocatedBytes = Class.forName("com.sun.management.ThreadMXBean")
+                    .getMethod("getThreadAllocatedBytes", long.class);
+        }
+        catch (ClassNotFoundException ex)
+        {
+            getAllocatedBytes = null;
+        }
+        assumeTrue(getAllocatedBytes != null
+                && getAllocatedBytes.getDeclaringClass().isInstance(threadBean));
+        // load and initialize the classes first
+        PDDocument.load(createObjectStreamPDF(1)).close();
+
+        byte[] pdf = createObjectStreamPDF(1000);
+        long threadId = Thread.currentThread().getId();
+        long allocatedBefore = (Long) getAllocatedBytes.invoke(threadBean, threadId);
+        PDDocument doc = PDDocument.load(pdf);
+        long allocated = (Long) getAllocatedBytes.invoke(threadBean, threadId) - allocatedBefore;
+        try
+        {
+            assertEquals(0, doc.getNumberOfPages());
+            assertTrue(allocated + " bytes allocated", allocated < 16 * 1024 * 1024);
+        }
+        finally
+        {
+            doc.close();
+        }
+    }
+
+    /**
+     * Creates a PDF with the object stream 1, which contains the catalog 2, the pages 3 and a
+     * string 4 of 100000 bytes, and the xref stream 5. The xref stream marks the given number of
+     * further objects as part of the object stream, the catalog refers to them.
+     */
+    private static byte[] createObjectStreamPDF(int missingObjects) throws IOException
+    {
+        StringBuilder missing = new StringBuilder();
+        for (int i = 0; i < missingObjects; i++)
+        {
+            missing.append(i + 6).append(" 0 R ");
+        }
+        String[] objects = { "<< /Type /Catalog /Pages 3 0 R /Missing [" + missing + "] >>",
+                "<< /Type /Pages /Kids [] /Count 0 >>",
+                "(" + new String(new char[100000]).replace('\0', 'a') + ")" };
+        StringBuilder header = new StringBuilder();
+        StringBuilder body = new StringBuilder();
+        for (int i = 0; i < objects.length; i++)
+        {
+            header.append(i + 2).append(' ').append(body.length()).append(' ');
+            body.append(objects[i]).append('\n');
+        }
+        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
+        DeflaterOutputStream out = new DeflaterOutputStream(compressed);
+        out.write((header.toString() + body).getBytes("US-ASCII"));
+        out.close();
+
+        ByteArrayOutputStream pdf = new ByteArrayOutputStream();
+        pdf.write("%PDF-1.5\n".getBytes("US-ASCII"));
+        int objectStreamOffset = pdf.size();
+        pdf.write(("1 0 obj\n<< /Type /ObjStm /N " + objects.length + " /First " + header.length()
+                + " /Filter /FlateDecode /Length " + compressed.size() + " >>\nstream\n")
+                .getBytes("US-ASCII"));
+        compressed.writeTo(pdf);
+        pdf.write("\nendstream\nendobj\n".getBytes("US-ASCII"));
+
+        int xrefOffset = pdf.size();
+        int size = 6 + missingObjects;
+        ByteArrayOutputStream xref = new ByteArrayOutputStream();
+        writeXrefEntry(xref, 0, 0, 0xFFFF);
+        writeXrefEntry(xref, 1, objectStreamOffset, 0);
+        for (int i = 0; i < objects.length; i++)
+        {
+            writeXrefEntry(xref, 2, 1, i);
+        }
+        writeXrefEntry(xref, 1, xrefOffset, 0);
+        for (int i = 0; i < missingObjects; i++)
+        {
+            writeXrefEntry(xref, 2, 1, 0);
+        }
+        pdf.write(("5 0 obj\n<< /Type /XRef /Size " + size + " /W [1 4 2] /Root 2 0 R /Length "
+                + xref.size() + " >>\nstream\n").getBytes("US-ASCII"));
+        xref.writeTo(pdf);
+        pdf.write(("\nendstream\nendobj\nstartxref\n" + xrefOffset + "\n%%EOF\n")
+                .getBytes("US-ASCII"));
+        return pdf.toByteArray();
+    }
+
+    private static void writeXrefEntry(ByteArrayOutputStream xref, int type, int field2,
+            int field3)
+    {
+        xref.write(type);
+        xref.write(field2 >>> 24);
+        xref.write(field2 >>> 16);
+        xref.write(field2 >>> 8);
+        xref.write(field2);
+        xref.write(field3 >>> 8);
+        xref.write(field3);
     }
 }

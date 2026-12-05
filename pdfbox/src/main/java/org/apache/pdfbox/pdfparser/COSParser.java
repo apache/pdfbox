@@ -161,6 +161,12 @@ public class COSParser extends BaseParser
     private PDEncryption encryption = null;
 
     /**
+     * Numbers of the already read compressed object streams. Each object stream is read only once,
+     * an object which wasn't found in an already read object stream isn't part of it.
+     */
+    private final Set<Integer> parsedObjectStreams = new HashSet<Integer>();
+
+    /**
      * The security handler.
      */
     protected SecurityHandler securityHandler = null;
@@ -985,6 +991,12 @@ public class COSParser extends BaseParser
 
     private void parseObjectStream(int objstmObjNr) throws IOException
     {
+        if (!parsedObjectStreams.add(objstmObjNr))
+        {
+            // don't read it again for objects which aren't part of it, the xref stream may refer
+            // to a huge number of those
+            return;
+        }
         final COSBase objstmBaseObj = parseObjectDynamically(objstmObjNr, 0, true);
         if (objstmBaseObj instanceof COSStream)
         {
