@@ -85,7 +85,7 @@ final class TIFFUtil
 
         debugLogMetadata(metadata, metaDataFormat);
 
-        IIOMetadataNode root = new IIOMetadataNode(metaDataFormat);
+        IIOMetadataNode root = (IIOMetadataNode) metadata.getAsTree(metaDataFormat);
         IIOMetadataNode ifd;
         NodeList nodeListTIFFIFD = root.getElementsByTagName("TIFFIFD");
         if (nodeListTIFFIFD.getLength() == 0)
