@@ -136,7 +136,7 @@ public interface RandomAccessRead extends Closeable
      */
     default int available() throws IOException
     {
-        return (int) Math.min(length() - getPosition(), Integer.MAX_VALUE);
+        return (int) Math.max(0, Math.min(length() - getPosition(), Integer.MAX_VALUE));
     }
 
     /**
