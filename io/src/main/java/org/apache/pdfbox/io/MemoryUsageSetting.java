@@ -171,6 +171,14 @@ public final class MemoryUsageSetting
      */
     public static MemoryUsageSetting setupMixed(long maxMainMemoryBytes, long maxStorageBytes)
     {
+        if (maxMainMemoryBytes == -1)
+        {
+            return setupMainMemoryOnly();
+        }
+        if (maxMainMemoryBytes == 0)
+        {
+            return setupTempFileOnly();
+        }
         return new MemoryUsageSetting(true, true, maxMainMemoryBytes, maxStorageBytes);
     }
 
