@@ -18,6 +18,7 @@ package org.apache.pdfbox.multipdf;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -579,6 +580,14 @@ public class Splitter
     private class KCloner
     {
         /**
+         * Clones of arrays and dictionaries without clone, for the source, the destination parent
+         * and the current page. Shared arrays and dictionaries would otherwise be cloned again for
+         * each reference.
+         */
+        private final Map<List<COSBase>, COSBase> arrayClones = new HashMap<List<COSBase>, COSBase>();
+        private final Set<List<COSBase>> dictionariesWithoutClone = new HashSet<List<COSBase>>();
+
+        /**
          * Creates a clone of the source.
          *
          * @param src source dictionary or array.
@@ -606,6 +615,13 @@ public class Splitter
 
         private COSBase createArrayClone(COSBase src, COSBase dstParent, COSDictionary currentPageDict)
         {
+            List<COSBase> key = Arrays.asList(src, dstParent, currentPageDict);
+            if (arrayClones.containsKey(key))
+            {
+                // null while the array is being cloned, i.e. for a cycle
+                return arrayClones.get(key);
+            }
+            arrayClones.put(key, null);
             COSArray dst = new COSArray();
             for (COSBase base2 : (COSArray) src)
             {
@@ -624,7 +640,9 @@ public class Splitter
                     dst.add(rc);
                 }
             }
-            return dst.size() > 0 ? dst : null;
+            COSBase clone = dst.size() > 0 ? dst : null;
+            arrayClones.put(key, clone);
+            return clone;
         }
 
         private COSBase createDictionaryClone(COSBase src, COSBase dstParent, COSDictionary currentPageDict)
@@ -634,6 +652,11 @@ public class Splitter
             if (dstDict != null)
             {
                 return dstDict;
+            }
+            List<COSBase> cloneKey = Arrays.asList(srcDict, dstParent, currentPageDict);
+            if (dictionariesWithoutClone.contains(cloneKey))
+            {
+                return null;
             }
             COSDictionary srcPageDict = srcDict.getCOSDictionary(COSName.PG);
             COSDictionary dstPageDict = null;
@@ -714,6 +737,7 @@ public class Splitter
             if (cloneKid == null && kid != null)
             {
                 structDictMap.remove(srcDict);
+                dictionariesWithoutClone.add(cloneKey);
                 return null; // kids array wasn't empty, but is empty now => ignore
             }
             
@@ -724,6 +748,7 @@ public class Splitter
             {
                 // if no parent page and no page here and no kids, assume this is an orphan
                 structDictMap.remove(srcDict);
+                dictionariesWithoutClone.add(cloneKey);
                 return null;
             }
             dstDict.setItem(COSName.K, cloneKid);

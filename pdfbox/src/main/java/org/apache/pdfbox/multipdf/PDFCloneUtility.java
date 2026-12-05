@@ -19,6 +19,7 @@ package org.apache.pdfbox.multipdf;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -191,6 +192,21 @@ public class PDFCloneUtility
        */
       public void cloneMerge( final COSObjectable base, COSObjectable target) throws IOException
       {
+          cloneMerge(base, target, new HashSet<List<COSBase>>());
+      }
+
+      /**
+       * Merges two objects, see {@link #cloneMerge(COSObjectable, COSObjectable)}.
+       *
+       * @param base the base object to be cloned
+       * @param target the merge target
+       * @param merged all pairs of source and target arrays and dictionaries which were already
+       * merged, each pair is merged only once
+       * @throws IOException if an I/O error occurs
+       */
+      private void cloneMerge(final COSObjectable base, COSObjectable target,
+              Set<List<COSBase>> merged) throws IOException
+      {
           if (base == null || base == target)
           {
               return;
@@ -204,27 +220,32 @@ public class PDFCloneUtility
           //TODO what when clone-merging a clone? Does it ever happen?
           if (!(base instanceof COSBase))
           {
-              cloneMerge(base.getCOSObject(), target.getCOSObject());
+              cloneMerge(base.getCOSObject(), target.getCOSObject(), merged);
           }
           else if( base instanceof COSObject )
           {
               if(target instanceof COSObject)
               {
-                  cloneMerge(((COSObject) base).getObject(),((COSObject) target).getObject() );
+                  cloneMerge(((COSObject) base).getObject(),((COSObject) target).getObject(), merged);
               }
               else if (target instanceof COSDictionary || target instanceof COSArray)
               {
-                  cloneMerge(((COSObject) base).getObject(), target);
+                  cloneMerge(((COSObject) base).getObject(), target, merged);
               }
           }
           else if( base instanceof COSArray )
           {
               if (target instanceof COSObject)
               {
-                  cloneMerge(base, ((COSObject) target).getObject());
+                  cloneMerge(base, ((COSObject) target).getObject(), merged);
               }
               else
               {
+                  if (!merged.add(Arrays.asList((COSBase) base, (COSBase) target)))
+                  {
+                      // shared objects would be merged again and again, cycles endlessly
+                      return;
+                  }
                   COSArray array = (COSArray) base;
                   for (int i = 0; i < array.size(); i++)
                   {
@@ -253,10 +274,15 @@ public class PDFCloneUtility
           {
               if (target instanceof COSObject)
               {
-                  cloneMerge(base, ((COSObject) target).getObject());
+                  cloneMerge(base, ((COSObject) target).getObject(), merged);
               }
               else
               {
+                  if (!merged.add(Arrays.asList((COSBase) base, (COSBase) target)))
+                  {
+                      // shared objects would be merged again and again, cycles endlessly
+                      return;
+                  }
                   COSDictionary dic = (COSDictionary) base;
                   clonedVersion.put(base, retval);
                   for (Map.Entry<COSName, COSBase> entry : dic.entrySet())
@@ -265,7 +291,7 @@ public class PDFCloneUtility
                       COSBase value = entry.getValue();
                       if (((COSDictionary) target).getItem(key) != null)
                       {
-                          cloneMerge(value, ((COSDictionary) target).getItem(key));
+                          cloneMerge(value, ((COSDictionary) target).getItem(key), merged);
                       }
                       else
                       {

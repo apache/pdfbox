@@ -23,7 +23,9 @@ import java.util.Iterator;
 import junit.framework.TestCase;
 import static junit.framework.TestCase.assertEquals;
 import static junit.framework.TestCase.assertTrue;
+import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -147,5 +149,52 @@ public class PDFCloneUtilityTest extends TestCase
         assertEquals(2, doc2.getNumberOfPages());
         doc2.close();
         doc1.close();
+    }
+
+    /**
+     * Source and target have 20 levels of dictionaries, each with two entries pointing to the same
+     * dictionary of the next level. The shared dictionaries must be merged only once.
+     *
+     * @throws IOException
+     */
+    public void testCloneMergeSharedDictionaries() throws IOException
+    {
+        PDDocument doc = new PDDocument();
+        try
+        {
+            COSArray targetLeaf = new COSArray();
+            targetLeaf.add(COSInteger.ONE);
+            COSDictionary target = createSharedDictionaries(20, targetLeaf);
+            COSArray sourceLeaf = new COSArray();
+            sourceLeaf.add(COSInteger.TWO);
+            COSDictionary source = createSharedDictionaries(20, sourceLeaf);
+
+            new PDFCloneUtility(doc).cloneMerge(source, target);
+
+            assertEquals(2, targetLeaf.size());
+            assertSame(COSInteger.TWO, targetLeaf.get(1));
+        }
+        finally
+        {
+            doc.close();
+        }
+    }
+
+    /**
+     * Creates the given number of levels of dictionaries, the entries /A and /B of each one point to
+     * the dictionary of the next level. The last one contains the given array as /Leaf.
+     */
+    private static COSDictionary createSharedDictionaries(int levels, COSArray leaf)
+    {
+        COSDictionary dict = new COSDictionary();
+        dict.setItem(COSName.getPDFName("Leaf"), leaf);
+        for (int i = 0; i < levels; i++)
+        {
+            COSDictionary parent = new COSDictionary();
+            parent.setItem(COSName.A, dict);
+            parent.setItem(COSName.B, dict);
+            dict = parent;
+        }
+        return dict;
     }
 }
