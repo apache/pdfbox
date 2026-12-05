@@ -18,12 +18,20 @@
 package org.apache.pdfbox.pdfparser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.DeflaterOutputStream;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSDocument;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObjectKey;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.font.PDFont;
@@ -329,5 +337,104 @@ class TestPDFParser
             int length1 = font.getFontDescriptor().getFontFile2().getCOSObject().getInt(COSName.LENGTH1);
             assertEquals(74191, length1);
         }   
+    }
+
+    /**
+     * An xref stream that marks 1000 objects as part of an object stream which doesn't contain
+     * them. The object stream must not be read again for each of them.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testObjectsMissingInObjectStream() throws IOException
+    {
+        assumeTrue(ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean);
+        com.sun.management.ThreadMXBean threadBean =
+                (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        assumeTrue(threadBean.isThreadAllocatedMemorySupported());
+        threadBean.setThreadAllocatedMemoryEnabled(true);
+        int missingObjects = 1000;
+        try (PDDocument doc = Loader.loadPDF(createObjectStreamPDF(missingObjects)))
+        {
+            assertEquals(0, doc.getNumberOfPages());
+            COSDocument cosDocument = doc.getDocument();
+            // the first lookup of a missing object initializes the classes
+            cosDocument.getObjectFromPool(new COSObjectKey(6, 0)).getObject();
+
+            long threadId = Thread.currentThread().getId();
+            long allocatedBefore = threadBean.getThreadAllocatedBytes(threadId);
+            for (int i = 7; i < 6 + missingObjects; i++)
+            {
+                cosDocument.getObjectFromPool(new COSObjectKey(i, 0)).getObject();
+            }
+            long allocated = threadBean.getThreadAllocatedBytes(threadId) - allocatedBefore;
+            assertTrue(allocated < 16 * 1024 * 1024, allocated + " bytes allocated");
+        }
+    }
+
+    /**
+     * Creates a PDF with the object stream 1, which contains the catalog 2, the pages 3 and a
+     * string 4 of 100000 bytes, and the xref stream 5. The xref stream marks the given number of
+     * further objects as part of the object stream.
+     */
+    private static byte[] createObjectStreamPDF(int missingObjects) throws IOException
+    {
+        String[] objects = { "<< /Type /Catalog /Pages 3 0 R >>",
+                "<< /Type /Pages /Kids [] /Count 0 >>",
+                "(" + new String(new char[100000]).replace('\0', 'a') + ")" };
+        StringBuilder header = new StringBuilder();
+        StringBuilder body = new StringBuilder();
+        for (int i = 0; i < objects.length; i++)
+        {
+            header.append(i + 2).append(' ').append(body.length()).append(' ');
+            body.append(objects[i]).append('\n');
+        }
+        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
+        try (DeflaterOutputStream out = new DeflaterOutputStream(compressed))
+        {
+            out.write((header.toString() + body).getBytes(StandardCharsets.US_ASCII));
+        }
+
+        ByteArrayOutputStream pdf = new ByteArrayOutputStream();
+        pdf.write("%PDF-1.5\n".getBytes(StandardCharsets.US_ASCII));
+        int objectStreamOffset = pdf.size();
+        pdf.write(("1 0 obj\n<< /Type /ObjStm /N " + objects.length + " /First " + header.length()
+                + " /Filter /FlateDecode /Length " + compressed.size() + " >>\nstream\n")
+                .getBytes(StandardCharsets.US_ASCII));
+        compressed.writeTo(pdf);
+        pdf.write("\nendstream\nendobj\n".getBytes(StandardCharsets.US_ASCII));
+
+        int xrefOffset = pdf.size();
+        int size = 6 + missingObjects;
+        ByteArrayOutputStream xref = new ByteArrayOutputStream();
+        writeXrefEntry(xref, 0, 0, 0xFFFF);
+        writeXrefEntry(xref, 1, objectStreamOffset, 0);
+        for (int i = 0; i < objects.length; i++)
+        {
+            writeXrefEntry(xref, 2, 1, i);
+        }
+        writeXrefEntry(xref, 1, xrefOffset, 0);
+        for (int i = 0; i < missingObjects; i++)
+        {
+            writeXrefEntry(xref, 2, 1, 0);
+        }
+        pdf.write(("5 0 obj\n<< /Type /XRef /Size " + size + " /W [1 4 2] /Root 2 0 R /Length "
+                + xref.size() + " >>\nstream\n").getBytes(StandardCharsets.US_ASCII));
+        xref.writeTo(pdf);
+        pdf.write(("\nendstream\nendobj\nstartxref\n" + xrefOffset + "\n%%EOF\n")
+                .getBytes(StandardCharsets.US_ASCII));
+        return pdf.toByteArray();
+    }
+
+    private static void writeXrefEntry(ByteArrayOutputStream xref, int type, int field2,
+            int field3)
+    {
+        xref.write(type);
+        xref.write(field2 >>> 24);
+        xref.write(field2 >>> 16);
+        xref.write(field2 >>> 8);
+        xref.write(field2);
+        xref.write(field3 >>> 8);
+        xref.write(field3);
     }
 }

@@ -174,7 +174,8 @@ public class COSParser extends BaseParser implements ICOSParser
 
     /**
      * Intermediate cache. Contains all objects of already read compressed object streams. Objects are removed after
-     * dereferencing them.
+     * dereferencing them. Each object stream is read only once, an object which isn't found in the map of an already
+     * read object stream isn't part of it.
      */
     private final Map<Long, Map<COSObjectKey, COSBase>> decompressedObjects = new HashMap<>();
 
@@ -535,14 +536,17 @@ public class COSParser extends BaseParser implements ICOSParser
      */
     protected COSBase parseObjectStreamObject(long objstmObjNr, COSObjectKey key) throws IOException
     {
-        Map<COSObjectKey, COSBase> streamObjects = decompressedObjects.computeIfAbsent(objstmObjNr,
-                n -> new HashMap<>());
+        Map<COSObjectKey, COSBase> streamObjects = decompressedObjects.get(objstmObjNr);
         // did we already read the compressed object stream?
-        COSBase objectStreamObject = streamObjects.remove(key);
-        if (objectStreamObject != null)
+        if (streamObjects != null)
         {
-            return objectStreamObject;
+            // don't read it again for objects which aren't part of it, the xref stream may refer
+            // to a huge number of those
+            return streamObjects.remove(key);
         }
+        streamObjects = new HashMap<>();
+        decompressedObjects.put(objstmObjNr, streamObjects);
+        COSBase objectStreamObject = null;
         final COSObjectKey objKey = getObjectKey(objstmObjNr, 0);
         if (document == null)
         {
