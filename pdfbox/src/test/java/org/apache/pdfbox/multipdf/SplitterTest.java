@@ -18,6 +18,7 @@ package org.apache.pdfbox.multipdf;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -25,7 +26,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDestinationNameTreeNode;
@@ -53,6 +57,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
@@ -689,4 +694,88 @@ class SplitterTest
     }
     
     // End Claude Sonnet 5.5 generated tests
+
+    /**
+     * A structure tree with 18 levels of arrays, each containing the array of the next level twice,
+     * and 18 levels of structure elements, each with the structure element of the next level twice
+     * in its /K array. The structure elements belong to the second page only. Shared arrays and
+     * structure elements which aren't part of a split document must not be cloned again for each
+     * reference.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testSplitWithSharedStructureElements() throws IOException
+    {
+        assumeTrue(ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean);
+        com.sun.management.ThreadMXBean threadBean =
+                (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        assumeTrue(threadBean.isThreadAllocatedMemorySupported());
+        threadBean.setThreadAllocatedMemoryEnabled(true);
+        // load and initialize the classes first
+        splitSharedStructure(1);
+
+        long threadId = Thread.currentThread().getId();
+        long allocatedBefore = threadBean.getThreadAllocatedBytes(threadId);
+        splitSharedStructure(18);
+        long allocated = threadBean.getThreadAllocatedBytes(threadId) - allocatedBefore;
+        assertTrue(allocated < 16 * 1024 * 1024, allocated + " bytes allocated");
+    }
+
+    private static void splitSharedStructure(int levels) throws IOException
+    {
+        try (PDDocument doc = new PDDocument())
+        {
+            PDPage page1 = new PDPage();
+            PDPage page2 = new PDPage();
+            doc.addPage(page1);
+            doc.addPage(page2);
+
+            COSArray array = new COSArray();
+            array.add(createStructureElement(COSName.P, page1, COSInteger.ZERO));
+            for (int i = 0; i < levels; i++)
+            {
+                COSArray parent = new COSArray();
+                parent.add(array);
+                parent.add(array);
+                array = parent;
+            }
+
+            COSDictionary element = createStructureElement(COSName.P, page2, COSInteger.ZERO);
+            for (int i = 0; i < levels; i++)
+            {
+                COSArray kids = new COSArray();
+                kids.add(element);
+                kids.add(element);
+                element = createStructureElement(COSName.getPDFName("Div"), null, kids);
+            }
+
+            COSArray k = new COSArray();
+            k.add(array);
+            k.add(element);
+            PDStructureTreeRoot structureTreeRoot = new PDStructureTreeRoot();
+            structureTreeRoot.setK(k);
+            doc.getDocumentCatalog().setStructureTreeRoot(structureTreeRoot);
+
+            List<PDDocument> splitResult = new Splitter().split(doc);
+            assertEquals(2, splitResult.size());
+            for (PDDocument splitDoc : splitResult)
+            {
+                splitDoc.close();
+            }
+        }
+    }
+
+    private static COSDictionary createStructureElement(COSName type, PDPage page, COSBase kids)
+    {
+        COSDictionary element = new COSDictionary();
+        element.setItem(COSName.TYPE, COSName.getPDFName("StructElem"));
+        element.setItem(COSName.S, type);
+        if (page != null)
+        {
+            element.setItem(COSName.PG, page);
+        }
+        element.setItem(COSName.K, kids);
+        return element;
+    }
 }

@@ -17,6 +17,7 @@ package org.apache.pdfbox.multipdf;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
@@ -26,7 +27,9 @@ import java.util.Iterator;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -163,5 +166,48 @@ class PDFCloneUtilityTest
                 assertEquals(2, doc2.getNumberOfPages());
             }
         }
+    }
+
+    /**
+     * Source and target have 20 levels of dictionaries, each with two entries pointing to the same
+     * dictionary of the next level. The shared dictionaries must be merged only once.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testCloneMergeSharedDictionaries() throws IOException
+    {
+        try (PDDocument doc = new PDDocument())
+        {
+            COSArray targetLeaf = new COSArray();
+            targetLeaf.add(COSInteger.ONE);
+            COSDictionary target = createSharedDictionaries(20, targetLeaf);
+            COSArray sourceLeaf = new COSArray();
+            sourceLeaf.add(COSInteger.TWO);
+            COSDictionary source = createSharedDictionaries(20, sourceLeaf);
+
+            new PDFCloneUtility(doc).cloneMerge(source, target);
+
+            assertEquals(2, targetLeaf.size());
+            assertSame(COSInteger.TWO, targetLeaf.get(1));
+        }
+    }
+
+    /**
+     * Creates the given number of levels of dictionaries, the entries /A and /B of each one point to
+     * the dictionary of the next level. The last one contains the given array as /Leaf.
+     */
+    private static COSDictionary createSharedDictionaries(int levels, COSArray leaf)
+    {
+        COSDictionary dict = new COSDictionary();
+        dict.setItem(COSName.getPDFName("Leaf"), leaf);
+        for (int i = 0; i < levels; i++)
+        {
+            COSDictionary parent = new COSDictionary();
+            parent.setItem(COSName.A, dict);
+            parent.setItem(COSName.B, dict);
+            dict = parent;
+        }
+        return dict;
     }
 }
