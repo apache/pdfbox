@@ -41,10 +41,6 @@ public class SequenceRandomAccessRead implements RandomAccessRead
         {
             throw new IllegalArgumentException("Missing input parameter");
         }
-        if (randomAccessReadList.isEmpty())
-        {
-            throw new IllegalArgumentException("Empty list");
-        }
         readerList = randomAccessReadList.stream() //
                 .filter(r -> {
                     try
@@ -56,6 +52,10 @@ public class SequenceRandomAccessRead implements RandomAccessRead
                         throw new IllegalArgumentException("Problematic list", e);
                     }
                 }).collect(Collectors.toList());
+        if (randomAccessReadList.isEmpty())
+        {
+            throw new IllegalArgumentException("Empty list");
+        }
         currentRandomAccessRead = readerList.get(currentIndex);
         numberOfReader = readerList.size();
         startPositions = new long[numberOfReader];
