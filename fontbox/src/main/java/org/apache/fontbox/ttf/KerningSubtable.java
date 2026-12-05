@@ -229,9 +229,69 @@ public class KerningSubtable
         LOG.info("Kerning subtable format 2 not yet supported.");
     }
 
-    private void readSubtable1(TTFDataStream data)
+    // skeleton code by Claude Sonnet 5.5:
+    // We work with the PDFBox repository, with the KerningSubtable class.
+    // Consider the Apple Format 1 Kerning Subtable format.
+    // I need skeleton code for the readSubtable1() method that consumes the data, without storing it.
+    private void readSubtable1(TTFDataStream data) throws IOException
     {
-        LOG.info("Kerning subtable format 1 not yet supported.");
+        long subtableStart = data.getCurrentPosition();
+
+        // Apple subtable header (8 bytes)
+        long length = data.readUnsignedInt();
+        int coverage = data.readUnsignedShort();
+        data.readUnsignedShort(); // tupleIndex
+        if (length < 8)
+        {
+            throw new IOException("Invalid kerning subtable length: " + length);
+        }
+
+        int format = coverage & 0x00FF;
+        if (format == 1)
+        {
+            consumeFormat1(data);
+        }
+        else
+        {
+            LOG.debug("Skipped Apple kerning subtable with unsupported format: " + format);
+        }
+
+        // always leave the stream at the start of the next subtable
+        data.seek(subtableStart + length);
+    }
+
+    private void consumeFormat1(TTFDataStream data) throws IOException
+    {
+        // offsets in the state table are relative to this position
+        long stateTableStart = data.getCurrentPosition();
+
+        // StateHeader
+        int stateSize = data.readUnsignedShort(); // number of classes = bytes per state row
+        int classTableOffset = data.readUnsignedShort();
+        int stateArrayOffset = data.readUnsignedShort();
+        int entryTableOffset = data.readUnsignedShort();
+        // Format 1 specific
+        int valueTableOffset = data.readUnsignedShort();
+
+        // Class table: one class code (uint8) per glyph in the range
+        data.seek(stateTableStart + classTableOffset);
+        data.readUnsignedShort(); // firstGlyph
+        int nGlyphs = data.readUnsignedShort();
+        for (int i = 0; i < nGlyphs; i++)
+        {
+            data.readUnsignedByte(); // class code
+        }
+
+        // TODO state array at stateArrayOffset:
+        //      rows of stateSize bytes, each byte is an index into the entry table.
+        //      The number of rows is not stored.
+        // TODO entry table at entryTableOffset:
+        //      { uint16 newState; uint16 flags; }
+        //      newState = byte offset of a state array row, relative to stateTableStart
+        //      flags: 0x8000 push, 0x4000 don't advance, 0x3FFF valueOffset
+        //      The number of entries is not stored.
+        // TODO value lists at valueTableOffset:
+        //      int16 values (FUnits), the last one of each list is odd.
     }
 
     private static boolean isBitsSet(int bits, int mask, int shift)
