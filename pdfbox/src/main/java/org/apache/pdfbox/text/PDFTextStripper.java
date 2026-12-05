@@ -2021,18 +2021,24 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
      */
     private WordWithTextPositions createWord(String word, List<TextPosition> wordPositions)
     {
-        WordWithTextPositions wordWithTextPositions;
-        // wordPositions is empty if a word separator starts the line, e.g. when a new
-        // article continues on the same line as the previous one
-        if (!wordPositions.isEmpty() && wordPositions.get(0).isFromActualText())
+        // text from an ActualText is already in logical order and is used as is, only the other
+        // parts of the word are normalized; word has the text of each position in that order
+        StringBuilder builder = new StringBuilder(word.length());
+        int partStart = 0;
+        int index = 0;
+        for (TextPosition position : wordPositions)
         {
-            wordWithTextPositions = new WordWithTextPositions(word, wordPositions);
+            int end = index + position.getUnicode().length();
+            if (position.isFromActualText())
+            {
+                builder.append(normalizeWord(word.substring(partStart, index)));
+                builder.append(word, index, end);
+                partStart = end;
+            }
+            index = end;
         }
-        else
-        {
-            wordWithTextPositions = new WordWithTextPositions(normalizeWord(word), wordPositions);
-        }
-        return wordWithTextPositions;
+        builder.append(normalizeWord(word.substring(partStart)));
+        return new WordWithTextPositions(builder.toString(), wordPositions);
     }
 
     /**

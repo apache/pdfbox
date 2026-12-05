@@ -951,6 +951,74 @@ class TestTextStripper
     }
 
     /**
+     * Test that in a word that has both text from an /ActualText and other text, only the other
+     * text is normalized: the ActualText isn't reordered, and a ligature is decomposed.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testWordWithActualTextAndOtherText() throws IOException
+    {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (PDDocument doc = new PDDocument())
+        {
+            PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            PDPage page = new PDPage();
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page))
+            {
+                cs.beginText();
+                cs.setFont(font, 12);
+                cs.newLineAtOffset(50, 700);
+                // other text first, then Hebrew ActualText
+                cs.showText("a");
+                cs.beginMarkedContent(COSName.SPAN, createActualText("אב"));
+                cs.showText("x");
+                cs.endMarkedContent();
+                cs.newLineAtOffset(0, -20);
+                // ActualText first, then a ligature
+                cs.beginMarkedContent(COSName.SPAN, createActualText("X"));
+                cs.showText("x");
+                cs.endMarkedContent();
+                cs.showText("b");
+                cs.endText();
+            }
+            doc.addPage(page);
+
+            // map "b" to the "fi" ligature (U+FB01)
+            String cmap = "/CIDInit /ProcSet findresource begin\n"
+                    + "12 dict begin\n"
+                    + "begincmap\n"
+                    + "/CMapName /Test def\n"
+                    + "1 begincodespacerange <00> <FF> endcodespacerange\n"
+                    + "3 beginbfchar\n"
+                    + "<61> <0061>\n"
+                    + "<62> <FB01>\n"
+                    + "<78> <0078>\n"
+                    + "endbfchar\n"
+                    + "endcmap\n"
+                    + "CMapName currentdict /CMap defineresource pop\n"
+                    + "end\n"
+                    + "end\n";
+            COSStream toUnicode = doc.getDocument().createCOSStream();
+            try (OutputStream os = toUnicode.createOutputStream())
+            {
+                os.write(cmap.getBytes(StandardCharsets.US_ASCII));
+            }
+            font.getCOSObject().setItem(COSName.TO_UNICODE, toUnicode);
+            doc.save(baos);
+        }
+
+        // reload so that the font reads the ToUnicode CMap
+        try (PDDocument doc = Loader.loadPDF(baos.toByteArray()))
+        {
+            PDFTextStripper localStripper = new PDFTextStripper();
+            localStripper.setLineSeparator("\n");
+            localStripper.setPageEnd("\n");
+            assertEquals("aאב\nXfi\n", localStripper.getText(doc));
+        }
+    }
+
+    /**
      * Test that text inside a bead belongs to the bead's article when the cropbox differs from the
      * media box and the page is rotated.
      *
