@@ -26,6 +26,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 /**
  * Parses an Adobe Type 1 (.pfb) font. It is used exclusively by Type1Font.
  *
@@ -40,6 +43,8 @@ import java.util.Map;
  */
 final class Type1Parser
 {
+    private static final Logger LOG = LogManager.getLogger(Type1Parser.class);
+
     // constants for encryption
     private static final int EEXEC_KEY = 55665;
     private static final int CHARSTRING_KEY = 4330;
@@ -47,6 +52,7 @@ final class Type1Parser
     // state
     private Type1Lexer lexer;
     private Type1Font font;
+    private int binaryLength;
 
     /**
      * Parses a Type 1 font and returns a Type1Font class which represents it.
@@ -553,6 +559,7 @@ final class Type1Parser
         {
             decrypted = decrypt(hexToBinary(bytes), EEXEC_KEY, 4);
         }
+        binaryLength = decrypted.length;
         lexer = new Type1Lexer(decrypted);
 
         // find /Private dict
@@ -713,6 +720,13 @@ final class Type1Parser
     {
         // allocate size (array indexes may not be in-order)
         int length = read(Token.INTEGER).intValue();
+        // each subroutine takes several bytes, there can't be more than bytes in the binary segment
+        if (length > binaryLength)
+        {
+            LOG.warn("Subrs count {} reduced to the length of the binary segment, {}", length,
+                    binaryLength);
+            length = binaryLength;
+        }
         for (int i = 0; i < length; i++)
         {
             font.subrs.add(null);
