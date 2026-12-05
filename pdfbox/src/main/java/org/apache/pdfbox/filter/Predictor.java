@@ -201,10 +201,15 @@ public final class Predictor
         }
     }
 
-    static int calculateRowLength(int colors, int bitsPerComponent, int columns)
+    static long calculateRowLength(int colors, int bitsPerComponent, int columns)
     {
-        final int bitsPerPixel = colors * bitsPerComponent;
-        return  (columns * bitsPerPixel + 7) / 8;
+        if (colors <= 0 || bitsPerComponent <= 0 || columns <= 0)
+        {
+            return 0;
+        }
+        // long to avoid an overflow to a small row length with huge parameters
+        final long bitsPerPixel = (long) colors * bitsPerComponent;
+        return (columns * bitsPerPixel + 7) / 8;
     }
     
     // get value from bit interval from a byte
@@ -284,12 +289,12 @@ public final class Predictor
             this.colors = colors;
             this.bitsPerComponent = bitsPerComponent;
             this.columns = columns;
-            this.rowLength = calculateRowLength(colors, bitsPerComponent, columns);
-            if (rowLength <= 0)
+            long length = calculateRowLength(colors, bitsPerComponent, columns);
+            if (length <= 0)
             {
                 // A zero row length (e.g. /Columns 0) would leave write() making no progress,
                 // a non-terminating loop for non-PNG predictors; reject it alongside negatives.
-                throw new IOException("Calculated row length is not positive: " + rowLength);
+                throw new IOException("Calculated row length is not positive: " + length);
             }
             // PDFBOX-6265: prevent OOM with extreme values
             long maxRowLength = 10_000_000L;
@@ -310,14 +315,15 @@ public final class Predictor
                     // ignore invalid value, keep default
                 }
             }
-            if (rowLength > maxRowLength)
+            if (length > maxRowLength)
             {
                 String msg =
                         String.format("Calculated row length is too high: %d "
                                 + "(colors: %d, bitsPerComponent: %d, columns: %d)",
-                                rowLength, colors, bitsPerComponent, columns);
+                                length, colors, bitsPerComponent, columns);
                 throw new IOException(msg);
             }
+            this.rowLength = (int) length;
             this.predictorPerRow = predictor >= 10;
             currentRow = new byte[rowLength];
             lastRow = new byte[rowLength];
