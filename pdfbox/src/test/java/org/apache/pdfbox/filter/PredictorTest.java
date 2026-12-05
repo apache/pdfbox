@@ -109,4 +109,54 @@ public class PredictorTest
         {
         }
     }
+
+    /**
+     * A row length above the limit must be rejected before the row buffers are allocated.
+     */
+    @Test
+    public void testTooHighRowLengthRejected()
+    {
+        assertRejected(createDecodeParams(1, 8, 20000000));
+    }
+
+    /**
+     * Parameters whose product overflows an int must not result in a small row length.
+     */
+    @Test
+    public void testOverflowingRowLengthRejected()
+    {
+        // 536870913 * 8 bits overflow to 8 bits, i.e. a row length of 1
+        assertRejected(createDecodeParams(1, 8, 536870913));
+    }
+
+    /**
+     * Negative /Colors and /BitsPerComponent must not result in a positive row length.
+     */
+    @Test
+    public void testNegativeParametersRejected()
+    {
+        assertRejected(createDecodeParams(-1, -8, 1));
+    }
+
+    private static void assertRejected(COSDictionary decodeParams)
+    {
+        try
+        {
+            Predictor.wrapPredictor(new ByteArrayOutputStream(), decodeParams);
+            Assert.fail("Should have thrown IOException");
+        }
+        catch (IOException ex)
+        {
+        }
+    }
+
+    private static COSDictionary createDecodeParams(int colors, int bitsPerComponent, int columns)
+    {
+        COSDictionary decodeParams = new COSDictionary();
+        decodeParams.setInt(COSName.PREDICTOR, 2);
+        decodeParams.setInt(COSName.COLORS, colors);
+        decodeParams.setInt(COSName.BITS_PER_COMPONENT, bitsPerComponent);
+        decodeParams.setInt(COSName.COLUMNS, columns);
+        return decodeParams;
+    }
 }
