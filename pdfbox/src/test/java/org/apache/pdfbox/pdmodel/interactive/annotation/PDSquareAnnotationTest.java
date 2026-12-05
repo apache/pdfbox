@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -159,6 +160,28 @@ class PDSquareAnnotationTest
             assertEquals(rectangle.getHeight() - 2 * borderWidth, ((COSFloat) tokens.get(7)).floatValue(), DELTA);
             assertEquals("re", ((Operator) tokens.get(8)).getName());
             assertEquals("S", ((Operator) tokens.get(9)).getName());
+        }
+    }
+
+    /**
+     * A cloudy square that would need about 160000 curls gets a plain border.
+     */
+    @Test
+    void createHugeCloudySquare() throws IOException
+    {
+        try (PDDocument document = new PDDocument())
+        {
+            PDBorderEffectDictionary borderEffect = new PDBorderEffectDictionary();
+            borderEffect.setStyle(PDBorderEffectDictionary.STYLE_CLOUDY);
+            borderEffect.setIntensity(1);
+            PDAnnotationSquare annotation = new PDAnnotationSquare();
+            annotation.setRectangle(new PDRectangle(0, 0, 300000, 300000));
+            annotation.setBorderEffect(borderEffect);
+
+            annotation.constructAppearances(document);
+
+            long length = annotation.getNormalAppearanceStream().getCOSObject().getLength();
+            assertTrue(length < 10000, length + " bytes");
         }
     }
 }

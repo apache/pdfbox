@@ -42,6 +42,9 @@ class CloudyBorder
     private static final double ANGLE_34_DEG = Math.toRadians(34);
     private static final double ANGLE_30_DEG = Math.toRadians(30);
     private static final double ANGLE_12_DEG = Math.toRadians(12);
+    // The number of curls grows with the size of the annotation, which comes from the document.
+    // Annotations of the maximum page size need about 7000 curls, larger ones get a plain border.
+    private static final int MAX_CURLS = 10000;
 
     private final PDAppearanceContentStream output;
     private final PDRectangle annotRect;
@@ -289,11 +292,7 @@ class CloudyBorder
         }
         if (intensity <= 0.0)
         {
-            moveTo(polygon[0]);
-            for (int i = 1; i < numPoints; i++)
-            {
-                lineTo(polygon[i]);
-            }
+            drawBasicPolygon(polygon);
             return;
         }
 
@@ -307,6 +306,18 @@ class CloudyBorder
         final double k = Math.cos(ANGLE_34_DEG);
         final double advIntermDefault = 2 * k * cloudRadius;
         final double advCornerDefault = k * cloudRadius;
+
+        double curls = 0;
+        for (int j = 0; j + 1 < numPoints; j++)
+        {
+            curls += polygon[j].distance(polygon[j + 1]) / advIntermDefault;
+        }
+        // negated to include NaN
+        if (!(curls <= MAX_CURLS))
+        {
+            drawBasicPolygon(polygon);
+            return;
+        }
         double[] array = new double[2];
         double anglePrev = 0;
 
@@ -820,7 +831,7 @@ class CloudyBorder
         final double k = Math.cos(ANGLE_34_DEG);
         double curlAdvance = 2 * k * cloudRadius;
         int n = (int) Math.ceil(totLen / curlAdvance);
-        if (n < 2)
+        if (n < 2 || n > MAX_CURLS)
         {
             drawBasicEllipse(leftOrig, bottomOrig, rightOrig, topOrig);
             return;
@@ -992,6 +1003,18 @@ class CloudyBorder
         }
 
         return polygonNew;
+    }
+
+    /**
+     * Draws the polygon without curls.
+     */
+    private void drawBasicPolygon(Point2D.Double[] polygon) throws IOException
+    {
+        moveTo(polygon[0]);
+        for (int i = 1; i < polygon.length; i++)
+        {
+            lineTo(polygon[i]);
+        }
     }
 
     /**
