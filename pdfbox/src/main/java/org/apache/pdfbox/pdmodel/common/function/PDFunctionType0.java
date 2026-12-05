@@ -16,6 +16,8 @@
  */
 package org.apache.pdfbox.pdmodel.common.function;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -28,6 +30,7 @@ import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.common.PDRange;
 
 /**
@@ -300,7 +303,7 @@ public class PDFunctionType0 extends PDFunction
                 if (inPrev[step] == inNext[step])
                 {
                     coord[step] = inPrev[step];
-                    int[] tmpSample = getSamples()[calcSampleIndex(coord)];
+                    int[] tmpSample = getSample(calcSampleIndex(coord));
                     for (int i = 0; i < numberOfOutputValues; ++i)
                     {
                         resultSample[i] = tmpSample[i];
@@ -308,9 +311,9 @@ public class PDFunctionType0 extends PDFunction
                     return resultSample;
                 }
                 coord[step] = inPrev[step];
-                int[] sample1 = getSamples()[calcSampleIndex(coord)];
+                int[] sample1 = getSample(calcSampleIndex(coord));
                 coord[step] = inNext[step];
-                int[] sample2 = getSamples()[calcSampleIndex(coord)];
+                int[] sample2 = getSample(calcSampleIndex(coord));
                 for (int i = 0; i < numberOfOutputValues; ++i)
                 {
                     resultSample[i] = interpolate(in[step], inPrev[step], inNext[step], sample1[i], sample2[i]);
@@ -367,40 +370,70 @@ public class PDFunctionType0 extends PDFunction
         }
 
         /**
-         * Get all sample values of this function.
+         * Get a sample of this function.
          *
-         * @return an array with all samples.
+         * @param index the index of the sample
+         * @return the sample, all values are 0 if it is missing in the sample stream
+         */
+        private int[] getSample(int index)
+        {
+            int[][] allSamples = getSamples();
+            if (index < 0 || index >= allSamples.length)
+            {
+                return new int[numberOfOutputValues];
+            }
+            return allSamples[index];
+        }
+
+        /**
+         * Get all sample values of this function that are in the sample stream.
+         *
+         * @return an array with the samples.
          */
         private int[][] getSamples()
         {
             if (samples == null)
             {
-                int arraySize = 1;
+                long arraySize = 1;
                 int nIn = getNumberOfInputParameters();
                 int nOut = getNumberOfOutputParameters();
                 COSArray sizes = getSize();
                 for (int i = 0; i < nIn; i++)
                 {
-                    arraySize *= sizes.getInt(i);
+                    arraySize = Math.min(arraySize * Math.max(sizes.getInt(i), 0), Integer.MAX_VALUE);
                 }
-                samples = new int[arraySize][nOut];
                 int bitsPerSample = getBitsPerSample();
-                int index = 0;
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 try (InputStream is = getPDStream().createInputStream())
                 {
-                    // PDF spec 1.7 p.171:
-                    // Each sample value is represented as a sequence of BitsPerSample bits. 
-                    // Successive values are adjacent in the bit stream; there is no padding at byte boundaries.
-                    try (ImageInputStream mciis = new MemoryCacheImageInputStream(is))
+                    IOUtils.copy(is, bytes);
+                }
+                catch (IOException exception)
+                {
+                    LOG.error("IOException while reading the sample values of this function.", exception);
+                }
+                byte[] data = bytes.toByteArray();
+                // allocate only the samples that are in the stream, not all declared by /Size
+                long available = bitsPerSample > 0 && nOut > 0
+                        ? data.length * 8L / ((long) bitsPerSample * nOut) : 0;
+                if (available < arraySize)
+                {
+                    LOG.error("The sample stream of this function has {} of {} samples, the missing "
+                            + "ones are 0", available, arraySize);
+                }
+                int[][] localSamples = new int[(int) Math.min(arraySize, available)][nOut];
+                // PDF spec 1.7 p.171:
+                // Each sample value is represented as a sequence of BitsPerSample bits. 
+                // Successive values are adjacent in the bit stream; there is no padding at byte boundaries.
+                try (ImageInputStream mciis = new MemoryCacheImageInputStream(
+                        new ByteArrayInputStream(data)))
+                {
+                    for (int[] sample : localSamples)
                     {
-                        for (int i = 0; i < arraySize; i++)
+                        for (int k = 0; k < nOut; k++)
                         {
-                            for (int k = 0; k < nOut; k++)
-                            {
-                                // TODO will this cast work properly for 32 bitsPerSample or should we use long[]?
-                                samples[index][k] = (int) mciis.readBits(bitsPerSample);
-                            }
-                            index++;
+                            // TODO will this cast work properly for 32 bitsPerSample or should we use long[]?
+                            sample[k] = (int) mciis.readBits(bitsPerSample);
                         }
                     }
                 }
@@ -408,6 +441,7 @@ public class PDFunctionType0 extends PDFunction
                 {
                     LOG.error("IOException while reading the sample values of this function.", exception);
                 }
+                samples = localSamples;
             }
             return samples;
         }
