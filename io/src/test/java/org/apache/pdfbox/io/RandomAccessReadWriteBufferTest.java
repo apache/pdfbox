@@ -16,6 +16,7 @@
  */
 package org.apache.pdfbox.io;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -191,4 +192,35 @@ class RandomAccessReadWriteBufferTest
         }
     }
 
+    @Test
+    void testWriteAtAnExactChunkBoundaryAppends() throws IOException
+    {
+        try (RandomAccess randomAccessReadWrite = new RandomAccessReadWriteBuffer(8))
+        {
+            randomAccessReadWrite.write(new byte[]{ 1, 2, 3, 4, 5, 6, 7, 8});
+            randomAccessReadWrite.seek(8);
+            randomAccessReadWrite.write(new byte[]{ 99 });
+            randomAccessReadWrite.seek(0);
+            byte[] actual = new byte[9];
+            randomAccessReadWrite.readFully(actual);
+            byte[] expected = { 1, 2, 3, 4, 5, 6, 7, 8, 99};
+            assertArrayEquals(expected, actual);
+        }
+    }
+
+    @Test
+    void testSeekPastTheEndOfAPartChunkIsUnchanged() throws IOException
+    {
+        try (RandomAccess randomAccessReadWrite = new RandomAccessReadWriteBuffer(8))
+        {
+            randomAccessReadWrite.write(new byte[]{ 1, 2, 3, 4, 5});
+            randomAccessReadWrite.seek(20);
+            randomAccessReadWrite.write(new byte[]{ 99 });
+            randomAccessReadWrite.seek(0);
+            byte[] actual = new byte[6];
+            randomAccessReadWrite.readFully(actual);
+            byte[] expected = { 1, 2, 3, 4, 5, 99};
+            assertArrayEquals(expected, actual);
+        }
+    }
 }
