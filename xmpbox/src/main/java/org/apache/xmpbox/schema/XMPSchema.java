@@ -880,7 +880,7 @@ public class XMPSchema extends AbstractStructuredType
         List<AbstractField> toDelete = new ArrayList<>();
         for (AbstractField tmp : seq.getContainer().getAllProperties())
         {
-            if (tmp instanceof DateType && ((DateType) tmp).getValue().equals(date))
+            if (tmp instanceof DateType && date.equals(((DateType) tmp).getValue()))
             {
                 toDelete.add(tmp);
             }
