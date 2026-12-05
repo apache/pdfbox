@@ -17,9 +17,7 @@
 package org.apache.pdfbox.pdmodel.common.function;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageInputStream;
@@ -30,7 +28,6 @@ import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.common.PDRange;
 
 /**
@@ -410,22 +407,16 @@ public class PDFunctionType0 extends PDFunction
                     arraySize = Math.min(arraySize * Math.max(sizes.getInt(i), 0), Integer.MAX_VALUE);
                 }
                 int bitsPerSample = getBitsPerSample();
-                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                InputStream inputStream = null;
+                byte[] data;
                 try
                 {
-                    inputStream = getPDStream().createInputStream();
-                    IOUtils.copy(inputStream, bytes);
+                    data = getPDStream().toByteArray();
                 }
                 catch (IOException exception)
                 {
                     LOG.error("IOException while reading the sample values of this function.", exception);
+                    data = new byte[0];
                 }
-                finally
-                {
-                    IOUtils.closeQuietly(inputStream);
-                }
-                byte[] data = bytes.toByteArray();
                 // allocate only the samples that are in the stream, not all declared by /Size
                 long available = bitsPerSample > 0 && nOut > 0
                         ? data.length * 8L / ((long) bitsPerSample * nOut) : 0;
