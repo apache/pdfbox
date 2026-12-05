@@ -222,6 +222,14 @@ public class RandomAccessReadMemoryMappedFile implements RandomAccessRead
     @Override
     public RandomAccessReadView createView(long startPosition, long streamLength)
     {
+        try
+        {
+            checkClosed();
+        }
+        catch (IOException ex)
+        {
+            throw new IllegalStateException(ex);
+        }
         return new RandomAccessReadView(new RandomAccessReadMemoryMappedFile(this), startPosition,
                 streamLength, true);
     }
