@@ -19,12 +19,16 @@ package org.apache.pdfbox.io;
 import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Wrapper class to combine several RandomAccessRead instances so that they can be accessed as one big RandomAccessRead.
  */
 public class SequenceRandomAccessRead implements RandomAccessRead
 {
+    private static final Logger LOG = LogManager.getLogger(SequenceRandomAccessRead.class);
+
     private final List<RandomAccessRead> readerList;
     private final long[] startPositions;
     private final long[] endPositions;
@@ -78,9 +82,11 @@ public class SequenceRandomAccessRead implements RandomAccessRead
     @Override
     public void close() throws IOException
     {
+        IOException firstException = null;
         for (RandomAccessRead randomAccessRead : readerList)
         {
-            randomAccessRead.close();
+            firstException = IOUtils.closeAndLogException(randomAccessRead, LOG,
+                            "RandomAccessRead", firstException);
         }
         readerList.clear();
         currentRandomAccessRead = null;
