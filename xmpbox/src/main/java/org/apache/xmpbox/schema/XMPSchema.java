@@ -932,16 +932,21 @@ public class XMPSchema extends AbstractStructuredType
      */
     public List<Calendar> getUnqualifiedSequenceDateValueList(String seqName)
     {
-        List<Calendar> retval = null;
-        ArrayProperty seq = (ArrayProperty) getAbstractProperty(seqName);
-        if (seq != null)
+        AbstractField abstractProperty = getAbstractProperty(seqName);
+        if (!(abstractProperty instanceof ArrayProperty))
         {
-            retval = new ArrayList<Calendar>();
-            for (AbstractField child : seq.getContainer().getAllProperties())
+            return null;
+        }
+        ArrayProperty seq = (ArrayProperty) abstractProperty;
+        List<Calendar> retval = new ArrayList<Calendar>();
+        for (AbstractField child : seq.getContainer().getAllProperties())
+        {
+            if (child instanceof DateType)
             {
-                if (child instanceof DateType)
+                Calendar cal = ((DateType) child).getValue();
+                if (cal != null)
                 {
-                    retval.add(((DateType) child).getValue());
+                    retval.add(cal);
                 }
             }
         }
