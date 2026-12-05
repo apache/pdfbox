@@ -75,6 +75,13 @@ public class BruteForceParser
      */
     private final Map<COSObjectKey, Long> bfSearchCOSObjectKeyOffsets = new HashMap<>();
 
+    /**
+     * Contains the offsets of all xref tables and streams found by a brute force search. The file
+     * is searched only once, an offset is removed when it was used to fix a reference.
+     */
+    private List<Long> bfSearchXRefTablesOffsets = null;
+    private List<Long> bfSearchXRefStreamsOffsets = null;
+
     private boolean bfSearchTriggered = false;
 
     private final COSParser parser;
@@ -225,9 +232,15 @@ public class BruteForceParser
         long newOffset = -1;
 
         // initialize bfSearchXRefTablesOffsets -> not null
-        List<Long> bfSearchXRefTablesOffsets = bfSearchForXRefTables();
+        if (bfSearchXRefTablesOffsets == null)
+        {
+            bfSearchXRefTablesOffsets = bfSearchForXRefTables();
+        }
         // initialize bfSearchXRefStreamsOffsets -> not null
-        List<Long> bfSearchXRefStreamsOffsets = bfSearchForXRefStreams();
+        if (bfSearchXRefStreamsOffsets == null)
+        {
+            bfSearchXRefStreamsOffsets = bfSearchForXRefStreams();
+        }
 
         // TODO to be optimized, this won't work in every case
         long newOffsetTable = searchNearestValue(bfSearchXRefTablesOffsets, xrefOffset);
