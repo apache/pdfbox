@@ -144,11 +144,17 @@ class TilingPaintFactory
         {
             int hash = 7;
             hash = 23 * hash + (this.matrix != null ? this.matrix.hashCode() : 0);
+            // this works because it's usually the same object:
             hash = 23 * hash + (this.patternDict != null ? this.patternDict.hashCode() : 0);
+            // this works because it's usually based on fixed or cached objects:
             hash = 23 * hash + (this.colorSpace != null ? this.colorSpace.hashCode() : 0);
-            hash = 23 * hash + (this.color != null ? this.color.hashCode() : 0);
-            hash = 23 * hash + (this.xform != null ? this.xform.hashCode() : 0);
-            return hash;
+            if (color != null)
+            {
+                // color.getColorSpace() != colorSpace always, and this is always "Pattern"
+                hash = 23 * hash + Objects.hash(
+                        Arrays.hashCode(color.getComponents()), color.getPatternName().getName());
+            }
+            return 23 * hash + (this.xform != null ? this.xform.hashCode() : 0);
         }
 
         @Override
