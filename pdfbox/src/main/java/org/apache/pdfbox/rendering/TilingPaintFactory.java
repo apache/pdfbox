@@ -19,6 +19,7 @@ import java.awt.Paint;
 import java.awt.geom.AffineTransform;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.WeakHashMap;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -125,15 +126,10 @@ class TilingPaintFactory
             {
                 return false;
             }
-            try
-            {
-                if (this.color != null && other.color != null &&
-                    this.color != other.color && this.color.toRGB() != other.color.toRGB())
-                {
-                    return false;
-                }
-            }
-            catch (IOException ex)
+            // colors are both null or both not null, but checked to have the same colorspace,
+            // so a fast direct component comparison is ok
+            if (this.color != null &&
+                this.color != other.color && !Arrays.equals(this.color.getComponents(), other.color.getComponents()))
             {
                 return false;
             }
