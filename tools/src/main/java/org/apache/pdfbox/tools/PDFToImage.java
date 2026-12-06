@@ -155,6 +155,11 @@ public final class PDFToImage implements Callable<Integer>
 
         try (PDDocument document = Loader.loadPDF(infile, password))
         {
+            if (!document.getCurrentAccessPermission().canExtractContent())
+            {
+                SYSERR.println("You do not have permission to render the document");
+                return 1;
+            }
             PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
             if (acroForm != null && acroForm.getNeedAppearances())
             {

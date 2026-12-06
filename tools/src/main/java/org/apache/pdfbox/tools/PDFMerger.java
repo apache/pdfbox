@@ -21,8 +21,10 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.util.concurrent.Callable;
 
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.multipdf.PDFMergerUtility;
+import org.apache.pdfbox.pdmodel.PDDocument;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -40,6 +42,12 @@ public final class PDFMerger implements Callable<Integer>
     // Expected for CLI app to write to System.out/System.err
     @SuppressWarnings("squid:S106")
     private final PrintStream SYSERR;
+
+    @Option(names = "-password", description = "the password to decrypt the documents.", arity = "0..1", interactive = true)
+    private String password;
+
+    @Option(names = "-ownerPassword", description = "the owner password of the documents, which the output keeps as owner password.", arity = "0..1", interactive = true)
+    private String ownerPassword;
 
     @Option(names = {"-i", "--input"}, description = "the PDF files to merge.", paramLabel = "<infile>", required = true)
     private File[] infiles;
@@ -72,16 +80,31 @@ public final class PDFMerger implements Callable<Integer>
     public Integer call()
     {
         PDFMergerUtility merger = new PDFMergerUtility();
+        OutputEncryption encryption = new OutputEncryption(password, ownerPassword);
 
-        try
+        try (PDDocument destination = new PDDocument(IOUtils.createMemoryOnlyStreamCache()))
         {
             for (File infile : infiles)
             {
-                merger.addSource(infile);
+                try (PDDocument source = Loader.loadPDF(infile,
+                        ownerPassword != null ? ownerPassword : password))
+                {
+                    if (ownerPassword != null && !OutputEncryption.isOwner(source))
+                    {
+                        SYSERR.println("Error: The owner password is not correct for " + infile);
+                        return 1;
+                    }
+                    if (!source.getCurrentAccessPermission().canAssembleDocument())
+                    {
+                        SYSERR.println("You do not have permission to merge " + infile);
+                        return 1;
+                    }
+                    encryption.addInput(source);
+                    merger.appendDocument(destination, source);
+                }
             }
-
-            merger.setDestinationFileName(outfile.getAbsolutePath());
-            merger.mergeDocuments(IOUtils.createMemoryOnlyStreamCache());
+            encryption.apply(destination, SYSERR);
+            destination.save(outfile);
         }
         catch (IOException ioe)
         {

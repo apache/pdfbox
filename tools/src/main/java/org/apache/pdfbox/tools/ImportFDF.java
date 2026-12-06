@@ -44,6 +44,12 @@ public class ImportFDF implements Callable<Integer>
     @SuppressWarnings("squid:S106")
     private final PrintStream SYSERR;
     
+    @Option(names = "-password", description = "the password to decrypt the document.", arity = "0..1", interactive = true)
+    private String password;
+
+    @Option(names = "-ownerPassword", description = "the owner password of the document, which the output keeps as owner password.", arity = "0..1", interactive = true)
+    private String ownerPassword;
+
     @Option(names = {"-i", "--input"}, description = "the PDF file to import to", required = true)
     private File infile;
 
@@ -100,9 +106,22 @@ public class ImportFDF implements Callable<Integer>
     {
         ImportFDF importer = new ImportFDF();
 
-        try (PDDocument pdf = Loader.loadPDF(infile);
+        try (PDDocument pdf = Loader.loadPDF(infile,
+                ownerPassword != null ? ownerPassword : password);
                 FDFDocument fdf = Loader.loadFDF(fdffile))
         {
+            if (ownerPassword != null && !OutputEncryption.isOwner(pdf))
+            {
+                SYSERR.println("Error: The owner password is not correct.");
+                return 1;
+            }
+            if (!pdf.getCurrentAccessPermission().canFillInForm())
+            {
+                SYSERR.println("You do not have permission to fill in the form");
+                return 1;
+            }
+            OutputEncryption encryption = new OutputEncryption(password, ownerPassword);
+            encryption.addInput(pdf);
             importer.importFDF( pdf, fdf );
 
             if (outfile == null)
@@ -110,6 +129,7 @@ public class ImportFDF implements Callable<Integer>
                 outfile = infile;
             }
 
+            encryption.apply(pdf, SYSERR);
             pdf.save(outfile);
         }
         catch (IOException ioe)

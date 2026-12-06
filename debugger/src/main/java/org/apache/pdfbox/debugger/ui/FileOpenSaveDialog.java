@@ -110,7 +110,6 @@ public class FileOpenSaveDialog
             String filename = getTargetFilename(extension);
             if (filename != null)
             {
-                document.setAllSecurityToBeRemoved(true);
                 document.save(filename);
                 return true;
             }

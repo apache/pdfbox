@@ -43,6 +43,7 @@ import java.lang.reflect.Method;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.security.SecureRandom;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -143,6 +144,8 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDPageLabels;
 import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
+import org.apache.pdfbox.pdmodel.encryption.StandardSecurityHandler;
 import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceCMYK;
 import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceRGB;
 import org.apache.pdfbox.pdmodel.interactive.viewerpreferences.PDViewerPreferences;
@@ -186,6 +189,7 @@ public class PDFDebugger extends JFrame implements Callable<Integer>, HyperlinkL
     private RecentFiles recentFiles;
     private WindowPrefs windowPrefs;
     private PDDocument document;
+    private String documentPassword;
     private String currentFilePath;
     private JScrollPane jScrollPaneRight;
     private javax.swing.JSplitPane jSplitPane;
@@ -747,13 +751,12 @@ public class PDFDebugger extends JFrame implements Callable<Integer>, HyperlinkL
                 openDialog.setFilenameFilter((dir, name) -> name.toLowerCase().endsWith(".pdf"));
                 openDialog.setVisible(true);
                 String file = openDialog.getFile();
-                if (file != null)
+                if (file != null && prepareForSaving())
                 {
-                    document.setAllSecurityToBeRemoved(true);
                     document.save(file);
                 }
             }
-            else
+            else if (prepareForSaving())
             {
                 FileOpenSaveDialog saveAsDialog = new FileOpenSaveDialog(this, PDF_FILTER);
                 saveAsDialog.saveDocument(document, "pdf");
@@ -763,6 +766,76 @@ public class PDFDebugger extends JFrame implements Callable<Integer>, HyperlinkL
         {
             new ErrorDialog(e).setVisible(true);
         }
+    }
+
+    /**
+     * Prepares the encryption of the document before it is saved. A document which wasn't opened
+     * with the owner password keeps its encryption, with the same user password and permissions
+     * and a random owner password. For a document opened with the owner password, the user is
+     * asked whether to keep the encryption, with the same owner password and permissions, or to
+     * remove it.
+     *
+     * @return false if the user canceled saving
+     */
+    private boolean prepareForSaving() throws IOException
+    {
+        document.setAllSecurityToBeRemoved(false);
+        if (!document.isEncrypted())
+        {
+            return true;
+        }
+        AccessPermission ap = document.getCurrentAccessPermission();
+        Object securityHandler = document.getEncryption().getSecurityHandler();
+        // the permissions are read only unless the document was opened with the owner password,
+        // there is no owner password with certificates
+        boolean isOwner = securityHandler instanceof StandardSecurityHandler ? !ap.isReadOnly()
+                : ap.isOwnerPermission();
+        String password = documentPassword == null ? "" : documentPassword;
+        String ownerPassword;
+        String userPassword;
+        if (isOwner)
+        {
+            JPanel panel = new JPanel(new BorderLayout(0, 5));
+            panel.add(new JLabel("The document is encrypted. Keep the encryption or remove it?"),
+                    BorderLayout.NORTH);
+            JPanel userPasswordPanel = new JPanel();
+            userPasswordPanel.add(new JLabel("User password when keeping the encryption:"));
+            JPasswordField userPasswordField = new JPasswordField(10);
+            userPasswordPanel.add(userPasswordField);
+            panel.add(userPasswordPanel, BorderLayout.CENTER);
+            String[] options = { "Keep encryption", "Remove encryption", "Cancel" };
+            int option = JOptionPane.showOptionDialog(this, panel, "Save As",
+                    JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE, null, options,
+                    options[0]);
+            if (option == 1)
+            {
+                document.setAllSecurityToBeRemoved(true);
+                return true;
+            }
+            if (option != 0)
+            {
+                return false;
+            }
+            ownerPassword = password;
+            userPassword = new String(userPasswordField.getPassword());
+        }
+        else
+        {
+            byte[] random = new byte[16];
+            new SecureRandom().nextBytes(random);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : random)
+            {
+                sb.append(String.format("%02x", b));
+            }
+            ownerPassword = sb.toString();
+            userPassword = password;
+        }
+        StandardProtectionPolicy policy = new StandardProtectionPolicy(ownerPassword,
+                userPassword, new AccessPermission(document.getEncryption().getPermissions()));
+        policy.setEncryptionKeyLength(256);
+        document.protect(policy);
+        return true;
     }
 
     private void openMenuItemActionPerformed(ActionEvent evt)
@@ -1434,6 +1507,7 @@ public class PDFDebugger extends JFrame implements Callable<Integer>, HyperlinkL
             }
         };
         document = documentOpener.parse();
+        documentPassword = documentOpener.password;
         printMenuItem.setEnabled(true);
         reopenMenuItem.setEnabled(true);
         saveAsMenuItem.setEnabled(true);
@@ -1483,6 +1557,7 @@ public class PDFDebugger extends JFrame implements Callable<Integer>, HyperlinkL
             }
         };
         document = documentOpener.parse();
+        documentPassword = documentOpener.password;
         printMenuItem.setEnabled(true);
         reopenMenuItem.setEnabled(true);
         saveAsMenuItem.setEnabled(true);

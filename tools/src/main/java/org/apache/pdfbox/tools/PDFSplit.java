@@ -48,6 +48,9 @@ public final class PDFSplit implements Callable<Integer>
     @Option(names = "-password", description = "the password to decrypt the document.", arity = "0..1", interactive = true)    
     private String password;
 
+    @Option(names = "-ownerPassword", description = "the owner password of the document, which the output keeps as owner password.", arity = "0..1", interactive = true)
+    private String ownerPassword;
+
     @Option(names = "-split", description = "split after this many pages (default 1, if startPage and endPage are unset).")    
     private int split = -1;
 
@@ -96,8 +99,22 @@ public final class PDFSplit implements Callable<Integer>
 
         List<PDDocument> documents = null;
 
-        try (PDDocument document = Loader.loadPDF(infile, password))
+        try (PDDocument document = Loader.loadPDF(infile,
+                ownerPassword != null ? ownerPassword : password))
         {
+            if (ownerPassword != null && !OutputEncryption.isOwner(document))
+            {
+                SYSERR.println("Error: The owner password is not correct.");
+                return 1;
+            }
+            if (!document.getCurrentAccessPermission().canAssembleDocument())
+            {
+                SYSERR.println("You do not have permission to split the document");
+                return 1;
+            }
+            OutputEncryption encryption = new OutputEncryption(password, ownerPassword);
+            encryption.addInput(document);
+
             boolean startEndPageSet = false;
             if (startPage != -1)
             {
@@ -135,6 +152,7 @@ public final class PDFSplit implements Callable<Integer>
             {
                 try (PDDocument doc = documents.get(i))
                 {
+                    encryption.apply(doc, SYSERR);
                     doc.save(outputPrefix + "-" + (i + 1) + ".pdf");
                 }
             }
