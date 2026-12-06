@@ -263,8 +263,6 @@ public class KerningSubtable
 
     private void consumeFormat1(TTFDataStream data) throws IOException
     {
-        @SuppressWarnings({"java:S1135", "java:S115", "java:S1481"})
-
         // offsets in the state table are relative to this position
         long stateTableStart = data.getCurrentPosition();
 
