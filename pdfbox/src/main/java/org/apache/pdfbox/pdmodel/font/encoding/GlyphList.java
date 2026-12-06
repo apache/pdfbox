@@ -201,7 +201,7 @@ public final class GlyphList
      */
     public String codePointToName(int codePoint)
     {
-        String name = unicodeToName.get(new String(new int[] { codePoint }, 0 , 1));
+        String name = unicodeToName.get(String.valueOf(Character.toChars(codePoint)));
         if (name == null)
         {
             return ".notdef";
