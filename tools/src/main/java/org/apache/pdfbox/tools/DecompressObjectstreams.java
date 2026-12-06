@@ -48,6 +48,9 @@ public final class DecompressObjectstreams implements Callable<Integer>
     @Option(names = {"-h", "--help"}, usageHelp = true, description = "display this help message")
     boolean usageHelpRequested;
     
+    @Option(names = "-password", description = "the password to decrypt the document, has to be the owner password if the document is encrypted.", arity = "0..1", interactive = true)
+    private String password;
+
     @Option(names = {"-i", "--input"}, description = "the PDF file to decompress", required = true)
     private File infile;
 
@@ -78,8 +81,15 @@ public final class DecompressObjectstreams implements Callable<Integer>
 
     public Integer call()
     {
-        try (PDDocument doc = Loader.loadPDF(infile))
+        try (PDDocument doc = Loader.loadPDF(infile, password))
         {
+            if (!OutputEncryption.isOwner(doc))
+            {
+                SYSERR.println("Error: You are only allowed to decompress an encrypted document with the owner password.");
+                return 1;
+            }
+            doc.setAllSecurityToBeRemoved(true);
+
             // overwrite inputfile if no outputfile was specified
             if (outfile == null) {
                 outfile = infile;

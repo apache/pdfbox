@@ -44,6 +44,9 @@ public final class ExportXFDF implements Callable<Integer>
     @SuppressWarnings("squid:S106")
     private final PrintStream SYSERR;
 
+    @Option(names = "-password", description = "the password to decrypt the document.", arity = "0..1", interactive = true)
+    private String password;
+
     @Option(names = {"-i", "--input"}, description = "the PDF file to export", required = true)
     private File infile;
 
@@ -75,8 +78,13 @@ public final class ExportXFDF implements Callable<Integer>
 
     public Integer call()
     {
-        try (PDDocument pdf = Loader.loadPDF(infile))
+        try (PDDocument pdf = Loader.loadPDF(infile, password))
         {
+            if (!pdf.getCurrentAccessPermission().canExtractContent())
+            {
+                SYSERR.println("You do not have permission to export the form data");
+                return 1;
+            }
             PDAcroForm form = pdf.getDocumentCatalog().getAcroForm();
             if( form == null )
             {

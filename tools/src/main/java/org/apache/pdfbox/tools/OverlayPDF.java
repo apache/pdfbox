@@ -20,9 +20,11 @@ import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.multipdf.Overlay;
 import org.apache.pdfbox.multipdf.Overlay.Position;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -72,6 +74,12 @@ public final class OverlayPDF implements Callable<Integer>
     @Option(names = "-position", description = "where to put the overlay file: FOREGROUND or BACKGROUND (default: ${DEFAULT-VALUE})")    
     private Position position = Position.BACKGROUND;
 
+    @Option(names = "-password", description = "the password to decrypt the documents.", arity = "0..1", interactive = true)
+    private String password;
+
+    @Option(names = "-ownerPassword", description = "the owner password of the documents, which the output keeps as owner password.", arity = "0..1", interactive = true)
+    private String ownerPassword;
+
     @Option(names = {"-i", "--input"}, description = "the PDF input file", required = true)
     private File infile;
 
@@ -108,46 +116,76 @@ public final class OverlayPDF implements Callable<Integer>
 
         Overlay overlayer = new Overlay();
         overlayer.setOverlayPosition(position);
-
-        if (firstPageOverlay != null)
-        {
-            overlayer.setFirstPageOverlayFile(firstPageOverlay.getAbsolutePath());
-        }
-
-        if (lastPageOverlay != null)
-        {
-            overlayer.setLastPageOverlayFile(lastPageOverlay.getAbsolutePath());
-        }
-
-        if (oddPageOverlay != null)
-        {
-            overlayer.setOddPageOverlayFile(oddPageOverlay.getAbsolutePath());
-        }
-
-        if (evenPageOverlay != null)
-        {
-            overlayer.setEvenPageOverlayFile(evenPageOverlay.getAbsolutePath());
-        }
-
-        if (useAllPages != null)
-        {
-            overlayer.setAllPagesOverlayFile(useAllPages.getAbsolutePath());
-        }
-
-        if (defaultOverlay != null)
-        {
-            overlayer.setDefaultOverlayFile(defaultOverlay.getAbsolutePath());
-        }
-
-        if (infile != null)
-        {
-            overlayer.setInputFile(infile.getAbsolutePath());
-        }
         overlayer.setAdjustRotation(adjustRotation);
 
-
-        try (PDDocument result = overlayer.overlay(specificPageOverlayFile))
+        OutputEncryption encryption = new OutputEncryption(password, ownerPassword);
+        // the input document comes first, the overlay documents follow
+        Map<PDDocument, File> documents = new LinkedHashMap<>();
+        try
         {
+            PDDocument input = loadPDF(infile, documents);
+            overlayer.setInputPDF(input);
+            if (firstPageOverlay != null)
+            {
+                overlayer.setFirstPageOverlayPDF(loadPDF(firstPageOverlay, documents));
+            }
+            if (lastPageOverlay != null)
+            {
+                overlayer.setLastPageOverlayPDF(loadPDF(lastPageOverlay, documents));
+            }
+            if (oddPageOverlay != null)
+            {
+                overlayer.setOddPageOverlayPDF(loadPDF(oddPageOverlay, documents));
+            }
+            if (evenPageOverlay != null)
+            {
+                overlayer.setEvenPageOverlayPDF(loadPDF(evenPageOverlay, documents));
+            }
+            if (useAllPages != null)
+            {
+                overlayer.setAllPagesOverlayPDF(loadPDF(useAllPages, documents));
+            }
+            if (defaultOverlay != null)
+            {
+                overlayer.setDefaultOverlayPDF(loadPDF(defaultOverlay, documents));
+            }
+            Map<Integer, PDDocument> specificPageOverlays = new HashMap<>();
+            Map<String, PDDocument> specificPageDocuments = new HashMap<>();
+            for (Map.Entry<Integer, String> e : specificPageOverlayFile.entrySet())
+            {
+                PDDocument doc = specificPageDocuments.get(e.getValue());
+                if (doc == null)
+                {
+                    doc = loadPDF(new File(e.getValue()), documents);
+                    specificPageDocuments.put(e.getValue(), doc);
+                }
+                specificPageOverlays.put(e.getKey(), doc);
+            }
+
+            for (Map.Entry<PDDocument, File> e : documents.entrySet())
+            {
+                PDDocument doc = e.getKey();
+                if (ownerPassword != null && !OutputEncryption.isOwner(doc))
+                {
+                    SYSERR.println("Error: The owner password is not correct for " + e.getValue());
+                    return 1;
+                }
+                if (doc == input && !doc.getCurrentAccessPermission().canModify())
+                {
+                    SYSERR.println("You do not have permission to modify " + e.getValue());
+                    return 1;
+                }
+                if (doc != input && !doc.getCurrentAccessPermission().canExtractContent())
+                {
+                    SYSERR.println("You do not have permission to use " + e.getValue()
+                            + " as overlay");
+                    return 1;
+                }
+                encryption.addInput(doc);
+            }
+
+            PDDocument result = overlayer.overlayDocuments(specificPageOverlays);
+            encryption.apply(result, SYSERR);
             result.save(outfile);
         }
         catch (IOException ioe)
@@ -159,17 +197,28 @@ public final class OverlayPDF implements Callable<Integer>
         {
             // close the input files AFTER saving the resulting file as some 
             // streams are shared among the input and the output files
-            try
+            for (PDDocument doc : documents.keySet())
             {
-                overlayer.close();
-            }
-            catch (IOException ioe)
-            {
-                SYSERR.println( "Error adding overlay(s) to PDF [" + ioe.getClass().getSimpleName() + "]: " + ioe.getMessage());
-                retcode = 4;
+                try
+                {
+                    doc.close();
+                }
+                catch (IOException ioe)
+                {
+                    SYSERR.println( "Error adding overlay(s) to PDF [" + ioe.getClass().getSimpleName() + "]: " + ioe.getMessage());
+                    retcode = 4;
+                }
             }
         }
 
         return retcode;
+    }
+
+    private PDDocument loadPDF(File file, Map<PDDocument, File> documents) throws IOException
+    {
+        PDDocument document = Loader.loadPDF(file,
+                ownerPassword != null ? ownerPassword : password);
+        documents.put(document, file);
+        return document;
     }
 }

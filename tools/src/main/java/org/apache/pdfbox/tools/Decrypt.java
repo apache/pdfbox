@@ -25,7 +25,6 @@ import java.util.concurrent.Callable;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -102,8 +101,7 @@ public final class Decrypt implements Callable<Integer>
             
             if (document.isEncrypted())
             {
-                AccessPermission ap = document.getCurrentAccessPermission();
-                if(ap.isOwnerPermission())
+                if (OutputEncryption.isOwner(document))
                 {
                     document.setAllSecurityToBeRemoved(true);
                     document.save( outfile );

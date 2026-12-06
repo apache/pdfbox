@@ -78,6 +78,8 @@ public final class PrintPDF implements Callable<Integer>
     @SuppressWarnings("squid:S106")
     private final PrintStream SYSERR;
 
+    private static final int LOW_QUALITY_DPI = 150;
+
     @Option(names = "-password", description = "the password to decrypt the document.", arity = "0..1", interactive = true)    
     private String password;
 
@@ -160,6 +162,13 @@ public final class PrintPDF implements Callable<Integer>
             if (!ap.canPrint())
             {
                 throw new IOException("You do not have permission to print");
+            }
+            // bit 12 is only meaningful since revision 3 of the standard security handler
+            if (document.isEncrypted() && document.getEncryption().getRevision() >= 3
+                    && !ap.canPrintFaithful() && (dpi <= 0 || dpi > LOW_QUALITY_DPI))
+            {
+                // only a low-level representation may be printed, possibly of degraded quality
+                dpi = LOW_QUALITY_DPI;
             }
 
             PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
