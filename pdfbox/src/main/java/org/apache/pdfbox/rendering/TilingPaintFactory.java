@@ -44,6 +44,18 @@ class TilingPaintFactory
         this.drawer = drawer;
     }
 
+    /**
+     * Create a TilingPaint object or get one from the cache.
+     *
+     * @param pattern the pattern of the colorspace of the color.
+     * @param colorSpace the underlying colorspace of the pattern of the color, or null if it is a
+     * colored tiling pattern.
+     * @param color the color (of which the colorspace is PDPattern) for the pattern, or null if it
+     * is a colored tiling pattern.
+     * @param xform the device transform.
+     * @return a TilingPaint object.
+     * @throws IOException if something goes wrong while drawing the pattern.
+     */
     Paint create(PDTilingPattern pattern, PDColorSpace colorSpace,
             PDColor color, AffineTransform xform) throws IOException
     {
