@@ -47,7 +47,6 @@ import java.util.List;
  *
  * recip.setX509(certificate); // set the recipient's certificate
  * policy.addRecipient(recip);
- * policy.setEncryptionKeyLength(128); // the document will be encrypted with 128 bits secret key
  * doc.protect(policy);
  * doc.save(out);
  * </pre>
