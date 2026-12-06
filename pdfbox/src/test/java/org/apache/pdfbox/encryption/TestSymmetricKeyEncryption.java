@@ -394,6 +394,35 @@ class TestSymmetricKeyEncryption
         }
     }
 
+    /**
+     * A document protected without choosing a key length is encrypted with AES and a 256 bit key.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testDefaultKeyLength() throws IOException
+    {
+        StandardProtectionPolicy policy = new StandardProtectionPolicy("owner", "user",
+                new AccessPermission());
+        assertEquals(256, policy.getEncryptionKeyLength());
+        byte[] encrypted;
+        try (PDDocument document = new PDDocument())
+        {
+            document.addPage(new PDPage());
+            document.protect(policy);
+            encrypted = saveToByteArray(document);
+        }
+        try (PDDocument document = Loader.loadPDF(encrypted, "user"))
+        {
+            PDEncryption encryption = document.getEncryption();
+            assertEquals(5, encryption.getVersion());
+            assertEquals(6, encryption.getRevision());
+            assertEquals(256, encryption.getLength());
+            assertEquals(COSName.AESV3,
+                    encryption.getStdCryptFilterDictionary().getCryptFilterMethod());
+        }
+    }
+
     private static byte[] saveToByteArray(PDDocument document) throws IOException
     {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
