@@ -59,6 +59,17 @@ public class GlyphLayoutFontLoaderFop
     private final Map<PDType0Font, MultiByteFont> fopFontMap = new ConcurrentHashMap<>();
 
     /**
+     * Load the PDType0Font
+     * can be overridden by subclasses
+     */
+    protected PDType0Font loadPDType0Font(PDDocument pdDocument, byte[] fontBytes,
+                                          boolean embedSubset) throws IOException
+    {
+        return PDType0Font.load(pdDocument, new RandomAccessReadBuffer(fontBytes), embedSubset, false);
+    }
+
+
+    /**
      * Loads the AWT font needed for layout
      *
      * @param pdDocument document
@@ -75,7 +86,7 @@ public class GlyphLayoutFontLoaderFop
 
         // Copy font stream into memory to read it twice for creation of PDType0Font and aww.Font
         byte[] bytes = IOUtils.toByteArray(inputStream);
-        pdType0Font = PDType0Font.load(pdDocument, new RandomAccessReadBuffer(bytes), embedSubset, false);
+        pdType0Font = loadPDType0Font(pdDocument, bytes, embedSubset);
         loadFopFont(pdType0Font, new ByteArrayInputStream(bytes));
         return pdType0Font;
     }
@@ -133,7 +144,7 @@ public class GlyphLayoutFontLoaderFop
      */
     public boolean supportsFont(PDFont font)
     {
-        return fopFontMap.containsKey(font);
+        return font instanceof PDType0Font && fopFontMap.containsKey((PDType0Font)font);
     }
 
     /**
