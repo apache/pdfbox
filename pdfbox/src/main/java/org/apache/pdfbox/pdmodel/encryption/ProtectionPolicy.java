@@ -30,7 +30,7 @@ package org.apache.pdfbox.pdmodel.encryption;
 public abstract class ProtectionPolicy
 {
 
-    private static final short DEFAULT_KEY_LENGTH = 40;
+    private static final short DEFAULT_KEY_LENGTH = 256;
 
     private short encryptionKeyLength = DEFAULT_KEY_LENGTH;
     private boolean preferAES = false;
@@ -38,8 +38,10 @@ public abstract class ProtectionPolicy
     /**
      * set the length in (bits) of the secret key that will be
      * used to encrypt document data.
-     * The default value is 40 bits, which provides a low security level
-     * but is compatible with old versions of Acrobat Reader.
+     * The default value is 256 bits, which means AES encryption with a 256 bit key. This needs a
+     * PDF reader supporting PDF 2.0 or the extension level 3 of PDF 1.7. The key lengths of 40 and
+     * 128 bits are meant for compatibility with old PDF readers only, they provide a low security
+     * level and are deprecated in PDF 2.0.
      *
      * @param l the length in bits (must be 40, 128 or 256)
      */
