@@ -19,6 +19,7 @@ package org.apache.pdfbox.pdfparser;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -398,6 +399,8 @@ public class BruteForceParser extends COSParser
         source.seek(MINIMUM_SEARCH_OFFSET);
         // search for trailer marker
         long trailerOffset = findString(TRAILER_MARKER);
+        // the first trailer with a root but without an info entry, which is optional
+        COSDictionary trailerWithoutInfo = null;
         while (trailerOffset != -1)
         {
             try
@@ -428,21 +431,15 @@ public class BruteForceParser extends COSParser
                 }
                 if (rootFound && infoFound)
                 {
-                    trailer.setItem(COSName.ROOT, rootObj);
                     trailer.setItem(COSName.INFO, infoObj);
-                    COSObject encObj = trailerDict.getCOSObject(COSName.ENCRYPT);
-                    // check if the dictionary can be dereferenced
-                    // TODO check if the dictionary is an encryption dictionary?
-                    if (encObj != null && encObj.getObject() instanceof COSDictionary)
-                    {
-                        trailer.setItem(COSName.ENCRYPT, encObj);
-                    }
-                    COSBase idObj = trailerDict.getItem(COSName.ID);
-                    if (idObj instanceof COSArray)
-                    {
-                        trailer.setItem(COSName.ID, idObj);
-                    }
+                    copyTrailerItems(trailerDict, trailer);
                     return true;
+                }
+                // a trailer with an invalid info entry isn't used, the info dictionary may be
+                // found when searching all objects
+                if (rootFound && infoObj == null && trailerWithoutInfo == null)
+                {
+                    trailerWithoutInfo = trailerDict;
                 }
             }
             catch (IOException exception)
@@ -453,7 +450,115 @@ public class BruteForceParser extends COSParser
             trailerOffset = findString(TRAILER_MARKER);
         }
         source.seek(originOffset);
+        if (trailerWithoutInfo != null)
+        {
+            copyTrailerItems(trailerWithoutInfo, trailer);
+            return true;
+        }
         return false;
+    }
+
+    /**
+     * Copies the root, the encryption dictionary and the ID of a found trailer.
+     *
+     * @param trailerDict the found trailer, its root has already been checked
+     * @param trailer dictionary to be used as trailer dictionary
+     */
+    private void copyTrailerItems(COSDictionary trailerDict, COSDictionary trailer)
+    {
+        trailer.setItem(COSName.ROOT, trailerDict.getCOSObject(COSName.ROOT));
+        COSObject encObj = trailerDict.getCOSObject(COSName.ENCRYPT);
+        // check if the dictionary can be dereferenced
+        // TODO check if the dictionary is an encryption dictionary?
+        if (encObj != null && encObj.getObject() instanceof COSDictionary)
+        {
+            trailer.setItem(COSName.ENCRYPT, encObj);
+        }
+        COSBase idObj = trailerDict.getItem(COSName.ID);
+        if (idObj instanceof COSArray)
+        {
+            trailer.setItem(COSName.ID, idObj);
+        }
+    }
+
+    /**
+     * Uses the dictionary of the newest cross-reference stream with a root and an encryption
+     * dictionary as trailer. A document using cross-reference streams has no trailer, the streams
+     * themselves aren't encrypted. The root and the info dictionary aren't dereferenced, they
+     * can't be decrypted before the decryption was prepared.
+     *
+     * @param trailer dictionary to be used as trailer dictionary
+     * @return true if such a cross-reference stream was found
+     * @throws IOException if something went wrong
+     */
+    private boolean bfSearchForXRefStreamTrailer(COSDictionary trailer) throws IOException
+    {
+        long originOffset = source.getPosition();
+        Set<Long> xrefStreamOffsets = new HashSet<>(bfSearchForXRefStreams());
+        source.seek(originOffset);
+        COSStream newestXRefStream = null;
+        long newestOffset = -1;
+        for (Entry<COSObjectKey, Long> entry : getBFCOSObjectOffsets().entrySet())
+        {
+            Long offset = entry.getValue();
+            if (offset == null || offset <= newestOffset || !xrefStreamOffsets.contains(offset))
+            {
+                continue;
+            }
+            // only the cross-reference streams are parsed, other objects may be encrypted
+            COSBase baseObject = document.getObjectFromPool(entry.getKey()).getObject();
+            if (baseObject instanceof COSStream
+                    && COSName.XREF.equals(((COSStream) baseObject).getCOSName(COSName.TYPE)))
+            {
+                COSStream xrefStream = (COSStream) baseObject;
+                COSObject encObj = xrefStream.getCOSObject(COSName.ENCRYPT);
+                if (xrefStream.getCOSObject(COSName.ROOT) != null && encObj != null
+                        && encObj.getObject() instanceof COSDictionary)
+                {
+                    newestXRefStream = xrefStream;
+                    newestOffset = offset;
+                }
+            }
+        }
+        if (newestXRefStream == null)
+        {
+            return false;
+        }
+        trailer.setItem(COSName.ROOT, newestXRefStream.getCOSObject(COSName.ROOT));
+        COSObject infoObj = newestXRefStream.getCOSObject(COSName.INFO);
+        if (infoObj != null)
+        {
+            trailer.setItem(COSName.INFO, infoObj);
+        }
+        trailer.setItem(COSName.ENCRYPT, newestXRefStream.getCOSObject(COSName.ENCRYPT));
+        COSBase idObj = newestXRefStream.getItem(COSName.ID);
+        if (idObj instanceof COSArray)
+        {
+            trailer.setItem(COSName.ID, idObj);
+        }
+        return true;
+    }
+
+    /**
+     * Decrypts the root and the info dictionary if they were parsed when searching for the trailer
+     * before the decryption was prepared. Strings which are decrypted already are skipped.
+     *
+     * @param trailer the rebuilt trailer
+     * @param securityHandler the security handler of the prepared decryption
+     * @throws IOException if something went wrong
+     */
+    void decryptTrailerObjects(COSDictionary trailer,
+            SecurityHandler<? extends ProtectionPolicy> securityHandler) throws IOException
+    {
+        for (COSName name : new COSName[] { COSName.ROOT, COSName.INFO })
+        {
+            COSObject object = trailer.getCOSObject(name);
+            if (object != null && object.isDereferenced() && object.getKey() != null)
+            {
+                COSObjectKey key = object.getKey();
+                securityHandler.decrypt(object.getObject(), key.getNumber(), key.getGeneration());
+            }
+        }
     }
 
     /**
@@ -850,7 +955,9 @@ public class BruteForceParser extends COSParser
         COSDictionary trailer = trailerResolver.getTrailer();
         document.setTrailer(trailer);
         boolean searchForObjStreamsDone = false;
-        if (!bfSearchForTrailer(trailer) && !searchForTrailerItems(trailer))
+        // a document with cross-reference streams has no trailer
+        if (!bfSearchForTrailer(trailer) && !bfSearchForXRefStreamTrailer(trailer)
+                && !searchForTrailerItems(trailer))
         {
             // root entry wasn't found, maybe it is part of an object stream
             // brute force search for all object streams.
@@ -859,8 +966,6 @@ public class BruteForceParser extends COSParser
             // search again for the root entry
             searchForTrailerItems(trailer);
         }
-        // prepare decryption if necessary
-        prepareDecryption();
         if (!searchForObjStreamsDone)
         {
             // brute force search for all object streams.

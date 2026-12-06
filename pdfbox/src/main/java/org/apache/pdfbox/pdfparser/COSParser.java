@@ -288,12 +288,13 @@ public class COSParser extends BaseParser implements ICOSParser
         {
             trailer = getBruteForceParser().rebuildTrailer(xrefTrailerResolver, null);
             trailerWasRebuild = true;
-            // transfer encryption information from BruteForceParser
-            encryption = getBruteForceParser().getEncryption();
-            if (encryption != null)
+            // prepare decryption if necessary, the brute force parser doesn't know the password
+            prepareDecryption();
+            if (securityHandler != null)
             {
-                securityHandler = encryption.getSecurityHandler();
-                accessPermission = securityHandler.getCurrentAccessPermission();
+                getBruteForceParser().decryptTrailerObjects(trailer, securityHandler);
+                // the object streams couldn't be read before the decryption was prepared
+                getBruteForceParser().bfSearchForObjStreams(xrefTrailerResolver, securityHandler);
             }
         }
         else

@@ -33,12 +33,20 @@ import org.apache.pdfbox.cos.COSDocument;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSObjectKey;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
+import org.apache.pdfbox.pdfwriter.compress.CompressParameters;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
+import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.util.DateConverter;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import org.junit.jupiter.api.Test;
@@ -481,6 +489,98 @@ class TestPDFParser
         }
         write(pdf, "startxref\n" + previous + "\n%%EOF\n");
         return pdf.toByteArray();
+    }
+
+    /**
+     * An encrypted document whose startxref is missing must still be decrypted after the trailer
+     * was rebuilt, also if the trailer has no /Info entry, which is optional.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testRebuildTrailerOfEncryptedDocument() throws IOException
+    {
+        for (int keyLength : new int[] { 128, 256 })
+        {
+            for (boolean withInfo : new boolean[] { false, true })
+            {
+                String message = keyLength + " bit, " + (withInfo ? "with" : "without") + " /Info";
+                byte[] pdf = createEncryptedPDF(keyLength, withInfo,
+                        CompressParameters.NO_COMPRESSION);
+                String text = new String(pdf, StandardCharsets.ISO_8859_1);
+                assertTrue(text.contains("trailer"), message);
+                assertEquals(withInfo, text.contains("/Info"), message);
+                byte[] broken = text.replace("startxref", "startxxef")
+                        .getBytes(StandardCharsets.ISO_8859_1);
+                try (PDDocument doc = Loader.loadPDF(broken, "user"))
+                {
+                    assertTrue(doc.isEncrypted(), message);
+                    assertEquals("Secret text", new PDFTextStripper().getText(doc).trim(),
+                            message);
+                    if (withInfo)
+                    {
+                        assertEquals("Secret title", doc.getDocumentInformation().getTitle(),
+                                message);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * An encrypted document with a cross-reference stream whose startxref is missing must still be
+     * decrypted after the trailer was rebuilt from the cross-reference stream dictionary.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testRebuildTrailerOfEncryptedDocumentWithXRefStream() throws IOException
+    {
+        for (int keyLength : new int[] { 128, 256 })
+        {
+            String message = keyLength + " bit";
+            byte[] pdf = createEncryptedPDF(keyLength, true, CompressParameters.DEFAULT_COMPRESSION);
+            String text = new String(pdf, StandardCharsets.ISO_8859_1);
+            assertTrue(text.contains("/XRef"), message);
+            assertTrue(!text.contains("trailer"), message);
+            byte[] broken = text.replace("startxref", "startxxef")
+                    .getBytes(StandardCharsets.ISO_8859_1);
+            try (PDDocument doc = Loader.loadPDF(broken, "user"))
+            {
+                assertTrue(doc.isEncrypted(), message);
+                assertEquals("Secret text", new PDFTextStripper().getText(doc).trim(), message);
+                assertEquals("Secret title", doc.getDocumentInformation().getTitle(), message);
+            }
+        }
+    }
+
+    private static byte[] createEncryptedPDF(int keyLength, boolean withInfo,
+            CompressParameters compression) throws IOException
+    {
+        try (PDDocument doc = new PDDocument())
+        {
+            if (withInfo)
+            {
+                doc.getDocumentInformation().setTitle("Secret title");
+            }
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page))
+            {
+                cs.beginText();
+                cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                cs.newLineAtOffset(100, 700);
+                cs.showText("Secret text");
+                cs.endText();
+            }
+            StandardProtectionPolicy policy = new StandardProtectionPolicy("owner", "user",
+                    new AccessPermission());
+            policy.setEncryptionKeyLength(keyLength);
+            doc.protect(policy);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            doc.save(baos, compression);
+            return baos.toByteArray();
+        }
     }
 
     private static void write(ByteArrayOutputStream out, String text)
