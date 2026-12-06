@@ -63,9 +63,13 @@ public class KerningTable extends TTFTable
         {
             case 0: // MS
                 numSubtables = data.readUnsignedShort();
+                // 4 bytes table header, at least 6 bytes per subtable header
+                numSubtables = limitNumberOfSubtables(numSubtables, 4, 6);
                 break;
             case 0x00010000: // Apple
                 numSubtables = (int) data.readUnsignedInt();
+                // 8 bytes table header, at least 8 bytes per subtable header
+                numSubtables = limitNumberOfSubtables(numSubtables, 8, 8);
                 break;
             default:
                 LOG.debug("Skipped kerning table due to an unsupported kerning table version: " + version);
@@ -82,6 +86,26 @@ public class KerningTable extends TTFTable
             }
         }
         initialized = true;
+    }
+
+    /**
+     * Limits the declared number of subtables to the number which fits into the table.
+     *
+     * @param numSubtables the declared number of subtables
+     * @param headerLength the length of the table header
+     * @param minSubtableLength the minimum length of a subtable
+     * @return the number of subtables to be read
+     */
+    private int limitNumberOfSubtables(int numSubtables, int headerLength, int minSubtableLength)
+    {
+        long maxSubtables = Math.max(0, (getLength() - headerLength) / minSubtableLength);
+        if (numSubtables > maxSubtables)
+        {
+            LOG.warn("The kerning table declares " + numSubtables
+                    + " subtables, but has only space for " + maxSubtables);
+            return (int) maxSubtables;
+        }
+        return numSubtables;
     }
 
     /**
