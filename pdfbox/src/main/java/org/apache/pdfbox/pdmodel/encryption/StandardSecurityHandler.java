@@ -19,7 +19,6 @@ package org.apache.pdfbox.pdmodel.encryption;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigInteger;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -242,23 +241,16 @@ public final class StandardSecurityHandler extends SecurityHandler<StandardProte
         }
         byte[] ue = null, oe = null;
 
-        Charset passwordCharset = StandardCharsets.ISO_8859_1;
         if (dicRevision == REVISION_5 || dicRevision == REVISION_6)
         {
-            passwordCharset = StandardCharsets.UTF_8;
             ue = encryption.getUserEncryptionKey();
             oe = encryption.getOwnerEncryptionKey();
-        }
-
-        if (dicRevision == REVISION_6)
-        {
-            password = SaslPrep.saslPrepQuery(password); // PDFBOX-4155
         }
 
         AccessPermission currentAccessPermission;
 
         byte[] encryptedKey;
-        byte[] passwordBytes = password.getBytes(passwordCharset);
+        byte[] passwordBytes = getPasswordBytes(password, dicRevision);
         boolean isOwnerPassword;
         if (isOwnerPassword(passwordBytes, userKey, ownerKey,
                                  dicPermissions, documentIDBytes, dicRevision,
@@ -1098,16 +1090,8 @@ public final class StandardSecurityHandler extends SecurityHandler<StandardProte
                                   byte[] id, int encRevision, int keyLengthInBytes, boolean encryptMetadata)
                                   throws IOException
     {
-        if (encRevision == REVISION_5 || encRevision == REVISION_6)
-        {
-            return isUserPassword(password.getBytes(StandardCharsets.UTF_8), user, owner, permissions, id,
-                    encRevision, keyLengthInBytes, encryptMetadata);
-        }
-        else
-        {
-            return isUserPassword(password.getBytes(StandardCharsets.ISO_8859_1), user, owner, permissions, id,
-                    encRevision, keyLengthInBytes, encryptMetadata);
-        }
+        return isUserPassword(getPasswordBytes(password, encRevision), user, owner, permissions,
+                id, encRevision, keyLengthInBytes, encryptMetadata);
     }
 
     /**
@@ -1130,8 +1114,29 @@ public final class StandardSecurityHandler extends SecurityHandler<StandardProte
                                    byte[] id, int encRevision, int keyLengthInBytes, boolean encryptMetadata)
                                    throws IOException
     {
-        return isOwnerPassword(password.getBytes(StandardCharsets.ISO_8859_1), user,owner,permissions, id,
-                               encRevision, keyLengthInBytes, encryptMetadata);
+        return isOwnerPassword(getPasswordBytes(password, encRevision), user, owner, permissions,
+                id, encRevision, keyLengthInBytes, encryptMetadata);
+    }
+
+    /**
+     * Converts a password into the bytes used by the given revision of the encryption algorithm.
+     *
+     * @param password the password
+     * @param encRevision the revision of the encryption algorithm
+     * @return the bytes of the password
+     */
+    private static byte[] getPasswordBytes(String password, int encRevision)
+    {
+        switch (encRevision)
+        {
+        case REVISION_5:
+            return password.getBytes(StandardCharsets.UTF_8);
+        case REVISION_6:
+            // PDFBOX-4155
+            return SaslPrep.saslPrepQuery(password).getBytes(StandardCharsets.UTF_8);
+        default:
+            return password.getBytes(StandardCharsets.ISO_8859_1);
+        }
     }
 
     // Algorithm 2.A from ISO 32000-1

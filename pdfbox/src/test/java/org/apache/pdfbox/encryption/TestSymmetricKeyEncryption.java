@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -353,6 +354,51 @@ class TestSymmetricKeyEncryption
         {
             assertEquals(2, document.getNumberOfPages());
         }
+    }
+
+    /**
+     * The password check methods with a String parameter must encode the password the same way
+     * as it is done when opening the document, i.e. UTF-8 and SASLprep for AES 256 bit.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testPasswordCheckWithNonAsciiPasswords() throws IOException
+    {
+        String owner = "Eigentümer€";
+        // the no-break space is mapped to a space by SASLprep
+        String user = "Benutzer Ü";
+        StandardProtectionPolicy policy = new StandardProtectionPolicy(owner, user,
+                new AccessPermission());
+        policy.setEncryptionKeyLength(256);
+        byte[] encrypted;
+        try (PDDocument document = new PDDocument())
+        {
+            document.addPage(new PDPage());
+            document.protect(policy);
+            encrypted = saveToByteArray(document);
+        }
+        try (PDDocument document = Loader.loadPDF(encrypted, user))
+        {
+            PDEncryption encryption = document.getEncryption();
+            StandardSecurityHandler handler = new StandardSecurityHandler();
+            byte[] u = encryption.getUserKey();
+            byte[] o = encryption.getOwnerKey();
+            int p = encryption.getPermissions();
+            int r = encryption.getRevision();
+            byte[] id = new byte[0];
+            assertTrue(handler.isOwnerPassword(owner, u, o, p, id, r, 32, true));
+            assertTrue(handler.isUserPassword(user, u, o, p, id, r, 32, true));
+            assertFalse(handler.isOwnerPassword(user, u, o, p, id, r, 32, true));
+            assertFalse(handler.isUserPassword(owner, u, o, p, id, r, 32, true));
+        }
+    }
+
+    private static byte[] saveToByteArray(PDDocument document) throws IOException
+    {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        document.save(baos);
+        return baos.toByteArray();
     }
 
     private void testSymmEncrForKeySize(String filename, int keyLength, boolean preferAES,
