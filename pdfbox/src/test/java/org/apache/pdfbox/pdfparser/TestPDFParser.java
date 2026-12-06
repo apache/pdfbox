@@ -45,10 +45,16 @@ import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.io.ScratchFile;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
+import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.util.DateConverter;
 import org.junit.Before;
 import org.junit.Test;
@@ -436,6 +442,107 @@ public class TestPDFParser
         {
             assertEquals(0, doc.getNumberOfPages());
             assertTrue(allocated + " bytes allocated", allocated < 16 * 1024 * 1024);
+        }
+        finally
+        {
+            doc.close();
+        }
+    }
+
+    /**
+     * An encrypted document whose startxref is missing must still be decrypted after the trailer
+     * was rebuilt, also if the trailer has no /Info entry, which is optional.
+     *
+     * @throws IOException
+     */
+    @Test
+    public void testRebuildTrailerOfEncryptedDocument() throws IOException
+    {
+        for (int keyLength : new int[] { 128, 256 })
+        {
+            for (boolean withInfo : new boolean[] { false, true })
+            {
+                String message = keyLength + " bit, " + (withInfo ? "with" : "without") + " /Info";
+                byte[] pdf = createEncryptedPDF(keyLength, withInfo);
+                String text = new String(pdf, "ISO-8859-1");
+                assertTrue(message, text.contains("trailer"));
+                assertEquals(message, withInfo, text.contains("/Info"));
+                byte[] broken = text.replace("startxref", "startxxef").getBytes("ISO-8859-1");
+                PDDocument doc = PDDocument.load(broken, "user");
+                try
+                {
+                    assertTrue(message, doc.isEncrypted());
+                    assertEquals(message, "Secret text", new PDFTextStripper().getText(doc).trim());
+                    if (withInfo)
+                    {
+                        assertEquals(message, "Secret title",
+                                doc.getDocumentInformation().getTitle());
+                    }
+                }
+                finally
+                {
+                    doc.close();
+                }
+            }
+        }
+    }
+
+    /**
+     * An encrypted document using a cross-reference stream has no trailer. The encryption
+     * dictionary and the ID have to be taken from the cross-reference stream, if its startxref is
+     * missing. The files were created with PDFBox 4.0, with 128 and 256 bit keys, and startxref
+     * was replaced by startxxef.
+     *
+     * @throws IOException
+     * @throws URISyntaxException
+     */
+    @Test
+    public void testRebuildTrailerOfEncryptedDocumentWithXRefStream()
+            throws IOException, URISyntaxException
+    {
+        for (String name : new String[] { "EncryptedXRefStream-128.pdf",
+                "EncryptedXRefStream-256.pdf" })
+        {
+            PDDocument doc = PDDocument.load(
+                    new File(TestPDFParser.class.getResource(name).toURI()), "user");
+            try
+            {
+                assertTrue(name, doc.isEncrypted());
+                assertEquals(name, "Secret text", new PDFTextStripper().getText(doc).trim());
+                assertEquals(name, "Secret title", doc.getDocumentInformation().getTitle());
+            }
+            finally
+            {
+                doc.close();
+            }
+        }
+    }
+
+    private static byte[] createEncryptedPDF(int keyLength, boolean withInfo) throws IOException
+    {
+        PDDocument doc = new PDDocument();
+        try
+        {
+            if (withInfo)
+            {
+                doc.getDocumentInformation().setTitle("Secret title");
+            }
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            PDPageContentStream cs = new PDPageContentStream(doc, page);
+            cs.beginText();
+            cs.setFont(PDType1Font.HELVETICA, 12);
+            cs.newLineAtOffset(100, 700);
+            cs.showText("Secret text");
+            cs.endText();
+            cs.close();
+            StandardProtectionPolicy policy = new StandardProtectionPolicy("owner", "user",
+                    new AccessPermission());
+            policy.setEncryptionKeyLength(keyLength);
+            doc.protect(policy);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            doc.save(baos);
+            return baos.toByteArray();
         }
         finally
         {
