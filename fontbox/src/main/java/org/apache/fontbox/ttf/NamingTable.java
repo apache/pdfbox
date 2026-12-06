@@ -24,6 +24,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
 /**
  * This 'name'-table is a required table in a TrueType font.
  *
@@ -35,6 +38,8 @@ public class NamingTable extends TTFTable
      * A tag that identifies this table type.
      */
     public static final String TAG = "name";
+
+    private static final Log LOG = LogFactory.getLog(NamingTable.class);
 
     private List<NameRecord> nameRecords;
 
@@ -76,6 +81,14 @@ public class NamingTable extends TTFTable
         int formatSelector = data.readUnsignedShort();
         int numberOfNameRecords = data.readUnsignedShort();
         int offsetToStartOfStringStorage = data.readUnsignedShort();
+        // each name record has 12 bytes, after a header of 6 bytes
+        long maxNumberOfNameRecords = Math.max(0, (getLength() - 6) / 12);
+        if (numberOfNameRecords > maxNumberOfNameRecords)
+        {
+            LOG.warn("The naming table declares " + numberOfNameRecords
+                    + " name records, but has only space for " + maxNumberOfNameRecords);
+            numberOfNameRecords = (int) maxNumberOfNameRecords;
+        }
         nameRecords = new ArrayList<>(numberOfNameRecords);
         for (int i=0; i< numberOfNameRecords; i++)
         {
@@ -87,18 +100,40 @@ public class NamingTable extends TTFTable
             }
         }
 
+        // several name records may refer to the same string, it is read only once, and the length
+        // of all strings read is limited to a multiple of the table length
+        Map<String, String> strings = new HashMap<>();
+        long remainingLength = 4 * getLength();
         for (NameRecord nr : nameRecords)
         {
-            // don't try to read invalid offsets, see PDFBOX-2608
-            if (nr.getStringOffset() > getLength())
+            // don't try to read strings outside of the table, see PDFBOX-2608
+            long stringStart = (long) offsetToStartOfStringStorage + nr.getStringOffset();
+            if (stringStart + nr.getStringLength() > getLength())
             {
                 nr.setString(null);
                 continue;
             }
-
-            data.seek(getOffset() + (2L*3)+numberOfNameRecords*2L*6+nr.getStringOffset());
             Charset charset = getCharset(nr);
-            String string = data.readString(nr.getStringLength(), charset);
+            String key = stringStart + "/" + nr.getStringLength() + "/" + charset.name();
+            String string = strings.get(key);
+            if (string == null)
+            {
+                if (remainingLength >= 0 && nr.getStringLength() > remainingLength)
+                {
+                    LOG.warn("The strings of the naming table are longer than the table allows,"
+                            + " the remaining strings are skipped");
+                    remainingLength = -1;
+                }
+                if (remainingLength < 0)
+                {
+                    nr.setString(null);
+                    continue;
+                }
+                remainingLength -= nr.getStringLength();
+                data.seek(getOffset() + stringStart);
+                string = data.readString(nr.getStringLength(), charset);
+                strings.put(key, string);
+            }
             nr.setString(string);
         }
 
