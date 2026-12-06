@@ -18,6 +18,8 @@ package org.apache.pdfbox.tools;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
@@ -31,6 +33,11 @@ import org.apache.pdfbox.pdmodel.fdf.FDFDocument;
  */
 public class ExportXFDF
 {
+    @SuppressWarnings({"squid:S2068"})
+    private static final String PASSWORD = "-password";
+
+    private String password = "";
+
     /**
      * Creates a new instance of ImportFDF.
      */
@@ -63,13 +70,18 @@ public class ExportXFDF
 
         try
         {
+            args = parsePasswords(args);
             if( args.length != 1 && args.length != 2 )
             {
                 usage();
             }
             else
             {
-                pdf = PDDocument.load( new File(args[0]) );
+                pdf = PDDocument.load( new File(args[0]), password );
+                if (!pdf.getCurrentAccessPermission().canExtractContent())
+                {
+                    throw new IOException("You do not have permission to export the form data");
+                }
                 PDAcroForm form = pdf.getDocumentCatalog().getAcroForm();
                 if( form == null )
                 {
@@ -103,12 +115,41 @@ public class ExportXFDF
     }
 
     /**
+     * Removes the password options from the command-line arguments.
+     *
+     * @param args the command-line arguments
+     * @return the remaining arguments
+     */
+    private String[] parsePasswords(String[] args)
+    {
+        List<String> remaining = new ArrayList<String>();
+        for (int i = 0; i < args.length; i++)
+        {
+            if (args[i].equals(PASSWORD))
+            {
+                i++;
+                if (i >= args.length)
+                {
+                    usage();
+                }
+                password = args[i];
+            }
+            else
+            {
+                remaining.add(args[i]);
+            }
+        }
+        return remaining.toArray(new String[remaining.size()]);
+    }
+
+    /**
      * This will print out a message telling how to use this example.
      */
     private static void usage()
     {
-        String message = "Usage: org.apache.pdfbox.ExportXFDF <inputfile> [output-xfdf-file]\n"
+        String message = "Usage: org.apache.pdfbox.ExportXFDF [options] <inputfile> [output-xfdf-file]\n"
                 + "\nOptions:\n"
+                + "  -password <password> : Password to decrypt the document\n"
                 + "  [output-xfdf-file] : Default is pdf name, test.pdf->test.xfdf";
         
         System.err.println(message);

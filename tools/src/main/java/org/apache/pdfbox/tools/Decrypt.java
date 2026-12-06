@@ -23,7 +23,6 @@ import java.io.InputStream;
 
 import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 
 /**
  * This will read a document from the filesystem, decrypt it and then write
@@ -144,8 +143,7 @@ public final class Decrypt
             
             if (document.isEncrypted())
             {
-                AccessPermission ap = document.getCurrentAccessPermission();
-                if(ap.isOwnerPermission())
+                if (OutputEncryption.isOwner(document))
                 {
                     document.setAllSecurityToBeRemoved(true);
                     document.save( outfile );

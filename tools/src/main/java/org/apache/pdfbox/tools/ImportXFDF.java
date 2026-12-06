@@ -23,6 +23,8 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 
 /**
@@ -33,6 +35,14 @@ import java.io.IOException;
  */
 public class ImportXFDF
 {
+    @SuppressWarnings({"squid:S2068"})
+    private static final String PASSWORD = "-password";
+    @SuppressWarnings({"squid:S2068"})
+    private static final String OWNER_PASSWORD = "-ownerPassword";
+
+    private String password = "";
+    private String ownerPassword = null;
+
     /**
      * Creates a new instance of ImportFDF.
      */
@@ -87,6 +97,7 @@ public class ImportXFDF
 
         try
         {
+            args = parsePasswords(args);
             if( args.length != 3 )
             {
                 usage();
@@ -94,10 +105,15 @@ public class ImportXFDF
             else
             {
                 ImportFDF importer = new ImportFDF();
-                pdf = PDDocument.load( new File(args[0]) );
+                pdf = PDDocument.load( new File(args[0]),
+                        ownerPassword != null ? ownerPassword : password );
+                checkPermission( pdf );
+                OutputEncryption encryption = new OutputEncryption(password, ownerPassword);
+                encryption.addInput(pdf);
                 fdf = FDFDocument.loadXFDF( args[1] );
 
                 importer.importFDF( pdf, fdf );
+                encryption.apply(pdf, System.err);
                 pdf.save( args[2] );
             }
         }
@@ -109,11 +125,64 @@ public class ImportXFDF
     }
 
     /**
+     * Removes the password options from the command-line arguments.
+     *
+     * @param args the command-line arguments
+     * @return the remaining arguments
+     */
+    private String[] parsePasswords(String[] args)
+    {
+        List<String> remaining = new ArrayList<String>();
+        for (int i = 0; i < args.length; i++)
+        {
+            if (args[i].equals(PASSWORD))
+            {
+                i++;
+                if (i >= args.length)
+                {
+                    usage();
+                }
+                password = args[i];
+            }
+            else if (args[i].equals(OWNER_PASSWORD))
+            {
+                i++;
+                if (i >= args.length)
+                {
+                    usage();
+                }
+                ownerPassword = args[i];
+            }
+            else
+            {
+                remaining.add(args[i]);
+            }
+        }
+        return remaining.toArray(new String[remaining.size()]);
+    }
+
+    private void checkPermission(PDDocument pdf) throws IOException
+    {
+        if (ownerPassword != null && !OutputEncryption.isOwner(pdf))
+        {
+            throw new IOException("Error: The owner password is not correct.");
+        }
+        if (!pdf.getCurrentAccessPermission().canFillInForm())
+        {
+            throw new IOException("You do not have permission to fill in the form");
+        }
+    }
+
+    /**
      * This will print out a message telling how to use this example.
      */
     private static void usage()
     {
-        System.err.println( "usage: org.apache.pdfbox.tools.ImportXFDF <pdf-file> <fdf-file> <output-file>" );
+        System.err.println( "usage: org.apache.pdfbox.tools.ImportXFDF [options] <pdf-file> <fdf-file> <output-file>\n"
+                + "\nOptions:\n"
+                + "  -password <password>      : Password to decrypt the document\n"
+                + "  -ownerPassword <password> : Owner password of the document, which the output"
+                + " keeps as owner password" );
         System.exit(1);
     }
 

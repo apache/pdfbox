@@ -16,12 +16,15 @@
  */
 package org.apache.pdfbox.tools;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.multipdf.Overlay;
 import org.apache.pdfbox.multipdf.Overlay.Position;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -46,6 +49,10 @@ public final class OverlayPDF
     private static final String PAGE = "-page";
     private static final String USEALLPAGES = "-useAllPages";
     private static final String ADJUSTROTATION = "-adjustRotation";
+    @SuppressWarnings({"squid:S2068"})
+    private static final String PASSWORD = "-password";
+    @SuppressWarnings({"squid:S2068"})
+    private static final String OWNER_PASSWORD = "-ownerPassword";
 
     private OverlayPDF()
     {
@@ -63,6 +70,15 @@ public final class OverlayPDF
         System.setProperty("apple.awt.UIElement", "true");
 
         String outputFilename = null;
+        String inputFile = null;
+        String defaultOverlay = null;
+        String oddPageOverlay = null;
+        String evenPageOverlay = null;
+        String firstPageOverlay = null;
+        String lastPageOverlay = null;
+        String allPagesOverlay = null;
+        String password = "";
+        String ownerPassword = null;
         Overlay overlayer = new Overlay();
         Map<Integer, String> specificPageOverlayFile = new HashMap<Integer, String>();
         // input arguments
@@ -71,7 +87,7 @@ public final class OverlayPDF
             String arg = args[i].trim();
             if (i == 0) 
             {
-                overlayer.setInputFile(arg);
+                inputFile = arg;
             } 
             else if (i == (args.length - 1)) 
             {
@@ -95,27 +111,27 @@ public final class OverlayPDF
             } 
             else if (arg.equals(ODD) && ((i + 1) < args.length)) 
             {
-                overlayer.setOddPageOverlayFile(args[i + 1].trim());
+                oddPageOverlay = args[i + 1].trim();
                 i += 1;
             } 
             else if (arg.equals(EVEN) && ((i + 1) < args.length)) 
             {
-                overlayer.setEvenPageOverlayFile(args[i + 1].trim());
+                evenPageOverlay = args[i + 1].trim();
                 i += 1;
             } 
             else if (arg.equals(FIRST) && ((i + 1) < args.length)) 
             {
-                overlayer.setFirstPageOverlayFile(args[i + 1].trim());
+                firstPageOverlay = args[i + 1].trim();
                 i += 1;
             } 
             else if (arg.equals(LAST) && ((i + 1) < args.length)) 
             {
-                overlayer.setLastPageOverlayFile(args[i + 1].trim());
+                lastPageOverlay = args[i + 1].trim();
                 i += 1;
             } 
             else if (arg.equals(USEALLPAGES) && ((i + 1) < args.length)) 
             {
-                overlayer.setAllPagesOverlayFile(args[i + 1].trim());
+                allPagesOverlay = args[i + 1].trim();
                 i += 1;
             } 
             else if (arg.equals(PAGE) && ((i + 2) < args.length) && (isInteger(args[i + 1].trim()))) 
@@ -127,9 +143,19 @@ public final class OverlayPDF
             {
                 overlayer.setAdjustRotation(true);
             }
-            else if (overlayer.getDefaultOverlayFile() == null) 
+            else if (arg.equals(PASSWORD) && ((i + 1) < args.length))
             {
-                overlayer.setDefaultOverlayFile(arg);
+                password = args[i + 1];
+                i += 1;
+            }
+            else if (arg.equals(OWNER_PASSWORD) && ((i + 1) < args.length))
+            {
+                ownerPassword = args[i + 1];
+                i += 1;
+            }
+            else if (defaultOverlay == null) 
+            {
+                defaultOverlay = arg;
             }
             else 
             {
@@ -137,16 +163,79 @@ public final class OverlayPDF
             }
         }
         
-        if (overlayer.getInputFile() == null || outputFilename == null) 
+        if (inputFile == null || outputFilename == null) 
         {
             usage();
         }
-        
+
+        String loadPassword = ownerPassword != null ? ownerPassword : password;
+        OutputEncryption encryption = new OutputEncryption(password, ownerPassword);
+        // the input document comes first, the overlay documents follow
+        Map<PDDocument, String> documents = new LinkedHashMap<PDDocument, String>();
         try
         {
-            PDDocument result = overlayer.overlay(specificPageOverlayFile);
+            PDDocument input = loadPDF(inputFile, loadPassword, documents);
+            overlayer.setInputPDF(input);
+            if (firstPageOverlay != null)
+            {
+                overlayer.setFirstPageOverlayPDF(loadPDF(firstPageOverlay, loadPassword, documents));
+            }
+            if (lastPageOverlay != null)
+            {
+                overlayer.setLastPageOverlayPDF(loadPDF(lastPageOverlay, loadPassword, documents));
+            }
+            if (oddPageOverlay != null)
+            {
+                overlayer.setOddPageOverlayPDF(loadPDF(oddPageOverlay, loadPassword, documents));
+            }
+            if (evenPageOverlay != null)
+            {
+                overlayer.setEvenPageOverlayPDF(loadPDF(evenPageOverlay, loadPassword, documents));
+            }
+            if (allPagesOverlay != null)
+            {
+                overlayer.setAllPagesOverlayPDF(loadPDF(allPagesOverlay, loadPassword, documents));
+            }
+            if (defaultOverlay != null)
+            {
+                overlayer.setDefaultOverlayPDF(loadPDF(defaultOverlay, loadPassword, documents));
+            }
+            Map<Integer, PDDocument> specificPageOverlays = new HashMap<Integer, PDDocument>();
+            Map<String, PDDocument> specificPageDocuments = new HashMap<String, PDDocument>();
+            for (Map.Entry<Integer, String> e : specificPageOverlayFile.entrySet())
+            {
+                PDDocument doc = specificPageDocuments.get(e.getValue());
+                if (doc == null)
+                {
+                    doc = loadPDF(e.getValue(), loadPassword, documents);
+                    specificPageDocuments.put(e.getValue(), doc);
+                }
+                specificPageOverlays.put(e.getKey(), doc);
+            }
+
+            for (Map.Entry<PDDocument, String> e : documents.entrySet())
+            {
+                PDDocument doc = e.getKey();
+                if (ownerPassword != null && !OutputEncryption.isOwner(doc))
+                {
+                    throw new IOException("Error: The owner password is not correct for "
+                            + e.getValue());
+                }
+                if (doc == input && !doc.getCurrentAccessPermission().canModify())
+                {
+                    throw new IOException("You do not have permission to modify " + e.getValue());
+                }
+                if (doc != input && !doc.getCurrentAccessPermission().canExtractContent())
+                {
+                    throw new IOException("You do not have permission to use " + e.getValue()
+                            + " as overlay");
+                }
+                encryption.addInput(doc);
+            }
+
+            PDDocument result = overlayer.overlayDocuments(specificPageOverlays);
+            encryption.apply(result, System.err);
             result.save(outputFilename);
-            result.close();
         } 
         catch (IOException e) 
         {
@@ -157,8 +246,19 @@ public final class OverlayPDF
         {
             // close the input files AFTER saving the resulting file as some 
             // streams are shared among the input and the output files
-            overlayer.close();
+            for (PDDocument doc : documents.keySet())
+            {
+                IOUtils.closeQuietly(doc);
+            }
         }
+    }
+
+    private static PDDocument loadPDF(String file, String password,
+            Map<PDDocument, String> documents) throws IOException
+    {
+        PDDocument document = PDDocument.load(new File(file), password);
+        documents.put(document, file);
+        return document;
     }
 
     private static void usage()
@@ -177,6 +277,9 @@ public final class OverlayPDF
                 + "the given page number, may occur more than once\n"
                 + "  -position foreground|background              : where to put the overlay "
                 + "file: foreground or background\n"
+                + "  -password <password>                         : password to decrypt the documents\n"
+                + "  -ownerPassword <password>                    : owner password of the documents,"
+                + " which the output keeps as owner password\n"
                 + "  <outputfile>                                 : output file";
 
         System.err.println(message);

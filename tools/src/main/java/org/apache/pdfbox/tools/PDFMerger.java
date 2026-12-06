@@ -16,10 +16,14 @@
  */
 package org.apache.pdfbox.tools;
 
+import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.multipdf.PDFMergerUtility;
+import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
  * This is the main program that will take a list of pdf documents and merge them,
@@ -29,6 +33,14 @@ import org.apache.pdfbox.multipdf.PDFMergerUtility;
  */
 public final class PDFMerger
 {
+    @SuppressWarnings({"squid:S2068"})
+    private static final String PASSWORD = "-password";
+    @SuppressWarnings({"squid:S2068"})
+    private static final String OWNER_PASSWORD = "-ownerPassword";
+
+    private String password = "";
+    private String ownerPassword = null;
+
     
     private PDFMerger()
     {
@@ -51,23 +63,86 @@ public final class PDFMerger
 
     private void merge( String[] args ) throws IOException
     {
-        int firstFileArgPos = 0;
-
-        if ( args.length - firstFileArgPos < 3 )
+        String[] files = parsePasswords(args);
+        if (files.length < 3)
         {
             usage();
         }
 
         PDFMergerUtility merger = new PDFMergerUtility();
-        for( int i=firstFileArgPos; i<args.length-1; i++ )
+        OutputEncryption encryption = new OutputEncryption(password, ownerPassword);
+        PDDocument destination = new PDDocument(MemoryUsageSetting.setupMainMemoryOnly());
+        try
         {
-            String sourceFileName = args[i];
-            merger.addSource(sourceFileName);
+            for (int i = 0; i < files.length - 1; i++)
+            {
+                String sourceFileName = files[i];
+                PDDocument source = PDDocument.load(new File(sourceFileName),
+                        ownerPassword != null ? ownerPassword : password);
+                try
+                {
+                    if (ownerPassword != null && !OutputEncryption.isOwner(source))
+                    {
+                        throw new IOException("Error: The owner password is not correct for "
+                                + sourceFileName);
+                    }
+                    if (!source.getCurrentAccessPermission().canAssembleDocument())
+                    {
+                        throw new IOException("You do not have permission to merge "
+                                + sourceFileName);
+                    }
+                    encryption.addInput(source);
+                    merger.appendDocument(destination, source);
+                }
+                finally
+                {
+                    source.close();
+                }
+            }
+            encryption.apply(destination, System.err);
+            destination.save(files[files.length - 1]);
         }
+        finally
+        {
+            destination.close();
+        }
+    }
 
-        String destinationFileName = args[args.length-1];
-        merger.setDestinationFileName(destinationFileName);
-        merger.mergeDocuments(MemoryUsageSetting.setupMainMemoryOnly());
+    /**
+     * Removes the password options from the command-line arguments.
+     *
+     * @param args the command-line arguments
+     * @return the remaining arguments
+     */
+    private String[] parsePasswords(String[] args)
+    {
+        List<String> remaining = new ArrayList<String>();
+        for (int i = 0; i < args.length; i++)
+        {
+            if (args[i].equals(PASSWORD))
+            {
+                i++;
+                if (i >= args.length)
+                {
+                    usage();
+                }
+                password = args[i];
+            }
+            else if (args[i].equals(OWNER_PASSWORD))
+            {
+                i++;
+                if (i >= args.length)
+                {
+                    usage();
+                }
+                ownerPassword = args[i];
+            }
+            else
+            {
+                remaining.add(args[i]);
+            }
+        }
+        return remaining.toArray(new String[remaining.size()]);
     }
 
     /**
@@ -76,8 +151,11 @@ public final class PDFMerger
     private static void usage()
     {
         String message = "Usage: java -jar pdfbox-app-x.y.z.jar PDFMerger "
-                + "<inputfiles 2..n> <outputfile>\n"
+                + "[options] <inputfiles 2..n> <outputfile>\n"
                 + "\nOptions:\n"
+                + "  -password <password>      : Password to decrypt the documents\n"
+                + "  -ownerPassword <password> : Owner password of the documents, which the output"
+                + " keeps as owner password\n"
                 + "  <inputfiles 2..n> : 2 or more source PDF documents to merge\n"
                 + "  <outputfile>      : The PDF document to save the merged documents to\n";
         

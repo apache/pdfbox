@@ -37,6 +37,8 @@ public final class PDFSplit
 {
     @SuppressWarnings({"squid:S2068"})
     private static final String PASSWORD = "-password";
+    @SuppressWarnings({"squid:S2068"})
+    private static final String OWNER_PASSWORD = "-ownerPassword";
     private static final String SPLIT = "-split";
     private static final String START_PAGE = "-startPage";
     private static final String END_PAGE = "-endPage";
@@ -65,6 +67,7 @@ public final class PDFSplit
     {
         @SuppressWarnings({"squid:S2068"})
         String password = "";
+        String ownerPassword = null;
         String split = null;
         String startPage = null;
         String endPage = null;
@@ -81,6 +84,15 @@ public final class PDFSplit
                     usage();
                 }
                 password = args[i];
+            }
+            else if( args[i].equals( OWNER_PASSWORD ) )
+            {
+                i++;
+                if( i >= args.length )
+                {
+                    usage();
+                }
+                ownerPassword = args[i];
             }
             else if( args[i].equals( SPLIT ) )
             {
@@ -137,7 +149,18 @@ public final class PDFSplit
             List<PDDocument> documents = null;
             try
             {
-                document = PDDocument.load(new File(pdfFile), password);
+                document = PDDocument.load(new File(pdfFile),
+                        ownerPassword != null ? ownerPassword : password);
+                if (ownerPassword != null && !OutputEncryption.isOwner(document))
+                {
+                    throw new IOException("Error: The owner password is not correct.");
+                }
+                if (!document.getCurrentAccessPermission().canAssembleDocument())
+                {
+                    throw new IOException("You do not have permission to split the document");
+                }
+                OutputEncryption encryption = new OutputEncryption(password, ownerPassword);
+                encryption.addInput(document);
 
                 boolean startEndPageSet = false;
                 if (startPage != null)
@@ -176,6 +199,7 @@ public final class PDFSplit
                 {
                     PDDocument doc = documents.get( i );
                     String fileName = outputPrefix + "-" + (i + 1) + ".pdf";
+                    encryption.apply(doc, System.err);
                     writeDocument( doc, fileName );
                     doc.close();
                 }
@@ -186,6 +210,9 @@ public final class PDFSplit
                 if (document != null)
                 {
                     document.close();
+                }
+                if (documents != null)
+                {
                     for (int i = 0; i < documents.size(); i++)
                     {
                         PDDocument doc = documents.get(i);
@@ -227,6 +254,8 @@ public final class PDFSplit
         String message = "Usage: java -jar pdfbox-app-x.y.z.jar PDFSplit [options] <inputfile>\n"
                 + "\nOptions:\n"
                 + "  -password  <password>  : Password to decrypt document\n"
+                + "  -ownerPassword <password> : Owner password of the document, which the output"
+                + " keeps as owner password\n"
                 + "  -split     <integer>   : split after this many pages (default 1, if startPage and endPage are unset)\n"
                 + "  -startPage <integer>   : start page\n"
                 + "  -endPage   <integer>   : end page\n"

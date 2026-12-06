@@ -58,6 +58,7 @@ public final class PrintPDF
     private static final String ORIENTATION = "-orientation";
     private static final String BORDER = "-border";
     private static final String DPI = "-dpi";
+    private static final int LOW_QUALITY_DPI = 150;
     private static final String NOCENTER = "-noCenter";
     private static final String NOCOLOROPT = "-noColorOpt";
     private static final String DUPLEX = "-duplex";
@@ -214,6 +215,13 @@ public final class PrintPDF
             if (!ap.canPrint())
             {
                 throw new IOException("You do not have permission to print");
+            }
+            // bit 12 is only meaningful since revision 3 of the standard security handler
+            if (document.isEncrypted() && document.getEncryption().getRevision() >= 3
+                    && !ap.canPrintFaithful() && (dpi <= 0 || dpi > LOW_QUALITY_DPI))
+            {
+                // only a low-level representation may be printed, possibly of degraded quality
+                dpi = LOW_QUALITY_DPI;
             }
 
             PrinterJob printJob = PrinterJob.getPrinterJob();

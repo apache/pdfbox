@@ -19,6 +19,8 @@ package org.apache.pdfbox.tools;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSObject;
@@ -39,6 +41,8 @@ import org.apache.pdfbox.io.IOUtils;
  */
 public final class DecompressObjectstreams 
 {
+    @SuppressWarnings({"squid:S2068"})
+    private static final String PASSWORD = "-password";
     
     /**
      * private constructor.
@@ -56,16 +60,34 @@ public final class DecompressObjectstreams
         // suppress the Dock icon on OS X
         System.setProperty("apple.awt.UIElement", "true");
 
-        if(args.length < 1)
+        String password = "";
+        List<String> files = new ArrayList<String>();
+        for (int i = 0; i < args.length; i++)
+        {
+            if (args[i].equals(PASSWORD))
+            {
+                i++;
+                if (i >= args.length)
+                {
+                    usage();
+                }
+                password = args[i];
+            }
+            else
+            {
+                files.add(args[i]);
+            }
+        }
+        if (files.isEmpty())
         {
             usage();
         }
 
-        String inputFilename = args[0];
+        String inputFilename = files.get(0);
         String outputFilename;
-        if(args.length > 1)
+        if (files.size() > 1)
         {
-            outputFilename = args[1];
+            outputFilename = files.get(1);
         }
         else
         {
@@ -82,7 +104,13 @@ public final class DecompressObjectstreams
         PDDocument doc = null;
         try
         {
-            doc = PDDocument.load(new File(inputFilename));
+            doc = PDDocument.load(new File(inputFilename), password);
+            if (!OutputEncryption.isOwner(doc))
+            {
+                throw new IOException("You are only allowed to decompress an encrypted document"
+                        + " with the owner password");
+            }
+            doc.setAllSecurityToBeRemoved(true);
             for(COSObject objStream : doc.getDocument().getObjectsByType(COSName.OBJ_STM))
             {
                 COSStream stream = (COSStream)objStream.getObject();
@@ -116,6 +144,8 @@ public final class DecompressObjectstreams
         String message = "Usage: java -cp pdfbox-app-x.y.z.jar "
                 + "org.apache.pdfbox.tools.DecompressObjectstreams <inputfile> [<outputfile>]\n"
                 + "\nOptions:\n"
+                + "  -password <password> : Password to decrypt the document, has to be the owner"
+                + " password if the document is encrypted\n"
                 + "  <inputfile>  : The PDF document to decompress\n"
                 + "  <outputfile> : The output filename (default is to replace .pdf with .unc.pdf)";
         

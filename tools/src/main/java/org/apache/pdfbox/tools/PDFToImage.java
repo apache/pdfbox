@@ -211,6 +211,10 @@ public final class PDFToImage
             try
             {
                 document = PDDocument.load(new File(pdfFile), password);
+                if (!document.getCurrentAccessPermission().canExtractContent())
+                {
+                    throw new IOException("You do not have permission to render the document");
+                }
                 PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
                 if (acroForm != null && acroForm.getNeedAppearances())
                 {

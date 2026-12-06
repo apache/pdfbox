@@ -63,6 +63,11 @@ public class WriteDecodedDoc
         try
         {
             doc = PDDocument.load(new File(in), password);
+            if (!OutputEncryption.isOwner(doc))
+            {
+                throw new IOException(
+                        "You are only allowed to decode an encrypted document with the owner password");
+            }
             doc.setAllSecurityToBeRemoved(true);
             for (COSObject cosObject : doc.getDocument().getObjects())
             {
