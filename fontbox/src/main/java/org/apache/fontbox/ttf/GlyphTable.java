@@ -101,7 +101,42 @@ public class GlyphTable extends TTFTable
 
         maxp = ttf.getMaximumProfile();
 
+        checkLastGlyph();
+
         initialized = true;
+    }
+
+    /**
+     * Reads the last glyph that has an outline, so that a font whose glyph data is damaged is
+     * rejected while it is loaded and a fallback font can be used instead.
+     *
+     * @throws IOException if the last glyph with an outline can't be read
+     */
+    private void checkLastGlyph() throws IOException
+    {
+        if (loca == null)
+        {
+            // reported as missing table by the parser
+            return;
+        }
+        long[] offsets = loca.getOffsets();
+        int gid = numGlyphs - 1;
+        while (gid >= 0 && offsets[gid] == offsets[gid + 1])
+        {
+            --gid;
+        }
+        if (gid < 0)
+        {
+            return;
+        }
+        try
+        {
+            getGlyph(gid);
+        }
+        catch (IOException ex)
+        {
+            throw new IOException("The glyph table is damaged, glyph " + gid + " can't be read", ex);
+        }
     }
 
     /**

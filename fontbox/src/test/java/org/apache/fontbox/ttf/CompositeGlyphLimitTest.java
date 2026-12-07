@@ -119,7 +119,7 @@ class CompositeGlyphLimitTest
                     createMaxp(numGlyphs, maxComponentDepth) });
     }
 
-    private static void writeTriangle(DataOutputStream out) throws IOException
+    static void writeTriangle(DataOutputStream out) throws IOException
     {
         out.writeShort(1); // numberOfContours
         writeBoundingBox(out);
@@ -165,7 +165,7 @@ class CompositeGlyphLimitTest
         out.writeShort(1000);
     }
 
-    private static byte[] createHead() throws IOException
+    static byte[] createHead() throws IOException
     {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
@@ -186,7 +186,7 @@ class CompositeGlyphLimitTest
         return bytes.toByteArray();
     }
 
-    private static byte[] createHhea() throws IOException
+    static byte[] createHhea() throws IOException
     {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
@@ -210,7 +210,7 @@ class CompositeGlyphLimitTest
         return bytes.toByteArray();
     }
 
-    private static byte[] createHmtx(int numGlyphs) throws IOException
+    static byte[] createHmtx(int numGlyphs) throws IOException
     {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
@@ -223,7 +223,7 @@ class CompositeGlyphLimitTest
         return bytes.toByteArray();
     }
 
-    private static byte[] createMaxp(int numGlyphs, int maxComponentDepth) throws IOException
+    static byte[] createMaxp(int numGlyphs, int maxComponentDepth) throws IOException
     {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
@@ -248,7 +248,7 @@ class CompositeGlyphLimitTest
     /**
      * Creates a font file with the given tables, which must be sorted by tag.
      */
-    private static byte[] createFontFile(String[] tags, byte[][] tables) throws IOException
+    static byte[] createFontFile(String[] tags, byte[][] tables) throws IOException
     {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
