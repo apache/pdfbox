@@ -318,7 +318,7 @@ public class PDStream implements COSObjectable
      * This will get the list of filters that are associated with this stream.
      * Or null if there are none.
      * 
-     * @return A list of all encoding filters to apply to this stream.
+     * @return A list of all encoding filter names to apply to this stream.
      */
     public List<COSName> getFilters()
     {
@@ -331,7 +331,17 @@ public class PDStream implements COSObjectable
         } 
         else if (filters instanceof COSArray)
         {
-            retval = (List<COSName>) ((COSArray) filters).toList();
+            COSArray filterArray = (COSArray) filters;
+            List<COSName> filterList = new ArrayList<>(filterArray.size());
+            for (int i = 0; i < filterArray.size(); i++)
+            {
+                COSBase base = filterArray.getObject(i);
+                if (base instanceof COSName)
+                {
+                    filterList.add((COSName) base);
+                }
+            }
+            return filterList;
         }
         return retval;
     }
