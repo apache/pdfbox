@@ -284,8 +284,17 @@ public final class PublicKeySecurityHandler extends SecurityHandler<PublicKeyPro
             }
 
             // we have the encryption key ...
-            setEncryptionKey(new byte[getKeyLength() / 8]);
-            System.arraycopy(mdResult, 0, getEncryptionKey(), 0, getKeyLength() / 8);
+            int keyLengthInBytes = getKeyLength() / 8;
+            setEncryptionKey(new byte[keyLengthInBytes]);
+            if (keyLengthInBytes > mdResult.length)
+            {
+                // possibly unsupported encryption V6, see also bug 89 in
+                // https://github.com/shinguakira/pdfbox-go/blob/migration-base/go/migration/JAVA-BUGS.md
+                throw new IOException("Key length in bytes (" + keyLengthInBytes +
+                        ") is longer than message digest length (" + mdResult.length + 
+                        "), encryptionVersion: " + encryptionVersion);
+            }
+            System.arraycopy(mdResult, 0, getEncryptionKey(), 0, keyLengthInBytes);
         }
         catch (CMSException | KeyStoreException | CertificateEncodingException e)
         {
