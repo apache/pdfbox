@@ -301,10 +301,13 @@ public class PageDrawer extends PDFGraphicsStreamEngine
 
         graphics = null;
 
-        String statistic = tilingPaintFactory.getStatistic();
-        if (!statistic.isEmpty())
+        if (LOG.isDebugEnabled())
         {
-            LOG.debug("TilingPaintFactory statistic: " + tilingPaintFactory.getStatistic());
+            String statistic = tilingPaintFactory.getStatistic();
+            if (!statistic.isEmpty())
+            {
+                LOG.debug("TilingPaintFactory statistic: " + tilingPaintFactory.getStatistic());
+            }
         }
     }
 
