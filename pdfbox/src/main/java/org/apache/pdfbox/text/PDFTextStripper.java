@@ -41,6 +41,7 @@ import org.apache.commons.logging.LogFactory;
 import org.apache.pdfbox.contentstream.operator.markedcontent.BeginMarkedContentSequence;
 import org.apache.pdfbox.contentstream.operator.markedcontent.BeginMarkedContentSequenceWithProperties;
 import org.apache.pdfbox.contentstream.operator.markedcontent.EndMarkedContentSequence;
+import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -151,6 +152,9 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
     private float averageCharTolerance = .3f;
 
     private List<PDRectangle> beadRectangles = null;
+
+    // each glyph is tested against the beads of its page, so their number must be limited
+    private static final int MAX_BEADS_PER_PAGE = 1000;
 
     // use a stack so we don't get confused if another BDC within "/ActualText... BDC" block
     private final Deque<PDMarkedContent> currentMarkedContents = new ArrayDeque<PDMarkedContent>();
@@ -380,6 +384,15 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
 
     private void fillBeadRectangles(PDPage page)
     {
+        // check the size before getThreadBeads() creates an object for every entry
+        COSArray beadArray = page.getCOSObject().getCOSArray(COSName.B);
+        if (beadArray != null && beadArray.size() > MAX_BEADS_PER_PAGE)
+        {
+            LOG.warn("Page " + currentPageNo + " has " + beadArray.size() + " beads, more than " +
+                    MAX_BEADS_PER_PAGE + ", so its text is not separated by beads");
+            beadRectangles = new ArrayList<PDRectangle>();
+            return;
+        }
         List<PDThreadBead> threadBeads = page.getThreadBeads();
         beadRectangles = new ArrayList<PDRectangle>(threadBeads.size());
         for (PDThreadBead bead : threadBeads)
