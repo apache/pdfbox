@@ -144,6 +144,12 @@ public final class PDAcroForm implements COSObjectable
     /**
      * This method will import an entire FDF document into the PDF document
      * that this acroform is part of.
+     * <p>
+     * The values and field flags of the FDF are applied as defined by the PDF specification, also
+     * to fields which are read-only: /V sets the value, /Ff replaces the field flags, and /SetFf
+     * and /ClrFf set and clear single flags if /Ff isn't present, including the read-only flag.
+     * Fields of the FDF which aren't part of this form are ignored. Check or filter an FDF from an
+     * untrusted source before importing it, if its changes shouldn't be applied as they are.
      *
      * @param fdf The FDF document to import.
      *
