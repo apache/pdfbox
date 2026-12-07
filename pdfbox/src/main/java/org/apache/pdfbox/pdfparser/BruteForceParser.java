@@ -396,7 +396,8 @@ public class BruteForceParser
         parser.seek(MINIMUM_SEARCH_OFFSET);
         // search for trailer marker
         long trailerOffset = findString(TRAILER_MARKER);
-        // the first trailer with a root but without an info entry, which is optional
+        // the last trailer with a root but without an info entry, which is optional; with
+        // incremental updates, the last trailer in the file belongs to the newest revision
         COSDictionary trailerWithoutInfo = null;
         while (trailerOffset != -1)
         {
@@ -434,7 +435,7 @@ public class BruteForceParser
                 }
                 // a trailer with an invalid info entry isn't used, the info dictionary may be
                 // found when searching all objects
-                if (rootFound && infoObj == null && trailerWithoutInfo == null)
+                if (rootFound && infoObj == null)
                 {
                     trailerWithoutInfo = trailerDict;
                 }
