@@ -296,6 +296,12 @@ public class PageDrawer extends PDFGraphicsStreamEngine
         }
 
         graphics = null;
+
+        String statistic = tilingPaintFactory.getStatistic();
+        if (!statistic.isEmpty())
+        {
+            LOG.debug("TilingPaintFactory statistic: " + tilingPaintFactory.getStatistic());
+        }
     }
 
     /**
