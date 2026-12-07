@@ -309,7 +309,7 @@ public class COSStream extends COSDictionary implements Closeable
             filterList = new ArrayList<Filter>(filterArray.size());
             for (int i = 0; i < filterArray.size(); i++)
             {
-                COSBase base = filterArray.get(i);
+                COSBase base = filterArray.getObject(i);
                 if (!(base instanceof COSName))
                 {
                     throw new IOException("Forbidden type in filter array: " + 
