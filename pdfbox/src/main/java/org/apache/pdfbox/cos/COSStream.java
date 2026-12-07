@@ -169,7 +169,7 @@ public class COSStream extends COSDictionary implements Closeable
     public COSInputStream createInputStream(DecodeOptions options) throws IOException
     {
         InputStream input = createRawInputStream();
-        return COSInputStream.create(getFilterList(), this, input, options);
+        return COSInputStream.create(getFilterList(), this, input, options, getStreamCache());
     }
 
     /**
@@ -180,7 +180,20 @@ public class COSStream extends COSDictionary implements Closeable
      */
     public RandomAccessRead createView() throws IOException
     {
-        List<Filter> filterList = getFilterList();
+        return createView(getFilterList());
+    }
+
+    /**
+     * Returns a new RandomAccessRead which reads the stream data decoded with the given filters,
+     * e.g. with the first filters of the filter list of this stream only. The decoded data is kept
+     * in the stream cache of this stream.
+     * 
+     * @param filterList the filters to be used for decoding
+     * @return RandomAccessRead containing the decoded stream data, to be closed by the caller.
+     * @throws IOException If the stream could not be read.
+     */
+    public RandomAccessRead createView(List<Filter> filterList) throws IOException
+    {
         if (filterList.isEmpty())
         {
             if (randomAccess == null && randomAccessReadView != null)
@@ -193,7 +206,8 @@ public class COSStream extends COSDictionary implements Closeable
                 return new RandomAccessReadBuffer(createRawInputStream());
             }
         }
-        return Filter.decode(createRawInputStream(), filterList, this, DecodeOptions.DEFAULT, null);
+        return Filter.decode(createRawInputStream(), filterList, this, DecodeOptions.DEFAULT, null,
+                getStreamCache());
     }
 
     /**

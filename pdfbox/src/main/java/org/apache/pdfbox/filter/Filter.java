@@ -36,11 +36,14 @@ import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.io.IOUtils;
+import org.apache.pdfbox.io.RandomAccess;
 import org.apache.pdfbox.io.RandomAccessInputStream;
 import org.apache.pdfbox.io.RandomAccessOutputStream;
 import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.io.RandomAccessReadWriteBuffer;
+import org.apache.pdfbox.io.RandomAccessStreamCache;
+import org.apache.pdfbox.io.RandomAccessStreamCacheImpl;
 
 /**
  * A filter for stream data.
@@ -250,6 +253,28 @@ public abstract class Filter
             COSDictionary parameters, DecodeOptions options, List<DecodeResult> results)
             throws IOException
     {
+        return decode(encoded, filterList, parameters, options, results, null);
+    }
+
+    /**
+     * Decodes data, with optional DecodeOptions. Not all filters support all options, and so callers should check the
+     * options' <code>honored</code> flag to test if they were applied. The decoded data is kept in buffers of the
+     * given stream cache, so that the memory usage setting of the document applies to it.
+     *
+     * @param encoded the input stream holding the encoded data
+     * @param filterList list of filters to be used for decoding
+     * @param parameters the parameters used for decoding
+     * @param options additional options for decoding
+     * @param results list of optional decoding results for each filter
+     * @param streamCache the stream cache for the decoded data, or null to keep it in memory
+     * @return the decoded stream data, to be closed by the caller
+     * @throws IOException if the stream cannot be decoded
+     * @throws IllegalArgumentException if filterList is empty
+     */
+    public static RandomAccessRead decode(InputStream encoded, List<Filter> filterList,
+            COSDictionary parameters, DecodeOptions options, List<DecodeResult> results,
+            RandomAccessStreamCache streamCache) throws IOException
+    {
         long length = parameters.getLong(COSName.LENGTH,
                 RandomAccessReadBuffer.DEFAULT_CHUNK_SIZE_4KB);
         if (filterList.isEmpty())
@@ -275,51 +300,76 @@ public abstract class Filter
             }
         }
         InputStream input = encoded;
-        RandomAccessReadWriteBuffer randomAccessWriteBuffer = null;
-        OutputStream output;
-        // apply filters
-        for (int i = 0; i < filterList.size(); i++)
+        RandomAccess buffer = null;
+        try
         {
-            if (i > 0)
+            // apply filters
+            for (int i = 0; i < filterList.size(); i++)
             {
-                randomAccessWriteBuffer.seek(0);
-                input = new RandomAccessInputStream(randomAccessWriteBuffer);
-                length = randomAccessWriteBuffer.length();
-            }
-            // we don't know the size of the decoded stream, just estimate a 4 times bigger size than the encoded stream
-            // use the estimated stream size as chunk size, capped to avoid excessive per-chunk
-            // preallocation, but without collapsing back to the tiny default for large streams -
-            // that would otherwise force thousands of small chunk allocations
-            if (length <= 0)
-            {
-                length = RandomAccessReadBuffer.DEFAULT_CHUNK_SIZE_4KB;
-            }
-            else
-            {
-                // upper bound for the chunk size estimated from the encoded stream length in decode(), to
-                // avoid thousands of small chunk allocations for large streams while still bounding the
-                // worst-case preallocation for a single chunk
-                final int maxEstimatedChunkSize = 1 << 20;
-                length = Math.min(length, maxEstimatedChunkSize / 4) * 4;
-            }
-            randomAccessWriteBuffer = new RandomAccessReadWriteBuffer((int) length);
-            output = new RandomAccessOutputStream(randomAccessWriteBuffer);
-            try
-            {
-                DecodeResult result = filterList.get(i).decode(input, output, parameters, i,
-                        options);
-                if (results != null)
+                RandomAccess previousBuffer = buffer;
+                if (i > 0)
                 {
-                    results.add(result);
+                    previousBuffer.seek(0);
+                    input = new RandomAccessInputStream(previousBuffer);
+                    length = previousBuffer.length();
+                }
+                // we don't know the size of the decoded stream, just estimate a 4 times bigger size than the encoded stream
+                // use the estimated stream size as chunk size, capped to avoid excessive per-chunk
+                // preallocation, but without collapsing back to the tiny default for large streams -
+                // that would otherwise force thousands of small chunk allocations
+                if (length <= 0)
+                {
+                    length = RandomAccessReadBuffer.DEFAULT_CHUNK_SIZE_4KB;
+                }
+                else
+                {
+                    // upper bound for the chunk size estimated from the encoded stream length in decode(), to
+                    // avoid thousands of small chunk allocations for large streams while still bounding the
+                    // worst-case preallocation for a single chunk
+                    final int maxEstimatedChunkSize = 1 << 20;
+                    length = Math.min(length, maxEstimatedChunkSize / 4) * 4;
+                }
+                buffer = createBuffer(streamCache, (int) length);
+                OutputStream output = new RandomAccessOutputStream(buffer);
+                try
+                {
+                    DecodeResult result = filterList.get(i).decode(input, output, parameters, i,
+                            options);
+                    if (results != null)
+                    {
+                        results.add(result);
+                    }
+                }
+                finally
+                {
+                    IOUtils.closeQuietly(input);
+                    // the data of the previous filter isn't needed anymore
+                    IOUtils.closeQuietly(previousBuffer);
                 }
             }
-            finally
-            {
-                IOUtils.closeQuietly(input);
-            }
+            buffer.seek(0);
+            return buffer;
         }
-        randomAccessWriteBuffer.seek(0);
-        return randomAccessWriteBuffer;
+        catch (IOException | RuntimeException ex)
+        {
+            IOUtils.closeQuietly(input);
+            IOUtils.closeQuietly(buffer);
+            throw ex;
+        }
+    }
+
+    /**
+     * Creates a buffer for decoded data. The default stream cache keeps the data in memory, a buffer with the
+     * estimated size as chunk size is used for it to avoid many small allocations.
+     */
+    private static RandomAccess createBuffer(RandomAccessStreamCache streamCache, int chunkSize)
+            throws IOException
+    {
+        if (streamCache == null || streamCache instanceof RandomAccessStreamCacheImpl)
+        {
+            return new RandomAccessReadWriteBuffer(chunkSize);
+        }
+        return streamCache.createBuffer();
     }
     
 }
