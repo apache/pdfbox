@@ -1842,7 +1842,8 @@ public class COSParser extends BaseParser
     {
         long originOffset = source.getPosition();
         source.seek(MINIMUM_SEARCH_OFFSET);
-        // the first trailer with a root but without an info entry, which is optional
+        // the last trailer with a root but without an info entry, which is optional; with
+        // incremental updates, the last trailer in the file belongs to the newest revision
         COSDictionary trailerWithoutInfo = null;
         while (!source.isEOF())
         {
@@ -1884,7 +1885,7 @@ public class COSParser extends BaseParser
                     }
                     // a trailer with an invalid info entry isn't used, the info dictionary may
                     // be found when searching all objects
-                    if (rootFound && infoObj == null && trailerWithoutInfo == null)
+                    if (rootFound && infoObj == null)
                     {
                         trailerWithoutInfo = trailerDict;
                     }

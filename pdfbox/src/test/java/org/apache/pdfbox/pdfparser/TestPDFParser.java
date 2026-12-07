@@ -518,6 +518,88 @@ public class TestPDFParser
         }
     }
 
+    /**
+     * A document with two revisions whose /Prev entries point to each other, and whose trailers
+     * have no /Info entry, which is optional. The trailer is rebuilt, and the newer revision must
+     * be used.
+     *
+     * @throws IOException
+     */
+    @Test
+    public void testRebuildTrailerUsesNewestTrailerWithoutInfo() throws IOException
+    {
+        String pdf = createPrevLoopPDF();
+        assertTrue(!pdf.contains("/Info"));
+        PDDocument doc = PDDocument.load(pdf.getBytes("US-ASCII"));
+        try
+        {
+            assertEquals("New text", new PDFTextStripper().getText(doc).trim());
+        }
+        finally
+        {
+            doc.close();
+        }
+    }
+
+    /**
+     * Creates a PDF with an incremental update which replaces the catalog, the pages, the page and
+     * its content with objects of generation 1. The /Prev entry of the first trailer points to the
+     * second xref table, so that the two revisions point to each other.
+     */
+    private static String createPrevLoopPDF()
+    {
+        String prevPlaceholder = "PREV------";
+        StringBuilder pdf = new StringBuilder("%PDF-1.4\n");
+        int[] xrefOffsets = new int[2];
+        String[] texts = { "Old text", "New text" };
+        for (int generation = 0; generation < 2; generation++)
+        {
+            String ref = " " + generation + " R";
+            int objectCount = generation == 0 ? 5 : 4;
+            int[] offsets = new int[objectCount];
+            offsets[0] = pdf.length();
+            pdf.append("1 ").append(generation).append(" obj\n<< /Type /Catalog /Pages 2")
+                    .append(ref).append(" >>\nendobj\n");
+            offsets[1] = pdf.length();
+            pdf.append("2 ").append(generation).append(" obj\n<< /Type /Pages /Kids [3")
+                    .append(ref).append("] /Count 1 >>\nendobj\n");
+            offsets[2] = pdf.length();
+            pdf.append("3 ").append(generation).append(" obj\n<< /Type /Page /Parent 2")
+                    .append(ref).append(" /MediaBox [0 0 612 792] /Contents 4").append(ref)
+                    .append(" /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n");
+            String content = "BT /F1 12 Tf 100 700 Td (" + texts[generation] + ") Tj ET";
+            offsets[3] = pdf.length();
+            pdf.append("4 ").append(generation).append(" obj\n<< /Length ")
+                    .append(content.length()).append(" >>\nstream\n").append(content)
+                    .append("\nendstream\nendobj\n");
+            if (generation == 0)
+            {
+                offsets[4] = pdf.length();
+                pdf.append("5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\n")
+                        .append("endobj\n");
+            }
+            xrefOffsets[generation] = pdf.length();
+            if (generation == 0)
+            {
+                pdf.append("xref\n0 6\n0000000000 65535 f\r\n");
+            }
+            else
+            {
+                pdf.append("xref\n1 4\n");
+            }
+            for (int offset : offsets)
+            {
+                pdf.append(String.format("%010d %05d n\r\n", offset, generation));
+            }
+            pdf.append("trailer\n<< /Size 6 /Root 1").append(ref).append(" /Prev ")
+                    .append(generation == 0 ? prevPlaceholder : String.valueOf(xrefOffsets[0]))
+                    .append(" >>\nstartxref\n").append(xrefOffsets[generation])
+                    .append("\n%%EOF\n");
+        }
+        // leading zeros keep the offsets of the second revision unchanged
+        return pdf.toString().replace(prevPlaceholder, String.format("%010d", xrefOffsets[1]));
+    }
+
     private static byte[] createEncryptedPDF(int keyLength, boolean withInfo) throws IOException
     {
         PDDocument doc = new PDDocument();
