@@ -1086,4 +1086,43 @@ class TestTextStripper
         dict.setString(COSName.ACTUAL_TEXT, actualText);
         return PDPropertyList.create(dict);
     }
+
+    @Test
+    void testTooManyBeads() throws IOException
+    {
+        try (PDDocument doc = new PDDocument())
+        {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page))
+            {
+                cs.beginText();
+                cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                cs.newLineAtOffset(100, 700);
+                cs.showText("Hello");
+                cs.endText();
+            }
+            PDThreadBead bead = new PDThreadBead();
+            bead.setRectangle(new PDRectangle(0, 0, 10, 10));
+            final int[] sections = new int[1];
+            PDFTextStripper stripper = new PDFTextStripper()
+            {
+                @Override
+                protected void endPage(PDPage p)
+                {
+                    sections[0] = getCharactersByArticle().size();
+                }
+            };
+
+            // at the limit, beads are still used
+            page.setThreadBeads(Collections.nCopies(1000, bead));
+            assertEquals("Hello", stripper.getText(doc).trim());
+            assertEquals(2001, sections[0]);
+
+            // above the limit, they are ignored
+            page.setThreadBeads(Collections.nCopies(1001, bead));
+            assertEquals("Hello", stripper.getText(doc).trim());
+            assertEquals(1, sections[0]);
+        }
+    }
 }
