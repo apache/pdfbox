@@ -56,6 +56,12 @@ public class LZWFilter extends Filter
     public static final long EOD = 257;
 
     /**
+     * The maximum size of the code table: codes are at most 12 bits long, entries beyond this size
+     * can't be used.
+     */
+    private static final int MAX_CODE_TABLE_SIZE = 4096;
+
+    /**
      * {@inheritDoc}
      */
     @Override
@@ -97,7 +103,9 @@ public class LZWFilter extends Filter
                     curr = codeTable.get((int) nextCommand);
                     decoded.write(curr);
 
-                    if (prev != null)
+                    // the table is full, the existing entries are used until the next clear
+                    // table code
+                    if (prev != null && codeTable.size() < MAX_CODE_TABLE_SIZE)
                     {
                         // Add prev + first(curr)
                         byte[] entry = Arrays.copyOf(prev, prev.length + 1);
@@ -168,7 +176,7 @@ public class LZWFilter extends Filter
                         // create new table entry
                         codeTable.add(inputPattern);
                         
-                        if (codeTable.size() == 4096)
+                        if (codeTable.size() == MAX_CODE_TABLE_SIZE)
                         {
                             // code table is full
                             out.writeBits(CLEAR_TABLE, chunk);
@@ -233,7 +241,7 @@ public class LZWFilter extends Filter
      */
     private static List<byte[]> createCodeTable()
     {
-        List<byte[]> codeTable = new ArrayList<>(4096);
+        List<byte[]> codeTable = new ArrayList<>(MAX_CODE_TABLE_SIZE);
         codeTable.addAll(INITIAL_CODE_TABLE);
         return codeTable;
     }

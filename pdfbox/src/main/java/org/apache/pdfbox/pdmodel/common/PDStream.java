@@ -203,7 +203,6 @@ public class PDStream implements COSObjectable
         {
             stopFilters = Collections.emptyList();
         }
-        InputStream is = stream.createRawInputStream();
         List<Filter> someFilters = new ArrayList<>();
         List<COSName> filters = getFilters();
         for (COSName nextFilter : filters)
@@ -216,11 +215,18 @@ public class PDStream implements COSObjectable
         }
         if (someFilters.isEmpty())
         {
-            return is;
+            return stream.createRawInputStream();
         }
-        RandomAccessRead decoded = Filter.decode(is, someFilters, getCOSObject(),
-                DecodeOptions.DEFAULT, null);
-        return new RandomAccessInputStream(decoded);
+        RandomAccessRead decoded = stream.createView(someFilters);
+        // release the buffer holding the decoded data when the stream is closed
+        return new RandomAccessInputStream(decoded)
+        {
+            @Override
+            public void close() throws IOException
+            {
+                decoded.close();
+            }
+        };
     }
 
     /**

@@ -27,9 +27,13 @@ import java.io.OutputStream;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Random;
 
 import org.apache.pdfbox.filter.Filter;
 import org.apache.pdfbox.filter.FilterFactory;
+import org.apache.pdfbox.io.IOUtils;
+import org.apache.pdfbox.io.MemoryUsageSetting;
+import org.apache.pdfbox.io.ScratchFile;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -178,6 +182,69 @@ class TestCOSStream
                 output.write(testString);
             }
             assertTrue(stream.hasData());
+        }
+    }
+
+    /**
+     * The memory limit of the stream cache applies to the decoded data, also if the encoded data
+     * is small.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testDecodedDataRespectsMemoryLimit() throws IOException
+    {
+        try (ScratchFile scratchFile = new ScratchFile(
+                MemoryUsageSetting.setupMainMemoryOnly(64 * 1024)))
+        {
+            COSStream stream = new COSStream(scratchFile);
+            stream.setItem(COSName.FILTER, COSName.FLATE_DECODE);
+            try (OutputStream output = stream.createRawOutputStream())
+            {
+                output.write(encodeData(new byte[1024 * 1024], COSName.FLATE_DECODE));
+            }
+            Assertions.assertThrows(IOException.class, () -> stream.createInputStream().close());
+            Assertions.assertThrows(IOException.class, () -> stream.createView().close());
+        }
+    }
+
+    /**
+     * The buffers holding the decoded data are released when the decoded stream is closed, and the
+     * intermediate buffers of chained filters when the next filter is done. The memory limit
+     * allows decoding the stream twice only if both are released.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testDecodedDataIsReleased() throws IOException
+    {
+        int length = 256 * 1024;
+        byte[] data = new byte[length];
+        new Random(6400).nextBytes(data);
+        byte[] encoded = encodeData(encodeData(data, COSName.ASCII_HEX_DECODE),
+                COSName.FLATE_DECODE);
+        // the encoded data, the hex data (2 x length) and the decoded data are needed at the same
+        // time while decoding
+        long limit = encoded.length + 3L * length + length / 2;
+        try (ScratchFile scratchFile = new ScratchFile(
+                MemoryUsageSetting.setupMainMemoryOnly(limit)))
+        {
+            COSStream stream = new COSStream(scratchFile);
+            COSArray filters = new COSArray();
+            filters.add(COSName.FLATE_DECODE);
+            filters.add(COSName.ASCII_HEX_DECODE);
+            stream.setItem(COSName.FILTER, filters);
+            try (OutputStream output = stream.createRawOutputStream())
+            {
+                output.write(encoded);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                try (InputStream in = stream.createInputStream())
+                {
+                    assertTrue(Arrays.equals(data, IOUtils.toByteArray(in)), "round " + i);
+                }
+            }
         }
     }
 
