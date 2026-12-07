@@ -38,6 +38,8 @@ class TilingPaintFactory
     private final PageDrawer drawer;
     private final Map<TilingPaintParameter, WeakReference<Paint>> weakCache
             = new WeakHashMap<TilingPaintParameter, WeakReference<Paint>>();
+    private int hits = 0;
+    private int misses = 0;
 
     TilingPaintFactory(PageDrawer drawer)
     {
@@ -72,8 +74,22 @@ class TilingPaintFactory
         {
             paint = new TilingPaint(drawer, pattern, colorSpace, color, xform);
             weakCache.put(tilingPaintParameter, new WeakReference<Paint>(paint));
+            ++misses;
+        }
+        else
+        {
+            ++hits;
         }
         return paint;
+    }
+    
+    String getStatistic()
+    {
+        if (hits == 0 && misses == 0)
+        {
+            return "";
+        }
+        return "hits: " + hits + ", misses: " + misses;
     }
 
     // class to characterize a TilingPaint object. It is important that TilingPaint does not
