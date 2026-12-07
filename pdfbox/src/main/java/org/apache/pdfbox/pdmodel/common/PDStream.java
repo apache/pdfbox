@@ -332,7 +332,7 @@ public class PDStream implements COSObjectable
         else if (filters instanceof COSArray)
         {
             COSArray filterArray = (COSArray) filters;
-            List<COSName> filterList = new ArrayList<>(filterArray.size());
+            List<COSName> filterList = new ArrayList<COSName>(filterArray.size());
             for (int i = 0; i < filterArray.size(); i++)
             {
                 COSBase base = filterArray.getObject(i);
