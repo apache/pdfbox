@@ -495,7 +495,7 @@ public class Type1CharString
         }
         catch (IOException e)
         {
-            LOG.warn("invalid SEAC command in glyph " + glyphName + " of font " + fontName);
+            LOG.warn("invalid SEAC command in glyph " + glyphName + " of font " + fontName, e);
         }
         // accent character
         String accentName = StandardEncoding.INSTANCE.getName(achar.intValue());
@@ -517,8 +517,21 @@ public class Type1CharString
         }
         catch (IOException e)
         {
-            LOG.warn("invalid SEAC command in glyph " + glyphName + " of font " + fontName);
+            LOG.warn("invalid SEAC command in glyph " + glyphName + " of font " + fontName, e);
         }
+    }
+
+    boolean containsSEAC()
+    {
+        for (Object o : type1Sequence)
+        {
+            if (o instanceof CharStringCommand &&
+                "seac".equals(CharStringCommand.TYPE1_VOCABULARY.get(((CharStringCommand) o).getKey())))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
