@@ -538,6 +538,11 @@ public class Type1CharString
         return null;
     }
 
+    boolean containsSEAC()
+    {
+        return type1Sequence.stream().anyMatch(o -> CharStringCommand.SEAC.equals(o));
+    }
+
     @Override
     public String toString()
     {
