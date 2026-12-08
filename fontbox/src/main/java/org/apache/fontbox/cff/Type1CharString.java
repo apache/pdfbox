@@ -491,6 +491,11 @@ public class Type1CharString
         try
         {
             Type1CharString base = font.getType1CharString(baseName);
+            if (base.containsSEAC())
+            {
+                throw new IOException("nested SEAC command in base glyph " + baseName +
+                        " for glyph " + glyphName + " of font " + fontName + " not allowed");
+            }
             path.append(base.getPath().getPathIterator(null), false);
         }
         catch (IOException e)
@@ -502,6 +507,11 @@ public class Type1CharString
         try
         {
             Type1CharString accent = font.getType1CharString(accentName);
+            if (accent.containsSEAC())
+            {
+                throw new IOException("nested SEAC command in accent glyph " + accentName +
+                        " for glyph " + glyphName + " of font " + fontName + " not allowed");
+            }
             GeneralPath accentPath = accent.getPath();
             if (path == accentPath)
             {
@@ -521,7 +531,7 @@ public class Type1CharString
         }
     }
 
-    boolean containsSEAC()
+    private boolean containsSEAC()
     {
         for (Object o : type1Sequence)
         {

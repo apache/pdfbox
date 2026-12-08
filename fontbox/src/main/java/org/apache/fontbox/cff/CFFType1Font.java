@@ -50,12 +50,7 @@ public class CFFType1Font extends CFFFont implements EncodedFont
         @Override
         public Type1CharString getType1CharString(String name) throws IOException
         {
-            Type1CharString type1CharString = CFFType1Font.this.getType1CharString(name);
-            if (type1CharString.containsSEAC())
-            {
-                throw new IOException("nested SEAC command not allowed");
-            }
-            return type1CharString;
+            return CFFType1Font.this.getType1CharString(name);
         }
     }
 
