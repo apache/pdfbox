@@ -50,7 +50,6 @@ public final class CreatePatternsPDF
             doc.addPage(page);
             page.setResources(new PDResources());
             
-            // Colored pattern, i.e. the pattern content stream will set its own color(s)
             try (PDPageContentStream pcs = new PDPageContentStream(doc, page))
             {
                 // Colored pattern, i.e. the pattern content stream will set its own color(s)
