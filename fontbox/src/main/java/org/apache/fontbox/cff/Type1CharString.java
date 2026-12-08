@@ -495,7 +495,7 @@ public class Type1CharString
         }
         catch (IOException e)
         {
-            LOG.warn("invalid seac character in glyph " + glyphName + " of font " + fontName);
+            LOG.warn("invalid SEAC command in glyph " + glyphName + " of font " + fontName);
         }
         // accent character
         String accentName = StandardEncoding.INSTANCE.getName(achar.intValue());
@@ -517,7 +517,7 @@ public class Type1CharString
         }
         catch (IOException e)
         {
-            LOG.warn("invalid seac character in glyph " + glyphName + " of font " + fontName);
+            LOG.warn("invalid SEAC command in glyph " + glyphName + " of font " + fontName);
         }
     }
 
