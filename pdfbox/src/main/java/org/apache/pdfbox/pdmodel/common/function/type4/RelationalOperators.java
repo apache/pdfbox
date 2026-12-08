@@ -123,7 +123,7 @@ class RelationalOperators
         @Override
         protected boolean compare(Number num1, Number num2)
         {
-            return num1.floatValue() < num2.floatValue();
+            return num1.doubleValue() < num2.doubleValue();
         }
 
     }
