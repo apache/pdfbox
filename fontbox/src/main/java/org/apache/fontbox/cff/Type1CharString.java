@@ -537,6 +537,13 @@ public class Type1CharString
         return null;
     }
 
+    boolean containsSEAC()
+    {
+        return type1Sequence.stream().
+                filter(CharStringCommand.class::isInstance).
+                anyMatch(o -> Type1KeyWord.SEAC.equals(((CharStringCommand) o).getType1KeyWord()));
+    }
+
     @Override
     public String toString()
     {
