@@ -1095,7 +1095,7 @@ class TestTextStripper
             PDThreadBead bead = new PDThreadBead();
             bead.setRectangle(new PDRectangle(0, 0, 10, 10));
             final int[] sections = new int[1];
-            PDFTextStripper stripper = new PDFTextStripper()
+            PDFTextStripper exstripper = new PDFTextStripper()
             {
                 @Override
                 protected void endPage(PDPage p)
@@ -1106,12 +1106,12 @@ class TestTextStripper
 
             // at the limit, beads are still used
             page.setThreadBeads(Collections.nCopies(1000, bead));
-            assertEquals("Hello", stripper.getText(doc).trim());
+            assertEquals("Hello", exstripper.getText(doc).trim());
             assertEquals(2001, sections[0]);
 
             // above the limit, they are ignored
             page.setThreadBeads(Collections.nCopies(1001, bead));
-            assertEquals("Hello", stripper.getText(doc).trim());
+            assertEquals("Hello", exstripper.getText(doc).trim());
             assertEquals(1, sections[0]);
         }
     }
