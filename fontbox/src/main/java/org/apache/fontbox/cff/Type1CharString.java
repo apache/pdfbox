@@ -550,7 +550,7 @@ public class Type1CharString
 
     private boolean containsSEAC()
     {
-        return type1Sequence.stream().anyMatch(o -> CharStringCommand.SEAC.equals(o));
+        return type1Sequence.stream().anyMatch(CharStringCommand.SEAC::equals);
     }
 
     @Override
