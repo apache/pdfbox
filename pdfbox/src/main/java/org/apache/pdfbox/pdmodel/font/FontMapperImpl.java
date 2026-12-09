@@ -61,41 +61,45 @@ final class FontMapperImpl implements FontMapper
         // substitutes for standard 14 fonts
         addSubstitutes("Courier",
                 new ArrayList<>(Arrays.asList("CourierNew", "CourierNewPSMT", "LiberationMono",
-                        "NimbusMonL-Regu")));
+                        "Cousine-Regular", "NimbusMonL-Regu")));
         addSubstitutes("Courier-Bold",
                 new ArrayList<>(Arrays.asList("CourierNewPS-BoldMT", "CourierNew-Bold",
-                        "LiberationMono-Bold", "NimbusMonL-Bold")));
+                        "LiberationMono-Bold", "Cousine-Bold", "NimbusMonL-Bold")));
         addSubstitutes("Courier-Oblique",
                 new ArrayList<>(Arrays.asList("CourierNewPS-ItalicMT","CourierNew-Italic",
-                        "LiberationMono-Italic", "NimbusMonL-ReguObli")));
+                        "LiberationMono-Italic", "Cousine-Italic", "NimbusMonL-ReguObli")));
         addSubstitutes("Courier-BoldOblique",
                 new ArrayList<>(Arrays.asList("CourierNewPS-BoldItalicMT","CourierNew-BoldItalic",
-                        "LiberationMono-BoldItalic", "NimbusMonL-BoldObli")));
+                        "LiberationMono-BoldItalic", "Cousine-BoldItalic",
+                        "NimbusMonL-BoldObli")));
         addSubstitutes("Helvetica",
-                new ArrayList<>(Arrays.asList("ArialMT", "Arial", "LiberationSans", "NimbusSanL-Regu")));
+                new ArrayList<>(Arrays.asList("ArialMT", "Arial", "LiberationSans", "Arimo-Regular",
+                        "NimbusSanL-Regu")));
         addSubstitutes("Helvetica-Bold",
                 new ArrayList<>(Arrays.asList("Arial-BoldMT", "Arial-Bold", "LiberationSans-Bold",
-                        "NimbusSanL-Bold")));
+                        "Arimo-Bold", "NimbusSanL-Bold")));
         addSubstitutes("Helvetica-Oblique",
                 new ArrayList<>(Arrays.asList("Arial-ItalicMT", "Arial-Italic", "Helvetica-Italic",
-                        "LiberationSans-Italic", "NimbusSanL-ReguItal")));
+                        "LiberationSans-Italic", "Arimo-Italic", "NimbusSanL-ReguItal")));
         addSubstitutes("Helvetica-BoldOblique",
                 new ArrayList<>(Arrays.asList("Arial-BoldItalicMT", "Helvetica-BoldItalic",
-                        "LiberationSans-BoldItalic", "NimbusSanL-BoldItal")));
+                        "LiberationSans-BoldItalic", "Arimo-BoldItalic",
+                        "NimbusSanL-BoldItal")));
         addSubstitutes("Times-Roman",
                 new ArrayList<>(Arrays.asList("TimesNewRomanPSMT", "TimesNewRoman", "TimesNewRomanPS",
-                        "LiberationSerif", "NimbusRomNo9L-Regu")));
+                        "LiberationSerif", "Tinos-Regular", "NimbusRomNo9L-Regu")));
         addSubstitutes("Times-Bold",
                 new ArrayList<>(Arrays.asList("TimesNewRomanPS-BoldMT", "TimesNewRomanPS-Bold",
-                        "TimesNewRoman-Bold", "LiberationSerif-Bold",
+                        "TimesNewRoman-Bold", "LiberationSerif-Bold", "Tinos-Bold",
                         "NimbusRomNo9L-Medi")));
         addSubstitutes("Times-Italic",
                 new ArrayList<>(Arrays.asList("TimesNewRomanPS-ItalicMT", "TimesNewRomanPS-Italic",
-                        "TimesNewRoman-Italic", "LiberationSerif-Italic",
+                        "TimesNewRoman-Italic", "LiberationSerif-Italic", "Tinos-Italic",
                         "NimbusRomNo9L-ReguItal")));
         addSubstitutes("Times-BoldItalic",
                 new ArrayList<>(Arrays.asList("TimesNewRomanPS-BoldItalicMT", "TimesNewRomanPS-BoldItalic",
                         "TimesNewRoman-BoldItalic", "LiberationSerif-BoldItalic",
+                        "Tinos-BoldItalic",
                         "NimbusRomNo9L-MediItal")));
         addSubstitutes("Symbol", new ArrayList<>(Arrays.asList("Symbol", "SymbolMT", "StandardSymL")));
         addSubstitutes("ZapfDingbats", new ArrayList<>(Arrays.asList("ZapfDingbatsITCbyBT-Regular", 
