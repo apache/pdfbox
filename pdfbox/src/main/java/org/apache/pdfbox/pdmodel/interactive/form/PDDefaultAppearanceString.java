@@ -25,6 +25,7 @@ import org.apache.pdfbox.contentstream.operator.Operator;
 import org.apache.pdfbox.contentstream.operator.OperatorName;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSNumber;
 import org.apache.pdfbox.cos.COSString;
@@ -316,7 +317,11 @@ class PDDefaultAppearanceString
             appearanceStream.setResources(streamResources);
         }
         
-        if (streamResources.getFont(fontName) == null)
+        // Check the entry without building the font: appearance stream resources usually have no
+        // ResourceCache, so getFont() would create a new PDFont, and parse an embedded font
+        // program, for every field.
+        COSDictionary streamFonts = streamResources.getCOSObject().getCOSDictionary(COSName.FONT);
+        if (streamFonts == null || !(streamFonts.getDictionaryObject(fontName) instanceof COSDictionary))
         {
             streamResources.put(fontName, getFont());
         }
