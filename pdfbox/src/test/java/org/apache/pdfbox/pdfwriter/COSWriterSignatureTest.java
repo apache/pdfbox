@@ -19,7 +19,6 @@ package org.apache.pdfbox.pdfwriter;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -134,7 +133,6 @@ public class COSWriterSignatureTest
             signature.setFilter(PDSignature.FILTER_ADOBE_PPKLITE);
             signature.setSubFilter(PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED);
             doc.addSignature(signature, SIGNER);
-            assertSame(signature, doc.getAddedSignature());
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             doc.saveIncremental(baos);
             signedPDF = baos.toByteArray();

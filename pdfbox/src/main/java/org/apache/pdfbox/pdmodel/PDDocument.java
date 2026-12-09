@@ -508,17 +508,6 @@ public class PDDocument implements Closeable
     }
 
     /**
-     * Returns the signature that was added with one of the {@code addSignature()} methods. This
-     * signature dictionary gets the signature when the document is saved incrementally.
-     *
-     * @return the added signature, or null if no signature was added.
-     */
-    public PDSignature getAddedSignature()
-    {
-        return addedSignature;
-    }
-
-    /**
      * Search acroform fields for signature field with specific signature dictionary.
      * 
      * @param fieldIterator iterator on all fields.
@@ -1495,6 +1484,8 @@ public class PDDocument implements Closeable
                 throw new IllegalStateException("document was not loaded from a file or a stream");
             }
             writer = new COSWriter(output, pdfSource);
+            writer.setSignatureDictionary(
+                    addedSignature != null ? addedSignature.getCOSObject() : null);
             writer.write(this, signInterface);
         }
         finally
@@ -1544,6 +1535,8 @@ public class PDDocument implements Closeable
         try
         {
             writer = new COSWriter(output, pdfSource, objectsToWrite);
+            writer.setSignatureDictionary(
+                    addedSignature != null ? addedSignature.getCOSObject() : null);
             writer.write(this, signInterface);
         }
         finally
@@ -1610,6 +1603,8 @@ public class PDDocument implements Closeable
                     + "after addSignature(), please set the byte range that existed after addSignature()");
         }
         COSWriter writer = new COSWriter(output, pdfSource);
+        writer.setSignatureDictionary(
+                addedSignature != null ? addedSignature.getCOSObject() : null);
         writer.write(this);
         signingSupport = new SigningSupport(writer);
         return signingSupport;
