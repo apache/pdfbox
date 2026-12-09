@@ -76,6 +76,7 @@ import org.apache.pdfbox.pdmodel.encryption.ProtectionPolicy;
 import org.apache.pdfbox.pdmodel.encryption.SecurityHandler;
 import org.apache.pdfbox.pdmodel.fdf.FDFDocument;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.COSFilterInputStream;
+import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.SignatureInterface;
 import org.apache.pdfbox.util.Hex;
 
@@ -229,6 +230,9 @@ public class COSWriter implements ICOSVisitor
     private RandomAccessRead incrementalInput;
     private OutputStream incrementalOutput;
     private SignatureInterface signatureInterface;
+
+    // the signature dictionary added with PDDocument.addSignature(), or null
+    private COSDictionary signatureDictionary;
     private byte[] incrementPart;
     private COSArray byteRangeArray;
     private final CompressParameters compressParameters;
@@ -1280,7 +1284,9 @@ public class COSWriter implements ICOSVisitor
 
     private void detectPossibleSignature(COSDictionary obj) throws IOException
     {
-        if (!reachedSignature && incrementalUpdate)
+        // only the signature dictionary added with PDDocument.addSignature() is filled, once
+        if (!reachedSignature && incrementalUpdate && obj == signatureDictionary
+                && signatureOffset == 0 && byteRangeOffset == 0)
         {
             COSBase itemType = obj.getItem(COSName.TYPE);
             if (COSName.SIG.equals(itemType) || COSName.DOC_TIME_STAMP.equals(itemType))
@@ -1352,6 +1358,11 @@ public class COSWriter implements ICOSVisitor
         {
             if (signatureOffset == 0 || byteRangeOffset == 0)
             {
+                if (signatureDictionary != null)
+                {
+                    throw new IOException("The signature added with addSignature() wasn't written "
+                            + "or doesn't have a valid placeholder for the signature");
+                }
                 doWriteIncrement();
             }
             else
@@ -1497,14 +1508,20 @@ public class COSWriter implements ICOSVisitor
     /**
      * This will write the pdf document. If signature should be created externally,
      * {@link #writeExternalSignature(byte[])} should be invoked to set signature after calling this method.
+     * <p>
+     * When saving incrementally, the signature is written into the signature dictionary that was
+     * added with {@link PDDocument#addSignature(PDSignature, SignatureInterface)} or one of the
+     * other {@code addSignature()} methods.
      *
      * @param doc The document to write.
      * @param signInterface class to be used for signing; {@code null} if external signing would be performed
      *                      or there will be no signing at all
      *
-     * @throws IOException If an error occurs while generating the data.
+     * @throws IOException If an error occurs while generating the data, or if the added signature
+     * dictionary wasn't written.
      * @throws IllegalStateException If the document has an encryption dictionary but no protection
-     * policy.
+     * policy, or if a signature interface is given for an incremental update but no signature was
+     * added to the document.
      */
     public void write(PDDocument doc, SignatureInterface signInterface) throws IOException
     {
@@ -1526,6 +1543,13 @@ public class COSWriter implements ICOSVisitor
             });
         }
         signatureInterface = signInterface;
+        PDSignature addedSignature = pdDocument.getAddedSignature();
+        signatureDictionary = addedSignature != null ? addedSignature.getCOSObject() : null;
+        if (incrementalUpdate && signatureInterface != null && signatureDictionary == null)
+        {
+            throw new IllegalStateException(
+                    "A signature must be added with PDDocument.addSignature() before signing");
+        }
         number = pdDocument.getDocument().getHighestXRefObjectNumber();
         if (incrementalUpdate)
         {
