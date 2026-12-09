@@ -39,8 +39,9 @@ public final class PDPattern extends PDSpecialColorSpace
     private PDColorSpace underlyingColorSpace;
 
     /**
-     * Creates a new pattern color space.
-     * 
+     * Creates a new colored pattern color space. (A pattern that sets its own color in its content
+     * stream)
+     *
      * @param resources The current resources.
      */
     public PDPattern(PDResources resources)
@@ -51,8 +52,9 @@ public final class PDPattern extends PDSpecialColorSpace
     }
 
     /**
-     * Creates a new uncolored tiling pattern color space.
-     * 
+     * Creates a new uncolored tiling pattern color space. (A pattern that gets its color from
+     * outside)
+     *
      * @param resources The current resources.
      * @param colorSpace The underlying color space.
      */
