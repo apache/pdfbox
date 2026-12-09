@@ -100,8 +100,8 @@ final class FontMapperImpl implements FontMapper
                         "TimesNewRoman-BoldItalic", "LiberationSerif-BoldItalic",
                         "Tinos-BoldItalic",
                         "NimbusRomNo9L-MediItal")));
-        addSubstitutes("Symbol", new ArrayList<>(Arrays.asList("Symbol", "SymbolMT", "StandardSymL")));
-        addSubstitutes("ZapfDingbats", new ArrayList<>(Arrays.asList("ZapfDingbatsITCbyBT-Regular", 
+        addSubstitutes("Symbol", new ArrayList<String>(Arrays.asList("Symbol", "SymbolMT", "StandardSymL")));
+        addSubstitutes("ZapfDingbats", new ArrayList<String>(Arrays.asList("ZapfDingbatsITCbyBT-Regular", 
                         "ZapfDingbatsITC", "Dingbats", "MS-Gothic", "DejaVuSans")));
 
         // Acrobat also uses alternative names for Standard 14 fonts, which we map to those above
