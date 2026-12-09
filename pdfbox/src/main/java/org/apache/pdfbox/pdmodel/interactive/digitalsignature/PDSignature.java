@@ -28,6 +28,7 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSString;
+import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.pdmodel.common.COSObjectable;
 
 /**
@@ -404,6 +405,11 @@ public class PDSignature implements COSObjectable
      * bytes will be. See "The ByteRange and signature value" in the document
      * <a href="https://www.adobe.com/content/dam/acom/en/devnet/acrobat/pdfs/DigitalSignaturesInPDF.pdf#page=5">Digital
      * Signatures in a PDF</a>.
+     * <p>
+     * The byte range is taken from the signature dictionary as it is. Use
+     * {@link #isByteRangeValid(RandomAccessRead)} to check it before verifying the signature, and
+     * {@link #coversWholeDocument(RandomAccessRead)} to check whether the file was changed after
+     * signing.
      *
      * @param pdfFile The signed pdf file as InputStream. It will be closed in this method.
      * @return a byte array containing only the signed part of the content
@@ -433,6 +439,11 @@ public class PDSignature implements COSObjectable
      * bytes will be. See "The ByteRange and signature value" in the document
      * <a href="https://www.adobe.com/content/dam/acom/en/devnet/acrobat/pdfs/DigitalSignaturesInPDF.pdf#page=5">Digital
      * Signatures in a PDF</a>.
+     * <p>
+     * The byte range is taken from the signature dictionary as it is. Use
+     * {@link #isByteRangeValid(RandomAccessRead)} to check it before verifying the signature, and
+     * {@link #coversWholeDocument(RandomAccessRead)} to check whether the file was changed after
+     * signing.
      *
      * @param pdfFile The signed pdf file as byte array
      * @return a byte array containing only the signed part of the content
@@ -453,6 +464,85 @@ public class PDSignature implements COSObjectable
                 fis.close();
             }
         }
+    }
+
+    /**
+     * Checks whether the byte range of this signature is well-formed for the given file: it has 4
+     * entries, the first range starts at the beginning of the file, the gap between the two ranges
+     * contains exactly the /Contents value of this signature as a hex string, and the second range
+     * starts after the gap and ends within the file. Check this before verifying the signature with
+     * the bytes returned by {@link #getSignedContent(InputStream)}.
+     * <p>
+     * A signature with a valid byte range doesn't necessarily cover the whole file, because
+     * incremental updates may have been appended after signing. Use
+     * {@link #coversWholeDocument(RandomAccessRead)} to check this.
+     *
+     * @param pdfFile the signed pdf file. Its position is changed by this method.
+     * @return true if the byte range is valid for the given file
+     * @throws IOException if the pdfFile can't be read
+     */
+    public boolean isByteRangeValid(RandomAccessRead pdfFile) throws IOException
+    {
+        int[] byteRange = getByteRange();
+        if (byteRange.length != 4 || byteRange[0] != 0 || byteRange[1] <= 0 || byteRange[3] < 0)
+        {
+            return false;
+        }
+        byte[] contents = getContents();
+        long gapStart = byteRange[1];
+        long gapLength = byteRange[2] - gapStart;
+        // the gap is the hex string "<...>" with 2 hex digits for each byte
+        if (contents.length == 0 || gapLength != 2L * contents.length + 2
+                || (long) byteRange[2] + byteRange[3] > pdfFile.length())
+        {
+            return false;
+        }
+        byte[] gap = new byte[(int) gapLength];
+        pdfFile.seek(gapStart);
+        int offset = 0;
+        while (offset < gap.length)
+        {
+            int read = pdfFile.read(gap, offset, gap.length - offset);
+            if (read <= 0)
+            {
+                return false;
+            }
+            offset += read;
+        }
+        if (gap[0] != '<' || gap[gap.length - 1] != '>')
+        {
+            return false;
+        }
+        for (int i = 0; i < contents.length; i++)
+        {
+            int high = Character.digit(gap[2 * i + 1], 16);
+            int low = Character.digit(gap[2 * i + 2], 16);
+            if (high < 0 || low < 0 || ((high << 4) | low) != (contents[i] & 0xff))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Checks whether the byte range of this signature is valid as described in
+     * {@link #isByteRangeValid(RandomAccessRead)} and covers the whole file. A signature with a
+     * valid byte range that doesn't cover the whole file was followed by incremental updates, which
+     * have to be checked separately, e.g. whether they are allowed by the signature.
+     *
+     * @param pdfFile the signed pdf file. Its position is changed by this method.
+     * @return true if the byte range is valid and covers the whole file
+     * @throws IOException if the pdfFile can't be read
+     */
+    public boolean coversWholeDocument(RandomAccessRead pdfFile) throws IOException
+    {
+        if (!isByteRangeValid(pdfFile))
+        {
+            return false;
+        }
+        int[] byteRange = getByteRange();
+        return (long) byteRange[2] + byteRange[3] == pdfFile.length();
     }
 
     /**
