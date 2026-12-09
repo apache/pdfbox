@@ -17,16 +17,21 @@
 package org.apache.pdfbox.pdmodel.interactive.form;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
 
+import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.cos.COSString;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName;
 import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceRGB;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -78,5 +83,51 @@ class PDDefaultAppearanceStringTest
         assertThrows(IOException.class, () -> {
             new PDDefaultAppearanceString(sampleString, resources);
         });
-    } 
+    }
+
+    /**
+     * PDFBOX-6404: a font missing from the appearance stream resources is copied from /DR.
+     */
+    @Test
+    void testCopyNeededResourcesAddsMissingFont() throws IOException
+    {
+        PDDefaultAppearanceString defaultAppearanceString = new PDDefaultAppearanceString(
+                new COSString("/" + fontResourceName.getName() + " 12 Tf"), resources);
+        PDAppearanceStream appearanceStream = new PDAppearanceStream(new COSStream());
+
+        defaultAppearanceString.copyNeededResourcesTo(appearanceStream);
+
+        assertSame(helvetica.getCOSObject(), getStreamFont(appearanceStream));
+    }
+
+    /**
+     * PDFBOX-6404: an existing font entry with the same name is left intact (ISO 32000-2,
+     * 12.7.4.3) and is not loaded as PDFont. The entry is a Type0 font without descendant fonts,
+     * so loading it would throw an IOException.
+     */
+    @Test
+    void testCopyNeededResourcesKeepsExistingFont() throws IOException
+    {
+        PDDefaultAppearanceString defaultAppearanceString = new PDDefaultAppearanceString(
+                new COSString("/" + fontResourceName.getName() + " 12 Tf"), resources);
+        COSDictionary existingFont = new COSDictionary();
+        existingFont.setItem(COSName.TYPE, COSName.FONT);
+        existingFont.setItem(COSName.SUBTYPE, COSName.TYPE0);
+        COSDictionary fonts = new COSDictionary();
+        fonts.setItem(fontResourceName, existingFont);
+        COSDictionary streamResources = new COSDictionary();
+        streamResources.setItem(COSName.FONT, fonts);
+        PDAppearanceStream appearanceStream = new PDAppearanceStream(new COSStream());
+        appearanceStream.setResources(new PDResources(streamResources));
+
+        defaultAppearanceString.copyNeededResourcesTo(appearanceStream);
+
+        assertSame(existingFont, getStreamFont(appearanceStream));
+    }
+
+    private COSBase getStreamFont(PDAppearanceStream appearanceStream)
+    {
+        return appearanceStream.getResources().getCOSObject().getCOSDictionary(COSName.FONT)
+                .getDictionaryObject(fontResourceName);
+    }
 }
