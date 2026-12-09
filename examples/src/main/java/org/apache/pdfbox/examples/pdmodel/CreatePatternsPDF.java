@@ -53,7 +53,7 @@ public final class CreatePatternsPDF
             try (PDPageContentStream pcs = new PDPageContentStream(doc, page))
             {
                 // Colored pattern, i.e. the pattern content stream will set its own color(s)
-                PDColorSpace patternCS1 = new PDPattern(null, PDDeviceRGB.INSTANCE);
+                PDColorSpace patternCS1 = new PDPattern(null);
                 
                 // Table 75 spec
                 PDTilingPattern tilingPattern1 = new PDTilingPattern();
