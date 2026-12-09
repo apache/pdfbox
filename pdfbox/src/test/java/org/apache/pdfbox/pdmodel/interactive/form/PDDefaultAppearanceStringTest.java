@@ -20,12 +20,17 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSInputStream;
+import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.cos.COSString;
+import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceRGB;
@@ -89,7 +94,7 @@ public class PDDefaultAppearanceStringTest
 
         defaultAppearanceString.copyNeededResourcesTo(appearanceStream);
 
-        assertSame(PDType1Font.HELVETICA.getCOSObject(), getStreamFont(appearanceStream));
+        assertSame(PDType1Font.HELVETICA.getCOSObject(), getStreamFont(appearanceStream, fontResourceName));
     }
 
     /**
@@ -114,12 +119,119 @@ public class PDDefaultAppearanceStringTest
 
         defaultAppearanceString.copyNeededResourcesTo(appearanceStream);
 
-        assertSame(existingFont, getStreamFont(appearanceStream));
+        assertSame(existingFont, getStreamFont(appearanceStream, fontResourceName));
     }
 
-    private COSBase getStreamFont(PDAppearanceStream appearanceStream)
+    /**
+     * PDFBOX-6404: the appearance stream resources already hold the /DA font, as the same font
+     * dictionary as /DR: the entry is kept, and the embedded font program is not parsed again.
+     */
+    @Test
+    public void testCopyNeededResourcesDoesNotReloadExistingFont() throws IOException
+    {
+        COSName name = COSName.getPDFName("F1");
+        CountingCOSStream fontFile = new CountingCOSStream();
+        COSDictionary font = embeddedTrueTypeFont(fontFile);
+        PDResources defaultResources = new PDResources();
+        defaultResources.getCOSObject().setItem(COSName.FONT, fontResources(name, font));
+        PDDefaultAppearanceString defaultAppearanceString = new PDDefaultAppearanceString(
+                new COSString("/F1 12 Tf 0 g"), defaultResources);
+        assertEquals("font program parsed once for /DR", 1, fontFile.views);
+
+        PDAppearanceStream appearanceStream = new PDAppearanceStream(new COSStream());
+        COSDictionary streamResources = new COSDictionary();
+        streamResources.setItem(COSName.FONT, fontResources(name, font));
+        appearanceStream.getCOSObject().setItem(COSName.RESOURCES, streamResources);
+        defaultAppearanceString.copyNeededResourcesTo(appearanceStream);
+        defaultAppearanceString.copyNeededResourcesTo(appearanceStream);
+
+        assertEquals("font program parsed again for the appearance stream", 1, fontFile.views);
+        assertSame(font, getStreamFont(appearanceStream, name));
+    }
+
+    /**
+     * PDFBOX-6404: an entry that is not a font dictionary is replaced by the /DA font.
+     */
+    @Test
+    public void testCopyNeededResourcesReplacesEntryThatIsNotAFont() throws IOException
+    {
+        PDDefaultAppearanceString defaultAppearanceString = new PDDefaultAppearanceString(
+                new COSString("/" + fontResourceName.getName() + " 12 Tf 0 g"), resources);
+        PDAppearanceStream appearanceStream = new PDAppearanceStream(new COSStream());
+        COSDictionary fonts = new COSDictionary();
+        fonts.setItem(fontResourceName, COSInteger.ONE);
+        COSDictionary streamResources = new COSDictionary();
+        streamResources.setItem(COSName.FONT, fonts);
+        appearanceStream.getCOSObject().setItem(COSName.RESOURCES, streamResources);
+
+        defaultAppearanceString.copyNeededResourcesTo(appearanceStream);
+
+        assertSame(PDType1Font.HELVETICA.getCOSObject(), getStreamFont(appearanceStream, fontResourceName));
+    }
+
+    private static COSBase getStreamFont(PDAppearanceStream appearanceStream, COSName name)
     {
         return appearanceStream.getResources().getCOSObject().getCOSDictionary(COSName.FONT)
-                .getDictionaryObject(fontResourceName);
+                .getDictionaryObject(name);
+    }
+
+    private static COSDictionary fontResources(COSName name, COSDictionary font)
+    {
+        COSDictionary fonts = new COSDictionary();
+        fonts.setItem(name, font);
+        return fonts;
+    }
+
+    /**
+     * A TrueType font dictionary embedding LiberationSans, whose font program is read from the
+     * given stream.
+     */
+    private static COSDictionary embeddedTrueTypeFont(COSStream fontFile) throws IOException
+    {
+        InputStream in = PDDefaultAppearanceStringTest.class.getResourceAsStream(
+                "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf");
+        try
+        {
+            OutputStream out = fontFile.createOutputStream();
+            try
+            {
+                out.write(IOUtils.toByteArray(in));
+            }
+            finally
+            {
+                out.close();
+            }
+        }
+        finally
+        {
+            in.close();
+        }
+        COSDictionary descriptor = new COSDictionary();
+        descriptor.setItem(COSName.TYPE, COSName.FONT_DESC);
+        descriptor.setName(COSName.FONT_NAME, "LiberationSans");
+        descriptor.setInt(COSName.FLAGS, 32);
+        descriptor.setItem(COSName.FONT_FILE2, fontFile);
+        COSDictionary font = new COSDictionary();
+        font.setItem(COSName.TYPE, COSName.FONT);
+        font.setItem(COSName.SUBTYPE, COSName.TRUE_TYPE);
+        font.setName(COSName.BASE_FONT, "LiberationSans");
+        font.setItem(COSName.FONT_DESC, descriptor);
+        return font;
+    }
+
+    /**
+     * Counts the input streams created on the stream data, that is how many times an embedded
+     * font program is parsed.
+     */
+    private static final class CountingCOSStream extends COSStream
+    {
+        private int views;
+
+        @Override
+        public COSInputStream createInputStream() throws IOException
+        {
+            views++;
+            return super.createInputStream();
+        }
     }
 }
