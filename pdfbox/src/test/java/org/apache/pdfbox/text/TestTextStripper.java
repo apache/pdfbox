@@ -948,7 +948,8 @@ public class TestTextStripper extends TestCase
     {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         PDDocument doc1 = new PDDocument();
-        PDType1Font font = PDType1Font.HELVETICA;
+        // use a copy, the static font must not get the ToUnicode stream of this document
+        PDType1Font font = new PDType1Font(new COSDictionary(PDType1Font.HELVETICA.getCOSObject()));
         PDPage page = new PDPage();
         PDPageContentStream cs = new PDPageContentStream(doc1, page);
         cs.beginText();
