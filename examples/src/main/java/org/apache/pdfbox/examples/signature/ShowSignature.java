@@ -21,7 +21,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.security.DigestInputStream;
 import java.security.GeneralSecurityException;
 import java.security.InvalidAlgorithmParameterException;
@@ -267,29 +266,25 @@ public final class ShowSignature
                             throw new IOException("Missing subfilter for cert dictionary");
                         }
                         
-                        int[] byteRange = sig.getByteRange();
-                        if (byteRange.length != 4)
+                        try (RandomAccessReadBufferedFile raf = new RandomAccessReadBufferedFile(infile))
                         {
-                            System.err.println("Signature byteRange must have 4 items");
-                        }
-                        else
-                        {
-                            long fileLen = infile.length();
-                            long rangeMax = byteRange[2] + (long) byteRange[3];
-                            // multiply content length with 2 (because it is in hex in the PDF) and add 2 for < and >
-                            int contentLen = contents.length * 2 + 2;
-                            if (fileLen != rangeMax || byteRange[0] != 0 || byteRange[1] + contentLen != byteRange[2])
+                            if (!sig.isByteRangeValid(raf))
+                            {
+                                // the gap must contain exactly the /Contents value as a hex string,
+                                // see https://stackoverflow.com/questions/55049270
+                                System.err.println("Signature byte range is invalid, possible manipulation");
+                            }
+                            else if (sig.coversWholeDocument(raf))
+                            {
+                                System.out.println("Signature covers whole document");
+                            }
+                            else
                             {
                                 // a false result doesn't necessarily mean that the PDF is a fake
                                 // see this answer why:
                                 // https://stackoverflow.com/a/48185913/535646
                                 System.out.println("Signature does not cover whole document");
                             }
-                            else
-                            {
-                                System.out.println("Signature covers whole document");
-                            }
-                            checkContentValueWithFile(infile, byteRange, contents);
                         }
                     }
                 }
@@ -300,67 +295,6 @@ public final class ShowSignature
                 throw new IOException(ex);
             }
             System.out.println("Analyzed: " + args[1]);
-        }
-    }
-
-    private void checkContentValueWithFile(File file, int[] byteRange, byte[] contents) throws IOException
-    {
-        // https://stackoverflow.com/questions/55049270
-        // comment by mkl: check whether gap contains a hex value equal
-        // byte-by-byte to the Content value, to prevent attacker from using a literal string
-        // to allow extra space
-        try (RandomAccessReadBufferedFile raf = new RandomAccessReadBufferedFile(file))
-        {
-            raf.seek(byteRange[1]);
-            int c = raf.read();
-            if (c != '<')
-            {
-                System.err.println("'<' expected at offset " + byteRange[1] + ", but got " + (char) c);
-            }
-            byte[] contentFromFile = new byte[byteRange[2] - byteRange[1] - 2];
-            int contentLength = contentFromFile.length;
-            int contentBytesRead = raf.read(contentFromFile);
-            while (contentBytesRead > -1 && contentBytesRead < contentLength)
-            {
-                contentBytesRead += raf.read(contentFromFile,
-                        contentBytesRead,
-                        contentLength - contentBytesRead);
-            }
-            byte[] contentAsHex = Hex.getString(contents).getBytes(StandardCharsets.US_ASCII);
-            if (contentBytesRead != contentAsHex.length)
-            {
-                System.err.println("Raw content length from file is " +
-                        contentBytesRead +
-                        ", but internal content string in hex has length " +
-                        contentAsHex.length);
-            }
-            // Compare the two, we can't do byte comparison because of upper/lower case
-            // also check that it is really hex
-            for (int i = 0; i < contentBytesRead; ++i)
-            {
-                try
-                {
-                    if (Integer.parseInt(String.valueOf((char) contentFromFile[i]), 16) !=
-                        Integer.parseInt(String.valueOf((char) contentAsHex[i]), 16))
-                    {
-                        System.err.println("Possible manipulation at file offset " +
-                                (byteRange[1] + i + 1) + " in signature content");
-                        break;
-                    }
-                }
-                catch (NumberFormatException ex)
-                {
-                    System.err.println("Incorrect hex value");
-                    System.err.println("Possible manipulation at file offset " +
-                            (byteRange[1] + i + 1) + " in signature content");
-                    break;
-                }
-            }
-            c = raf.read();
-            if (c != '>')
-            {
-                System.err.println("'>' expected at offset " + byteRange[2] + ", but got " + (char) c);
-            }
         }
     }
 
