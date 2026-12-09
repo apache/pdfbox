@@ -60,49 +60,49 @@ final class FontMapperImpl implements FontMapper
         // substitutes for standard 14 fonts
         addSubstitutes("Courier",
                 new ArrayList<String>(Arrays.asList("CourierNew", "CourierNewPSMT", "LiberationMono",
-                        "NimbusMonL-Regu")));
+                        "Cousine-Regular", "NimbusMonL-Regu")));
         addSubstitutes("Courier-Bold",
                 new ArrayList<String>(Arrays.asList("CourierNewPS-BoldMT", "CourierNew-Bold",
-                        "LiberationMono-Bold", "NimbusMonL-Bold")));
+                        "LiberationMono-Bold", "Cousine-Bold", "NimbusMonL-Bold")));
         addSubstitutes("Courier-Oblique",
                 new ArrayList<String>(Arrays.asList("CourierNewPS-ItalicMT","CourierNew-Italic",
-                        "LiberationMono-Italic", "NimbusMonL-ReguObli")));
+                        "LiberationMono-Italic", "Cousine-Italic", "NimbusMonL-ReguObli")));
         addSubstitutes("Courier-BoldOblique",
-                new ArrayList<String>(Arrays.asList("CourierNewPS-BoldItalicMT",
-                        "CourierNew-BoldItalic", "LiberationMono-BoldItalic",
+                new ArrayList<String>(Arrays.asList("CourierNewPS-BoldItalicMT","CourierNew-BoldItalic",
+                        "LiberationMono-BoldItalic", "Cousine-BoldItalic",
                         "NimbusMonL-BoldObli")));
         addSubstitutes("Helvetica",
-                new ArrayList<String>(Arrays.asList("ArialMT", "Arial", "LiberationSans",
+                new ArrayList<String>(Arrays.asList("ArialMT", "Arial", "LiberationSans", "Arimo-Regular",
                         "NimbusSanL-Regu")));
         addSubstitutes("Helvetica-Bold",
-                new ArrayList<String>(Arrays.asList("Arial-BoldMT", "Arial-Bold",
-                        "LiberationSans-Bold", "NimbusSanL-Bold")));
+                new ArrayList<String>(Arrays.asList("Arial-BoldMT", "Arial-Bold", "LiberationSans-Bold",
+                        "Arimo-Bold", "NimbusSanL-Bold")));
         addSubstitutes("Helvetica-Oblique",
-                new ArrayList<String>(Arrays.asList("Arial-ItalicMT", "Arial-Italic",
-                        "Helvetica-Italic", "LiberationSans-Italic", "NimbusSanL-ReguItal")));
+                new ArrayList<String>(Arrays.asList("Arial-ItalicMT", "Arial-Italic", "Helvetica-Italic",
+                        "LiberationSans-Italic", "Arimo-Italic", "NimbusSanL-ReguItal")));
         addSubstitutes("Helvetica-BoldOblique",
                 new ArrayList<String>(Arrays.asList("Arial-BoldItalicMT", "Helvetica-BoldItalic",
-                        "LiberationSans-BoldItalic", "NimbusSanL-BoldItal")));
+                        "LiberationSans-BoldItalic", "Arimo-BoldItalic",
+                        "NimbusSanL-BoldItal")));
         addSubstitutes("Times-Roman",
-                new ArrayList<String>(Arrays.asList("TimesNewRomanPSMT", "TimesNewRoman",
-                        "TimesNewRomanPS", "LiberationSerif", "NimbusRomNo9L-Regu")));
+                new ArrayList<String>(Arrays.asList("TimesNewRomanPSMT", "TimesNewRoman", "TimesNewRomanPS",
+                        "LiberationSerif", "Tinos-Regular", "NimbusRomNo9L-Regu")));
         addSubstitutes("Times-Bold",
                 new ArrayList<String>(Arrays.asList("TimesNewRomanPS-BoldMT", "TimesNewRomanPS-Bold",
-                        "TimesNewRoman-Bold", "LiberationSerif-Bold",
+                        "TimesNewRoman-Bold", "LiberationSerif-Bold", "Tinos-Bold",
                         "NimbusRomNo9L-Medi")));
         addSubstitutes("Times-Italic",
-                new ArrayList<String>(Arrays.asList("TimesNewRomanPS-ItalicMT",
-                        "TimesNewRomanPS-Italic", "TimesNewRoman-Italic", "LiberationSerif-Italic",
+                new ArrayList<String>(Arrays.asList("TimesNewRomanPS-ItalicMT", "TimesNewRomanPS-Italic",
+                        "TimesNewRoman-Italic", "LiberationSerif-Italic", "Tinos-Italic",
                         "NimbusRomNo9L-ReguItal")));
         addSubstitutes("Times-BoldItalic",
-                new ArrayList<String>(Arrays.asList("TimesNewRomanPS-BoldItalicMT",
-                        "TimesNewRomanPS-BoldItalic", "TimesNewRoman-BoldItalic",
-                        "LiberationSerif-BoldItalic", "NimbusRomNo9L-MediItal")));
-        addSubstitutes("Symbol",
-                new ArrayList<String>(Arrays.asList("Symbol", "SymbolMT", "StandardSymL")));
-        addSubstitutes("ZapfDingbats", new ArrayList<String>(
-                Arrays.asList("ZapfDingbatsITCbyBT-Regular", "ZapfDingbatsITC", "Dingbats", 
-                        "MS-Gothic", "DejaVuSans")));
+                new ArrayList<String>(Arrays.asList("TimesNewRomanPS-BoldItalicMT", "TimesNewRomanPS-BoldItalic",
+                        "TimesNewRoman-BoldItalic", "LiberationSerif-BoldItalic",
+                        "Tinos-BoldItalic",
+                        "NimbusRomNo9L-MediItal")));
+        addSubstitutes("Symbol", new ArrayList<>(Arrays.asList("Symbol", "SymbolMT", "StandardSymL")));
+        addSubstitutes("ZapfDingbats", new ArrayList<>(Arrays.asList("ZapfDingbatsITCbyBT-Regular", 
+                        "ZapfDingbatsITC", "Dingbats", "MS-Gothic", "DejaVuSans")));
 
         // Acrobat also uses alternative names for Standard 14 fonts, which we map to those above
         // these include names such as "Arial" and "TimesNewRoman"
