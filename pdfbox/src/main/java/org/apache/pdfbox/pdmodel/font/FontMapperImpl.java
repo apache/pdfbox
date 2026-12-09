@@ -392,10 +392,12 @@ final class FontMapperImpl implements FontMapper
     /**
      * Finds a font with the given PostScript name, or a suitable substitute, or null.
      *
+     * @param format PFB, TTF or OTF
      * @param postScriptName PostScript font name
      */
     private FontBoxFont findFont(FontFormat format, String postScriptName)
     {
+        LOG.debug("findFont0: format '{}', postScriptName '{}'", format, postScriptName);
         // handle damaged PDFs, see PDFBOX-2884
         if (postScriptName == null)
         {
@@ -406,34 +408,38 @@ final class FontMapperImpl implements FontMapper
         getProvider();
 
         // first try to match the PostScript name
-        FontInfo info = getFont(format, postScriptName);
-        if (info != null)
+        FontInfo info1 = getFont(format, postScriptName);
+        if (info1 != null)
         {
-            return info.getFont();
+            LOG.debug("findFont1 (best found): ", info1.getPostScriptName());
+            return info1.getFont();
         }
 
         // remove hyphens (e.g. Arial-Black -> ArialBlack)
-        info = getFont(format, postScriptName.replace("-", ""));
-        if (info != null)
+        FontInfo info2 = getFont(format, postScriptName.replace("-", ""));
+        if (info2 != null)
         {
-            return info.getFont();
+            LOG.debug("findFont2 (found by removing '-'): {}", info2::getPostScriptName);
+            return info2.getFont();
         }
 
         // then try named substitutes
         for (String substituteName : getSubstitutes(postScriptName))
         {
-            info = getFont(format, substituteName);
-            if (info != null)
+            FontInfo info3 = getFont(format, substituteName);
+            if (info3 != null)
             {
-                return info.getFont();
+                LOG.debug("findFont3 (got a substitute): {}", info3::getPostScriptName);
+                return info3.getFont();
             }
         }
 
         // then try converting Windows names e.g. (ArialNarrow,Bold) -> (ArialNarrow-Bold)
-        info = getFont(format, postScriptName.replace(",", "-"));
-        if (info != null)
+        FontInfo info6 = getFont(format, postScriptName.replace(",", "-"));
+        if (info6 != null)
         {
-            return info.getFont();
+            LOG.debug("findFont4 (found by replacing ','): {}", info6::getPostScriptName);
+            return info6.getFont();
         }
 
         if (postScriptName.contains(","))
@@ -441,19 +447,22 @@ final class FontMapperImpl implements FontMapper
             postScriptName = postScriptName.substring(0, postScriptName.indexOf(","));
             // PDFBOX-5806: try cutting font style and getting the basefont
             // eg. for "Wingdings,Bolt" to "Wingding-Regular" (including the following step)
-            info = getFont(format, postScriptName);
-            if (info != null)
+            FontInfo info5 = getFont(format, postScriptName);
+            if (info5 != null)
             {
-                return info.getFont();
+                LOG.debug("findFont5 (found by replacing ','): {}", info5::getPostScriptName);
+                return info5.getFont();
             }
         }
 
         // try appending "-Regular", works for Wingdings on windows
-        info = getFont(format, postScriptName + "-Regular");
-        if (info != null)
+        info6 = getFont(format, postScriptName + "-Regular");
+        if (info6 != null)
         {
-            return info.getFont();
+            LOG.debug("findFont6 (found by adding '-Regular'): {}", info6::getPostScriptName);
+            return info6.getFont();
         }
+        LOG.debug("findFont6: fail");        
         // no matches
         return null;
     }
