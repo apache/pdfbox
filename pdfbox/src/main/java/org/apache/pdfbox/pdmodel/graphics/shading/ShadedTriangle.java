@@ -166,7 +166,7 @@ class ShadedTriangle
         else if (degree == 2)
         {
             Point tp = new Point((int) Math.round(p.getX()), (int) Math.round(p.getY()));
-            return line.linePoints.contains(tp);
+            return line.contains(tp);
         }
 
         /*
