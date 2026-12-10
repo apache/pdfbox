@@ -107,7 +107,7 @@ abstract class TriangleBasedShadingContext extends ShadingContext
             int degree = tri.getDeg();
             if (degree == 2)
             {
-                addLinePoints(tri.getLine(), array);
+                addLinePoints(tri.getLine().clip(deviceBounds), array);
             }
             else
             {
@@ -148,7 +148,7 @@ abstract class TriangleBasedShadingContext extends ShadingContext
 
     private void addLinePoints(Line line, int[][] array) throws IOException
     {
-        for (Point p : line.linePoints)
+        for (Point p : line.getLinePoints())
         {
             addValueToArray(p, evalFunctionAndConvertToRGB(line.calcColor(p)), array);
         }

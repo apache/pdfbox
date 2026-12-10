@@ -16,6 +16,8 @@
 package org.apache.pdfbox.pdmodel.graphics.shading;
 
 import java.awt.Point;
+import java.awt.Rectangle;
+import java.math.BigInteger;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -32,8 +34,6 @@ class Line
     private final float[] color0;
     private final float[] color1;
 
-    protected final Set<Point> linePoints; // all the points in this rasterized line
-
     /**
      * Constructor of class Line.
      *
@@ -48,7 +48,6 @@ class Line
         point1 = p1;
         color0 = c0.clone();
         color1 = c1.clone();
-        linePoints = calcLine(point0.x, point0.y, point1.x, point1.y);
     }
 
     /**
@@ -92,6 +91,48 @@ class Line
         }
         return points;
     }
+
+    /**
+     * Get the points of a line.
+     *
+     * @return all the points on the rasterized line.
+     */
+    Set<Point> getLinePoints()
+    {
+        return calcLine(point0.x, point0.y, point1.x, point1.y);
+    }
+
+    /**
+     * Create a new line object clipped by the device bounds (PDFBOX-6407).
+     *
+     * @param deviceBounds
+     * @return the new object.
+     */
+    Line clip(Rectangle deviceBounds)
+    {
+        Point p0 = new Point(Math.max(point0.x, deviceBounds.x),
+                             Math.max(point0.y, deviceBounds.y));
+        Point p1 = new Point(Math.min(point1.x, deviceBounds.x + deviceBounds.width), 
+                             Math.min(point1.y, deviceBounds.y + deviceBounds.height));
+        return new Line(p0, p1, color0, color1);
+    }
+
+    /**
+     * Tells whether point p lies on the infinite line through a and b. a and b must differ. (by
+     * Claude Sonnet 5.5.)
+     */
+    boolean contains(Point p)
+    {
+        // cast before subtracting, so that the differences can't overflow
+        long abx = (long) point1.x - point0.x;
+        long aby = (long) point1.y - point0.y;
+        long apx = (long) point1.x - point0.x;
+        long apy = (long) point1.y - point0.y;
+
+        // the products may not fit into a long
+        return BigInteger.valueOf(abx).multiply(BigInteger.valueOf(apy))
+                .equals(BigInteger.valueOf(aby).multiply(BigInteger.valueOf(apx)));
+   }
 
     /**
      * Calculate the color of a point on a rasterized line by linear
