@@ -558,14 +558,15 @@ public abstract class BaseParser
                         out.write(next);
                         break;
                     case ASCII_LF:
+                        // a backslash before an end-of-line marker continues the string on the
+                        // next line; only this end-of-line marker is dropped (7.3.4.2)
+                        break;
                     case ASCII_CR:
-                        //this is a break in the line so ignore it and the newline and continue
                         c = source.read();
-                        while( isEOL(c) && c != -1)
+                        if (c != ASCII_LF)
                         {
-                            c = source.read();
+                            nextc = c;
                         }
-                        nextc = c;
                         break;
                     case '0':
                     case '1':
@@ -613,6 +614,16 @@ public abstract class BaseParser
                         // dropping the backslash
                         // see 7.3.4.2 Literal Strings for further information
                         out.write(next);
+                }
+            }
+            else if (ch == ASCII_CR)
+            {
+                // an unescaped end-of-line marker (CR, LF or CR LF) is read as a single LF (7.3.4.2)
+                out.write(ASCII_LF);
+                c = source.read();
+                if (c != ASCII_LF)
+                {
+                    nextc = c;
                 }
             }
             else
