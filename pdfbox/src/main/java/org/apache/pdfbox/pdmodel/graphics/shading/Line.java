@@ -126,8 +126,8 @@ class Line
         // cast before subtracting, so that the differences can't overflow
         long abx = (long) point1.x - point0.x;
         long aby = (long) point1.y - point0.y;
-        long apx = (long) point1.x - point0.x;
-        long apy = (long) point1.y - point0.y;
+        long apx = (long) p.x - point0.x;
+        long apy = (long) p.y - point0.y;
 
         // the products may not fit into a long
         return BigInteger.valueOf(abx).multiply(BigInteger.valueOf(apy))
