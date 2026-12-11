@@ -31,7 +31,6 @@ import java.util.Random;
 
 import org.apache.pdfbox.filter.Filter;
 import org.apache.pdfbox.filter.FilterFactory;
-import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.io.ScratchFile;
 import org.junit.jupiter.api.Assertions;
@@ -242,7 +241,7 @@ class TestCOSStream
             {
                 try (InputStream in = stream.createInputStream())
                 {
-                    assertTrue(Arrays.equals(data, IOUtils.toByteArray(in)), "round " + i);
+                    assertTrue(Arrays.equals(data, in.readAllBytes()), "round " + i);
                 }
             }
         }

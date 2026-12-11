@@ -32,7 +32,6 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSString;
-import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -58,7 +57,7 @@ class COSWriterSignatureTest
 
     private static final SignatureInterface SIGNER = content ->
     {
-        IOUtils.toByteArray(content);
+        content.readAllBytes();
         return SIGNATURE_BYTES;
     };
 

@@ -29,7 +29,6 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -62,7 +61,7 @@ class PDSignatureTest
             signature.setSubFilter(PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED);
             doc.addSignature(signature, content ->
             {
-                IOUtils.toByteArray(content);
+                content.readAllBytes();
                 return SIGNATURE_BYTES;
             });
             baos.reset();

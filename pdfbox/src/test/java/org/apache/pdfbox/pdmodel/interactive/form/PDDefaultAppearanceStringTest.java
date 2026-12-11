@@ -30,7 +30,6 @@ import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.cos.COSString;
-import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
@@ -200,7 +199,7 @@ class PDDefaultAppearanceStringTest
                 "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf");
              OutputStream out = fontFile.createOutputStream())
         {
-            out.write(IOUtils.toByteArray(in));
+            out.write(in.readAllBytes());
         }
         COSDictionary descriptor = new COSDictionary();
         descriptor.setItem(COSName.TYPE, COSName.FONT_DESC);
