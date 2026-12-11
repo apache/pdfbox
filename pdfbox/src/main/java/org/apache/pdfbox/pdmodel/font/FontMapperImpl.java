@@ -411,7 +411,7 @@ final class FontMapperImpl implements FontMapper
         FontInfo info1 = getFont(format, postScriptName);
         if (info1 != null)
         {
-            LOG.debug("findFont1 (best found): ", info1.getPostScriptName());
+            LOG.debug("findFont1 (best found): {}", info1.getPostScriptName());
             return info1.getFont();
         }
 
