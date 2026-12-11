@@ -92,7 +92,7 @@ public final class PDDeviceNAttributes
             {
                 COSBase value = colorants.getItem(name); // don't dereference, for resource cache
                 PDColorSpace colorspace = PDColorSpace.create(value, resources);
-                if (colorspace instanceof PDSeparation)
+                if (!(colorspace instanceof PDSeparation))
                 {
                     throw new IOException("Colorant most be a separation colorspace, but is " +
                             colorspace.getClass().getSimpleName());
