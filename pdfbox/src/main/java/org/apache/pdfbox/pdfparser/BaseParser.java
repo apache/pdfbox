@@ -499,8 +499,12 @@ public abstract class BaseParser
                     nextChar + "' at offset " + source.getPosition());
         }
         
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        return new COSString(readLiteralString());
+    }
 
+    byte[] readLiteralString() throws IOException
+    {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
         // This is the number of braces read
         int braces = 1;
         int c = source.read();
@@ -628,7 +632,8 @@ public abstract class BaseParser
         {
             source.rewind(1);
         }
-        return new COSString(out.toByteArray());
+        byte [] s = out.toByteArray();
+        return s;
     }
 
     /**
