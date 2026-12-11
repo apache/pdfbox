@@ -185,9 +185,9 @@ final class SampledImageReader
         final int height = (int) Math.ceil(clipped.getHeight() / subsampling);
         final int bitsPerComponent = pdImage.getBitsPerComponent();
 
-        if (width <= 0 || height <= 0 || pdImage.getWidth() <= 0 || pdImage.getHeight() <= 0)
+        if (width <= 0 || height <= 0 || pdImage.getWidth() <= 0 || pdImage.getHeight() <= 0 || bitsPerComponent <= 0)
         {
-            throw new IOException("image width and height must be positive");
+            throw new IOException("image width, height and bitsPerComponent must be positive");
         }
 
         try
@@ -239,9 +239,9 @@ final class SampledImageReader
         final int height = pdImage.getHeight();
         final int bitsPerComponent = pdImage.getBitsPerComponent();
 
-        if (width <= 0 || height <= 0)
+        if (width <= 0 || height <= 0 || bitsPerComponent <= 0)
         {
-            throw new IOException("image width and height must be positive");
+            throw new IOException("image width, height and bitsPerComponent must be positive");
         }
 
         try
