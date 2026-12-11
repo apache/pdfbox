@@ -82,8 +82,14 @@ public final class PDDeviceNAttributes
         {
             for (COSName name : colorants.keySet())
             {
-                COSBase value = colorants.getDictionaryObject(name);
-                actuals.put(name.getName(), (PDSeparation) PDColorSpace.create(value, resources));
+                COSBase value = colorants.getItem(name); // don't dereference, for resource cache
+                PDColorSpace colorspace = PDColorSpace.create(value, resources);
+                if (colorspace instanceof PDSeparation)
+                {
+                    throw new IOException("Colorant most be a separation colorspace, but is " +
+                            colorspace.getClass().getSimpleName());
+                }
+                actuals.put(name.getName(), (PDSeparation) colorspace);
             }
         }
         return new COSDictionaryMap<String, PDSeparation>(actuals, colorants);
