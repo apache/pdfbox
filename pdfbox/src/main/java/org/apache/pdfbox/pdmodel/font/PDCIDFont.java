@@ -77,6 +77,7 @@ public abstract class PDCIDFont implements COSObjectable, PDFontLike, PDVectorFo
         this.dict = fontDictionary;
         this.parent = parent;
         readWidths();
+        readDW2();
         readVerticalDisplacements();
     }
 
@@ -146,7 +147,7 @@ public abstract class PDCIDFont implements COSObjectable, PDFontLike, PDVectorFo
         }
     }
 
-    private void readVerticalDisplacements()
+    private void readDW2()
     {
         // default position vector and vertical displacement vector
         COSArray dw2Array = dict.getCOSArray(COSName.DW2);
@@ -160,7 +161,10 @@ public abstract class PDCIDFont implements COSObjectable, PDFontLike, PDVectorFo
                 dw2[1] = ((COSNumber) base1).floatValue();
             }
         }
+    }
 
+    private void readVerticalDisplacements()
+    {
         // vertical metrics for individual CIDs.
         COSArray w2Array = dict.getCOSArray(COSName.W2);
         if (w2Array == null)
