@@ -19,6 +19,9 @@ import java.io.IOException;
 import java.util.List;
 import org.apache.pdfbox.contentstream.operator.Operator;
 import org.apache.pdfbox.contentstream.operator.OperatorName;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -105,6 +108,31 @@ class PDFStreamParserTest
         IOException ex =
                 assertThrows(IOException.class, () -> testInlineImage2ops("BI/IB/IB BI/ BI", "", ""));
         assertEquals("Nested '" + OperatorName.BEGIN_INLINE_IMAGE + "' operator not allowed at offset 11, first: 2", ex.getMessage());
+    }
+
+    /**
+     * PDFBOX-6412: Test EI at the end of a partial content stream.
+     *
+     * @throws IOException 
+     */
+    @Test
+    void testPDFBox6412() throws IOException
+    {
+        try (PDDocument doc = new PDDocument())
+        {
+            PDPage page = new PDPage();
+            try (PDPageContentStream cs1 = new PDPageContentStream(doc, page))
+            {
+                cs1.appendRawCommands("BI\n/W 90 /H 20 /BPC 1 /CS /G ID\n12345EI");
+            }
+            new PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, false).close();
+            PDFStreamParser parser = new PDFStreamParser(page);
+            List<Object> list = parser.parse();
+            assertEquals(1, list.size());
+            Operator op = (Operator) list.get(0);
+            assertEquals(4, op.getImageParameters().size());
+            assertEquals(5, op.getImageData().length);
+        }
     }
 
     // checks whether there are two operators, one inline image and the named operator
