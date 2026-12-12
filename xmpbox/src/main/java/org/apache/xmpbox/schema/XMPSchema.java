@@ -962,20 +962,26 @@ public class XMPSchema extends AbstractStructuredType
     public void reorganizeAltOrder(ComplexPropertyContainer alt)
     {
         Iterator<AbstractField> it = alt.getAllProperties().iterator();
-        AbstractField xdefault = null;
         boolean xdefaultFound = false;
         // If alternatives contains x-default in first value
-        if (it.hasNext() && XmpConstants.X_DEFAULT.equals(it.next().getAttribute(XmpConstants.LANG_NAME).getValue()))
+        if (!it.hasNext())
+        {
+            return;
+        }
+        AbstractField af = it.next();
+        Attribute langAttribute = af.getAttribute(XmpConstants.LANG_NAME);
+        if (langAttribute != null && XmpConstants.X_DEFAULT.equals(langAttribute.getValue()))
         {
             return;
         }
         // Find the xdefault definition
         while (it.hasNext() && !xdefaultFound)
         {
-            xdefault = it.next();
-            if (XmpConstants.X_DEFAULT.equals(xdefault.getAttribute(XmpConstants.LANG_NAME).getValue()))
+            af = it.next();
+            langAttribute = af.getAttribute(XmpConstants.LANG_NAME);
+            if (langAttribute != null && XmpConstants.X_DEFAULT.equals(langAttribute.getValue()))
             {
-                alt.removeProperty(xdefault);
+                alt.removeProperty(af);
                 xdefaultFound = true;
             }
         }
@@ -984,7 +990,7 @@ public class XMPSchema extends AbstractStructuredType
             it = alt.getAllProperties().iterator();
             List<AbstractField> reordered = new ArrayList<AbstractField>();
             List<AbstractField> toDelete = new ArrayList<AbstractField>();
-            reordered.add(xdefault);
+            reordered.add(af);
             while (it.hasNext())
             {
                 AbstractField tmp = it.next();
