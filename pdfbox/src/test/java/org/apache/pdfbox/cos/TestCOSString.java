@@ -155,6 +155,9 @@ class TestCOSString extends TestCOSBase
 
         COSString fourtyTwo = COSString.parseHex(" 3432 ");
         assertEquals("42", fourtyTwo.getString());
+
+        COSString ab = COSString.parseHex("  4142  ");
+        assertEquals("AB", ab.getString());
     }
 
     /**
