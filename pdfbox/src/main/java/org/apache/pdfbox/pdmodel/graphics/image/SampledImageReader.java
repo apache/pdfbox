@@ -24,6 +24,7 @@ import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferByte;
 import java.awt.image.Raster;
+import java.awt.image.RasterFormatException;
 import java.awt.image.WritableRaster;
 import java.io.IOException;
 import java.io.InputStream;
@@ -197,11 +198,6 @@ final class SampledImageReader
         final int height = (int) Math.ceil(clipped.getHeight() / subsampling);
         final int bitsPerComponent = pdImage.getBitsPerComponent();
 
-        if (width <= 0 || height <= 0 || pdImage.getWidth() <= 0 || pdImage.getHeight() <= 0 || bitsPerComponent <= 0)
-        {
-            throw new IOException("image width, height and bitsPerComponent must be positive");
-        }
-
         try
         {
             if (bitsPerComponent == 1 && colorKey == null && numComponents == 1)
@@ -233,6 +229,10 @@ final class SampledImageReader
         {
             throw new IOException(ex);
         }
+        catch (RasterFormatException ex)
+        {
+            throw new IOException(ex);
+        }
     }
 
     /**
@@ -255,11 +255,6 @@ final class SampledImageReader
         final int height = pdImage.getHeight();
         final int bitsPerComponent = pdImage.getBitsPerComponent();
 
-        if (width <= 0 || height <= 0 || bitsPerComponent <= 0)
-        {
-            throw new IOException("image width, height and bitsPerComponent must be positive");
-        }
-
         try
         {
             int dataBufferType = DataBuffer.TYPE_BYTE;
@@ -277,6 +272,10 @@ final class SampledImageReader
             throw new IOException(ex);
         }
         catch (IllegalArgumentException ex)
+        {
+            throw new IOException(ex);
+        }
+        catch (RasterFormatException ex)
         {
             throw new IOException(ex);
         }
