@@ -931,6 +931,11 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
     @Override
     protected void processTextPosition(TextPosition text)
     {
+        processTextPosition(text, overlappingTextFilter);
+    }
+
+    void processTextPosition(TextPosition text, OverlappingTextFilter filter)
+    {
         if (actualText != null)
         {
             if (firstActualTextPosition)
@@ -944,8 +949,20 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
                 text.setUnicode("");
             }
         }
-        boolean showCharacter = !suppressDuplicateOverlappingText || actualText != null
-                || overlappingTextFilter.accept(text);
+        boolean showCharacter = true;
+        if (suppressDuplicateOverlappingText && actualText == null)
+        {
+            showCharacter = filter.accept(text);
+            if (showCharacter && filter != overlappingTextFilter)
+            {
+                // A diacritic merge in one region must not change the glyph in another region.
+                text = new TextPosition(text.getRotation(), text.getPageWidth(), text.getPageHeight(),
+                        text.getTextMatrix(), text.getEndX(), text.getEndY(), text.getHeight(),
+                        text.getIndividualWidths()[0], text.getWidthOfSpace(), text.getUnicode(),
+                        text.getCharacterCodes(), text.getFont(), text.getFontSize(),
+                        (int) text.getFontSizeInPt());
+            }
+        }
         if (showCharacter)
         {
             // if we are showing the character then we need to determine which article it belongs to

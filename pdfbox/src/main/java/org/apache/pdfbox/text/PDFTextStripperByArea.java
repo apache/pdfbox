@@ -37,6 +37,7 @@ public class PDFTextStripperByArea extends PDFTextStripper
     private final Map<String, ArrayList<List<TextPosition>>> regionCharacterList
             = new HashMap<>();
     private final Map<String, StringWriter> regionText = new HashMap<>();
+    private final Map<String, OverlappingTextFilter> regionFilters = new HashMap<>();
 
     /**
      * Constructor.
@@ -125,6 +126,21 @@ public class PDFTextStripperByArea extends PDFTextStripper
         processPage(page);
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void processPage(PDPage page) throws IOException
+    {
+        try
+        {
+            super.processPage(page);
+        }
+        finally
+        {
+            regionFilters.clear();
+        }
+    }
     
     /**
      * {@inheritDoc}
@@ -137,7 +153,9 @@ public class PDFTextStripperByArea extends PDFTextStripper
             if (rect.contains(text.getX(), text.getY()))
             {
                 charactersByArticle = regionCharacterList.get(key);
-                super.processTextPosition(text);
+                OverlappingTextFilter filter = regionFilters.computeIfAbsent(key,
+                        name -> new OverlappingTextFilter());
+                super.processTextPosition(text, filter);
             }
         });
     }
