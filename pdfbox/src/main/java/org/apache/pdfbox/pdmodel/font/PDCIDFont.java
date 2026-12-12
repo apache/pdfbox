@@ -198,57 +198,60 @@ public abstract class PDCIDFont implements COSObjectable
 
         // vertical metrics for individual CIDs.
         COSArray w2Array = dict.getCOSArray(COSName.W2);
-        if (w2Array != null)
+        if (w2Array == null)
         {
-            for (int i = 0; i < w2Array.size() - 1; i++)
+            return;
+        }
+        int i = 0;
+        while (i < w2Array.size() - 1)
+        {
+            COSBase base = w2Array.getObject(i);
+            if (!(base instanceof COSNumber))
             {
-                COSBase base = w2Array.getObject(i);
-                if (!(base instanceof COSNumber))
+                continue;
+            }
+            COSNumber c = (COSNumber) base;
+            COSBase next = w2Array.getObject(++i);
+            if (next instanceof COSArray)
+            {
+                COSArray array = (COSArray)next;
+                for (int j = 0; j < array.size() - 2; j++)
                 {
-                    continue;
-                }
-                COSNumber c = (COSNumber) base;
-                COSBase next = w2Array.getObject(++i);
-                if (next instanceof COSArray)
-                {
-                    COSArray array = (COSArray)next;
-                    for (int j = 0; j < array.size() - 2; j++)
-                    {
-                        int cid = c.intValue() + j / 3;
-                        COSBase w1y = array.getObject(j);
-                        COSBase v1x = array.getObject(++j);
-                        COSBase v1y = array.getObject(++j);
-                        if (!(w1y instanceof COSNumber && v1x instanceof COSNumber && v1y instanceof COSNumber))
-                        {
-                            LOG.warn("Expected three numbers, got {}, {}, and {}", w1y, v1x, v1y);
-                            break;
-                        }
-                        verticalDisplacementY.put(cid, ((COSNumber) w1y).floatValue());
-                        positionVectors.put(cid, new Vector(((COSNumber) v1x).floatValue(), ((COSNumber) v1y).floatValue()));
-                    }
-                }
-                else if (next instanceof COSNumber)
-                {
-                    if (i + 3 >= w2Array.size())
-                    {
-                        LOG.warn("Aborting read of 3 elements of /W2 table at index {} with size {}", i, w2Array.size());
-                        break;
-                    }
-                    int first = c.intValue();
-                    int last = ((COSNumber) next).intValue();
-                    COSBase w1y = w2Array.getObject(++i);
-                    COSBase v1x = w2Array.getObject(++i);
-                    COSBase v1y = w2Array.getObject(++i);
+                    int cid = c.intValue() + j / 3;
+                    COSBase w1y = array.getObject(j);
+                    COSBase v1x = array.getObject(++j);
+                    COSBase v1y = array.getObject(++j);
                     if (!(w1y instanceof COSNumber && v1x instanceof COSNumber && v1y instanceof COSNumber))
                     {
                         LOG.warn("Expected three numbers, got {}, {}, and {}", w1y, v1x, v1y);
                         break;
                     }
-                    displacementRanges.add(new VerticalDisplacementRange(first, last,
-                            new Vector(((COSNumber) v1x).floatValue(), ((COSNumber) v1y).floatValue()),
-                            ((COSNumber) w1y).floatValue()));
+                    verticalDisplacementY.put(cid, ((COSNumber) w1y).floatValue());
+                    positionVectors.put(cid, new Vector(((COSNumber) v1x).floatValue(), ((COSNumber) v1y).floatValue()));
                 }
             }
+            else if (next instanceof COSNumber)
+            {
+                if (i + 3 >= w2Array.size())
+                {
+                    LOG.warn("Aborting read of 3 elements of /W2 table at index {} with size {}", i, w2Array.size());
+                    break;
+                }
+                int first = c.intValue();
+                int last = ((COSNumber) next).intValue();
+                COSBase w1y = w2Array.getObject(++i);
+                COSBase v1x = w2Array.getObject(++i);
+                COSBase v1y = w2Array.getObject(++i);
+                if (!(w1y instanceof COSNumber && v1x instanceof COSNumber && v1y instanceof COSNumber))
+                {
+                    LOG.warn("Expected three numbers, got {}, {}, and {}", w1y, v1x, v1y);
+                    break;
+                }
+                displacementRanges.add(new VerticalDisplacementRange(first, last,
+                        new Vector(((COSNumber) v1x).floatValue(), ((COSNumber) v1y).floatValue()),
+                        ((COSNumber) w1y).floatValue()));
+            }
+            ++i;
         }
     }
 
