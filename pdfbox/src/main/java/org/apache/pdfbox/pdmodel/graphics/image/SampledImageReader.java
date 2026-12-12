@@ -49,7 +49,9 @@ import org.apache.pdfbox.pdmodel.graphics.color.PDIndexed;
 final class SampledImageReader
 {
     private static final Log LOG = LogFactory.getLog(SampledImageReader.class);
-    
+
+    private static final String SYSPROP_IMAGE_SIZE = "org.apache.pdfbox.pdmodel.graphics.image.maximagesize";
+
     private SampledImageReader()
     {
     }
@@ -185,6 +187,30 @@ final class SampledImageReader
         final int width = (int) Math.ceil(clipped.getWidth() / subsampling);
         final int height = (int) Math.ceil(clipped.getHeight() / subsampling);
         final int bitsPerComponent = pdImage.getBitsPerComponent();
+
+        long maxBytes = 1_000_000_000L;
+        String sysProp = System.getProperty(SYSPROP_IMAGE_SIZE);
+        if (sysProp != null)
+        {
+            try
+            {
+                long parsed = Long.parseLong(sysProp);
+                if (parsed > 0)
+                {
+                    maxBytes = parsed;
+                }
+                // else ignore zero/negative values
+            }
+            catch (NumberFormatException e)
+            {
+                // ignore invalid value, keep default
+            }
+        }
+        if (width * height * (long) numComponents > maxBytes)
+        {
+            throw new IOException("Image storage size (" + width + " x " + height + " x " + numComponents +
+                    ") larger than " + maxBytes + "; increase " + SYSPROP_IMAGE_SIZE + " to override");
+        }
 
         try
         {
