@@ -951,8 +951,9 @@ class TestTextStripper
     }
 
     /**
-     * Test that in a word that has both text from an /ActualText and other text, only the other
-     * text is normalized: the ActualText isn't reordered, and a ligature is decomposed.
+     * Test words that have both text from an /ActualText and other text: a right-to-left ActualText
+     * keeps its order, a ligature is decomposed, and a right-to-left line with an ActualText on one
+     * digit is still converted to logical order as a whole.
      *
      * @throws IOException
      */
@@ -980,19 +981,35 @@ class TestTextStripper
                 cs.showText("x");
                 cs.endMarkedContent();
                 cs.showText("b");
+                cs.newLineAtOffset(0, -20);
+                // a right-to-left line in visual order (Hebrew "year 1980") with an ActualText
+                // on one digit, like in the real-world files from PDFBOX-6365
+                cs.showText("19");
+                cs.beginMarkedContent(COSName.SPAN, createActualText("8"));
+                cs.showText("8");
+                cs.endMarkedContent();
+                cs.showText("0 cde");
                 cs.endText();
             }
             doc.addPage(page);
 
-            // map "b" to the "fi" ligature (U+FB01)
+            // map "b" to the "fi" ligature (U+FB01) and "cde" to Hebrew he, nun and shin
             String cmap = "/CIDInit /ProcSet findresource begin\n"
                     + "12 dict begin\n"
                     + "begincmap\n"
                     + "/CMapName /Test def\n"
                     + "1 begincodespacerange <00> <FF> endcodespacerange\n"
-                    + "3 beginbfchar\n"
+                    + "11 beginbfchar\n"
+                    + "<20> <0020>\n"
+                    + "<30> <0030>\n"
+                    + "<31> <0031>\n"
+                    + "<38> <0038>\n"
+                    + "<39> <0039>\n"
                     + "<61> <0061>\n"
                     + "<62> <FB01>\n"
+                    + "<63> <05D4>\n"
+                    + "<64> <05E0>\n"
+                    + "<65> <05E9>\n"
                     + "<78> <0078>\n"
                     + "endbfchar\n"
                     + "endcmap\n"
@@ -1014,7 +1031,7 @@ class TestTextStripper
             PDFTextStripper localStripper = new PDFTextStripper();
             localStripper.setLineSeparator("\n");
             localStripper.setPageEnd("\n");
-            assertEquals("aאב\nXfi\n", localStripper.getText(doc));
+            assertEquals("aאב\nXfi\nשנה 1980\n", localStripper.getText(doc));
         }
     }
 
