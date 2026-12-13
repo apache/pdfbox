@@ -207,6 +207,13 @@ public abstract class PDColorSpace implements COSObjectable
                 }
                 else
                 {
+                    // uncolored pattern colorspace
+                    COSBase underlying = array.getObject(1);
+                    if (underlying instanceof COSArray && ((COSArray) underlying).size() >= 1 &&
+                        COSName.PATTERN.equals(((COSArray) underlying).getObject(0)))
+                    {
+                        throw new IOException("illegal underlying colour space for Pattern: Pattern");
+                    }
                     return new PDPattern(resources, PDColorSpace.create(array.get(1)));
                 }
             }
