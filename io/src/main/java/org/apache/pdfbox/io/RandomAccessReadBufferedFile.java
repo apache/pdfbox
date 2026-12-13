@@ -203,6 +203,41 @@ public class RandomAccessReadBufferedFile implements RandomAccessRead
         fileOffset++;
         return curPage.get(offsetWithinPage++) & 0xff;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int peek() throws IOException
+    {
+        checkClosed();
+        // the parsers call it for many bytes: read the next byte of the current page directly
+        // instead of reading it and seeking back
+        if (fileOffset < fileLength && offsetWithinPage >= 0 && offsetWithinPage < PAGE_SIZE)
+        {
+            return curPage.get(offsetWithinPage) & 0xff;
+        }
+        return RandomAccessRead.super.peek();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void rewind(int bytes) throws IOException
+    {
+        checkClosed();
+        if (bytes >= 0 && bytes <= offsetWithinPage)
+        {
+            // the new position is in the current page
+            offsetWithinPage -= bytes;
+            fileOffset -= bytes;
+        }
+        else
+        {
+            seek(fileOffset - bytes);
+        }
+    }
     
     @Override
     public int read( byte[] b, int off, int len ) throws IOException

@@ -283,6 +283,19 @@ public class NonSeekableRandomAccessReadInputStream implements RandomAccessRead
     }
 
     @Override
+    public int peek() throws IOException
+    {
+        checkClosed();
+        // the parsers call it for many bytes: read the next byte of the current buffer directly
+        // instead of reading it and rewinding
+        if (!isEOF && currentBufferPointer < bufferBytes[CURRENT])
+        {
+            return buffers[CURRENT][currentBufferPointer] & 0xFF;
+        }
+        return RandomAccessRead.super.peek();
+    }
+
+    @Override
     public void rewind(int bytes) throws IOException
     {
         // check if the rewind operation is limited to the current buffer
