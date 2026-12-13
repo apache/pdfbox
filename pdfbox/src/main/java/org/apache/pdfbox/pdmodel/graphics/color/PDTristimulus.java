@@ -81,7 +81,7 @@ public final class PDTristimulus implements COSObjectable
      */
     public float getX()
     {
-        return ((COSNumber) values.getObject(0)).floatValue();
+        return getValue(0);
     }
 
     /**
@@ -99,7 +99,7 @@ public final class PDTristimulus implements COSObjectable
      */
     public float getY()
     {
-        return ((COSNumber) values.getObject(1)).floatValue();
+        return getValue(1);
     }
 
     /**
@@ -117,7 +117,7 @@ public final class PDTristimulus implements COSObjectable
      */
     public float getZ()
     {
-        return ((COSNumber) values.getObject(2)).floatValue();
+        return getValue(2);
     }
 
     /**
@@ -127,5 +127,18 @@ public final class PDTristimulus implements COSObjectable
     public void setZ(float z)
     {
         values.set(2, new COSFloat(z));
+    }
+
+    // returns 0 if the value is missing or not a number
+    private float getValue(int index)
+    {
+        COSBase value = index < values.size() ? values.getObject(index) : null;
+        return value instanceof COSNumber ? ((COSNumber) value).floatValue() : 0;
+    }
+
+    @Override
+    public String toString()
+    {
+        return "PDTristimulus{" + getX() + ", " + getY() + ", " + getZ() + '}';
     }
 }
