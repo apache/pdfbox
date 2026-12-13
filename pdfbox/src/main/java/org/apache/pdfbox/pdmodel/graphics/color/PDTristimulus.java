@@ -80,7 +80,7 @@ public final class PDTristimulus implements COSObjectable
      */
     public float getX()
     {
-        return ((COSNumber)values.get(0)).floatValue();
+        return ((COSNumber) values.getObject(0)).floatValue();
     }
 
     /**
@@ -98,7 +98,7 @@ public final class PDTristimulus implements COSObjectable
      */
     public float getY()
     {
-        return ((COSNumber)values.get(1)).floatValue();
+        return ((COSNumber) values.getObject(1)).floatValue();
     }
 
     /**
@@ -116,7 +116,7 @@ public final class PDTristimulus implements COSObjectable
      */
     public float getZ()
     {
-        return ((COSNumber)values.get(2)).floatValue();
+        return ((COSNumber) values.getObject(2)).floatValue();
     }
 
     /**
