@@ -20,7 +20,9 @@ import java.io.IOException;
 import java.lang.ref.SoftReference;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -51,6 +53,11 @@ public final class PDResources implements COSObjectable
 {
     private final COSDictionary resources;
     private final ResourceCache cache;
+
+    // names of the color spaces being created right now, used to detect recursions
+    // maps added by Claude Sonnet 5.5 to detect names that refer to each other (CS0 → CS1 → CS0)
+    private final Set<COSName> pendingColorSpaces = new HashSet<COSName>();
+    private final Set<COSName> pendingDefaultColorSpaces = new HashSet<COSName>();
     
     // PDFBOX-3442 cache fonts that are not indirect objects, as these aren't cached in ResourceCache
     // and this would result in huge memory footprint in text extraction
@@ -217,16 +224,33 @@ public final class PDResources implements COSObjectable
             }
         }
 
+        // The same name may be in progress twice without being a recursion: once requested
+        // directly and once as a default color space. Example: /DefaultRGB is /DeviceRGB and
+        // is used by name, so creating it looks up /DefaultRGB again, with wasDefault = true.
+        // Only a second request with the same wasDefault value is a recursion.
+        Set<COSName> pending = wasDefault ? pendingDefaultColorSpaces : pendingColorSpaces;
+        if (!pending.add(name))
+        {
+            throw new IOException("Recursion in color space: " + name.getName());
+        }
+
         // get the instance
         PDColorSpace colorSpace;
-        COSBase object = get(COSName.COLORSPACE, name);
-        if (object != null)
+        try
         {
-            colorSpace = PDColorSpace.create(object, this, wasDefault);
+            COSBase object = get(COSName.COLORSPACE, name);
+            if (object != null)
+            {
+                colorSpace = PDColorSpace.create(object, this, wasDefault);
+            }
+            else
+            {
+                colorSpace = PDColorSpace.create(name, this, wasDefault);
+            }
         }
-        else
+        finally
         {
-            colorSpace = PDColorSpace.create(name, this, wasDefault);
+            pending.remove(name);
         }
 
         // we can't cache PDPattern, because it holds page resources, see PDFBOX-2370

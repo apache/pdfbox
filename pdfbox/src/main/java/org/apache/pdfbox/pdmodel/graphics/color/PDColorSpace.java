@@ -148,7 +148,7 @@ public abstract class PDColorSpace implements COSObjectable
                 {
                     throw new MissingResourceException("Missing color space: " + name.getName());
                 }
-                return resources.getColorSpace(name);
+                return resources.getColorSpace(name, wasDefault);
             }
             else
             {
