@@ -212,6 +212,7 @@ public abstract class PDCIDFont implements COSObjectable
             COSBase base = w2Array.getObject(i);
             if (!(base instanceof COSNumber))
             {
+                ++i;
                 continue;
             }
             COSNumber c = (COSNumber) base;
