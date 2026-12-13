@@ -96,12 +96,22 @@ public class PDDeviceN extends PDSpecialColorSpace
     public PDDeviceN(COSArray deviceN, PDResources resources) throws IOException
     {
         array = deviceN;
-        alternateColorSpace = PDColorSpace.create(array.getObject(ALTERNATE_CS), resources);
+        checkAlternateColorSpace();
+        // don't call getObject(), we want to pass a reference if possible to profit from caching
+        alternateColorSpace = PDColorSpace.create(array.get(ALTERNATE_CS), resources);
+        if (alternateColorSpace instanceof PDSpecialColorSpace)
+        {
+            throw new IOException("Illegal DeviceN alternate colorspace: " + alternateColorSpace.getName());
+        }
         tintTransform = PDFunction.create(array.getObject(TINT_TRANSFORM));
 
         if (array.size() > DEVICEN_ATTRIBUTES)
         {
-            attributes = new PDDeviceNAttributes((COSDictionary)array.getObject(DEVICEN_ATTRIBUTES));
+            COSBase base = array.getObject(DEVICEN_ATTRIBUTES);
+            if (base instanceof COSDictionary)
+            {
+                attributes = new PDDeviceNAttributes((COSDictionary) array.getObject(DEVICEN_ATTRIBUTES));
+            }
         }
         List<String> colorantNames = getColorantNames();
         initColorConversionCache(colorantNames, resources);
@@ -114,6 +124,28 @@ public class PDDeviceN extends PDSpecialColorSpace
             initial[i] = 1;
         }
         initialColor = new PDColor(initial, this);
+    }
+
+    // PDFBOX-6421: early check needed to avoid stack overflow
+    // The alternateSpace parameter shall be an array or name object that identifies the
+    // alternate colour space, which may be any device or CIE-based colour space but may not be
+    // another special colour space (Pattern, Indexed, Separation, or DeviceN).
+    private void checkAlternateColorSpace() throws IOException
+    {
+        if (array.size() != 4 && array.size() != 5)
+        {
+            throw new IOException("The array of a DeviceN colorspace must have 4 or 5 elements");
+        }
+        COSBase obj2 = array.getObject(ALTERNATE_CS);
+        if (obj2 instanceof COSArray && ((COSArray) obj2).size() >= 1)
+        {
+            COSBase obj0 = ((COSArray) obj2).getObject(0);
+            if (COSName.INDEXED.equals(obj0) || COSName.PATTERN.equals(obj0) ||
+                COSName.SEPARATION.equals(obj0) || COSName.DEVICEN.equals(obj0))
+            {
+                throw new IOException("Illegal DeviceN alternate colorspace: " + ((COSName) obj0).getName());
+            }
+        }
     }
 
     /**
@@ -605,7 +637,7 @@ public class PDDeviceN extends PDSpecialColorSpace
     {
         if (alternateColorSpace == null)
         {
-            alternateColorSpace = PDColorSpace.create(array.getObject(ALTERNATE_CS));
+            alternateColorSpace = PDColorSpace.create(array.get(ALTERNATE_CS));
         }
         return alternateColorSpace;
     }
