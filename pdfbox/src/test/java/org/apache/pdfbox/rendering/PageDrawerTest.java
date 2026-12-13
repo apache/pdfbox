@@ -30,11 +30,6 @@ import org.junit.Test;
 
 public class PageDrawerTest
 {
-
-    public PageDrawerTest()
-    {
-    }
-
     /**
      * PDFBOX-6420
      *
@@ -60,5 +55,4 @@ public class PageDrawerTest
         new PDFRenderer(doc).renderImage(0);
         doc.close();
     }
-
 }
