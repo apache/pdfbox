@@ -78,6 +78,13 @@ class PDTristimulusTest
         assertValues(colorSpace.getWhitepoint(), 1, 2, 3);
     }
 
+    @Test
+    void testToString()
+    {
+        PDTristimulus tristimulus = new PDTristimulus(array(COSInteger.ONE, X));
+        assertEquals("PDTristimulus{1.0, 0.0, 0.0}", tristimulus.toString());
+    }
+
     private static PDCIEDictionaryBasedColorSpace create(COSName type, COSName key, COSArray value)
             throws IOException
     {
