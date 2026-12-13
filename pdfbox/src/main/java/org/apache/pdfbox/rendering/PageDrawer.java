@@ -933,7 +933,8 @@ public class PageDrawer extends PDFGraphicsStreamEngine
             if (pat instanceof PDShadingPattern)
             {
                 PDShading shading = ((PDShadingPattern) pat).getShading();
-                PDRectangle bbox = shading.getBBox();
+                // a pattern without shading is painted transparent, see getPaint()
+                PDRectangle bbox = shading != null ? shading.getBBox() : null;
                 if (bbox != null)
                 {
                     Matrix m = Matrix.concatenate(getInitialMatrix(), pat.getMatrix());
