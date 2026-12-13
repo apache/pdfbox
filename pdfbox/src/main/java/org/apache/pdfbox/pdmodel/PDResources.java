@@ -199,7 +199,8 @@ public final class PDResources implements COSObjectable
      *
      * @param name Name of the color space resource.
      * @param wasDefault if current color space was used by a default color space. This parameter is
-     * to
+     * to avoid a stack overflow if a /Default colorspace references a /Device colorspace
+     * (PDFBOX-3070).
      * @return a new color space.
      * @throws IOException if something went wrong.
      */
