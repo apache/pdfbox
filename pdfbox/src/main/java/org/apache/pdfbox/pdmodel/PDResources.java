@@ -182,7 +182,7 @@ public final class PDResources implements COSObjectable
     }
 
     /**
-     * Returns the color space resource with the given name, or null if none exists.
+     * Returns the color space resource with the given name.
      * 
      * @param name Name of the color space resource.
      * @return a new color space.
@@ -194,7 +194,7 @@ public final class PDResources implements COSObjectable
     }
     
     /**
-     * Returns the color space resource with the given name, or null if none exists. This method is
+     * Returns the color space resource with the given name. This method is
      * for PDFBox internal use only, others should use {@link #getColorSpace(COSName)}.
      *
      * @param name Name of the color space resource.
