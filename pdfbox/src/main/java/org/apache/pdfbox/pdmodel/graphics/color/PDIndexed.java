@@ -98,7 +98,7 @@ public final class PDIndexed extends PDSpecialColorSpace
     // PDFBOX-6421: early check needed to avoid stack overflow
     // It shall be any device or CIE-based colour space or (PDF 1.3) a Separation or DeviceN space,
     // but shall not be a Pattern space or another Indexed space.
-    void checkColorSpace() throws IOException
+    private void checkColorSpace() throws IOException
     {
         if (array.size() < 4)
         {
@@ -108,7 +108,7 @@ public final class PDIndexed extends PDSpecialColorSpace
         if (obj1 instanceof COSArray && ((COSArray) obj1).size() >= 2)
         {
             COSBase obj0 = ((COSArray) obj1).getObject(0);
-            if (COSName.INDEXED.equals(obj0) || COSName.INDEXED.equals(obj0))
+            if (COSName.INDEXED.equals(obj0) || COSName.PATTERN.equals(obj0))
             {
                 throw new IOException("illegal indexed base colour space: " + ((COSName) obj0).getName());
             }
