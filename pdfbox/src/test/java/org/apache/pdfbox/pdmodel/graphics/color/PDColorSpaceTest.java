@@ -39,7 +39,6 @@ public class PDColorSpaceTest
 {
     private static final COSName CS0 = COSName.getPDFName("CS0");
     private static final COSName CS1 = COSName.getPDFName("CS1");
-    private static final COSName DEFAULT_RGB = COSName.getPDFName("DefaultRGB");
 
     @Test
     public void testDeviceNTooShort()
@@ -72,15 +71,15 @@ public class PDColorSpaceTest
     @Test
     public void testDefaultColorSpaceReferringBackToDevice() throws IOException
     {
-        PDResources resources = resources(DEFAULT_RGB, CS0, CS0, COSName.DEVICERGB);
+        PDResources resources = resources(COSName.DEFAULT_RGB, CS0, CS0, COSName.DEVICERGB);
         assertSame(PDDeviceRGB.INSTANCE, PDColorSpace.create(COSName.DEVICERGB, resources));
     }
 
     @Test
     public void testDefaultColorSpaceUsedByName() throws IOException
     {
-        PDResources resources = resources(DEFAULT_RGB, COSName.DEVICERGB);
-        assertSame(PDDeviceRGB.INSTANCE, PDColorSpace.create(DEFAULT_RGB, resources));
+        PDResources resources = resources(COSName.DEFAULT_RGB, COSName.DEVICERGB);
+        assertSame(PDDeviceRGB.INSTANCE, PDColorSpace.create(COSName.DEFAULT_RGB, resources));
     }
 
     private static void assertCreateFails(COSBase colorSpace, PDResources resources)
