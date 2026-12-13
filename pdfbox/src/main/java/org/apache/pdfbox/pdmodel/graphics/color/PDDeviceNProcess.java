@@ -72,7 +72,13 @@ public class PDDeviceNProcess
         {
             return null; // TODO: return a default?
         }
-        return PDColorSpace.create(cosColorSpace);
+        PDColorSpace colorspace = PDColorSpace.create(cosColorSpace);
+        // "which may be any device or CIE-based colour space"
+        if (!(colorspace instanceof PDCIEBasedColorSpace) && !(colorspace instanceof PDDeviceColorSpace))
+        {
+            throw new IOException("Illegal DeviceN process colorspace: " + colorspace.getName());
+        }
+        return colorspace;
     }
 
     /**
