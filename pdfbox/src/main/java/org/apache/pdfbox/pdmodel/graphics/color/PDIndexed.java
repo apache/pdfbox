@@ -114,7 +114,7 @@ public final class PDIndexed extends PDSpecialColorSpace
             throw new IOException("The array of an indexed colorspace must have 4 elements");
         }
         COSBase obj1 = array.getObject(1);
-        if (obj1 instanceof COSArray && ((COSArray) obj1).size() >= 2)
+        if (obj1 instanceof COSArray && ((COSArray) obj1).size() >= 1)
         {
             COSBase obj0 = ((COSArray) obj1).getObject(0);
             if (COSName.INDEXED.equals(obj0) || COSName.PATTERN.equals(obj0))
