@@ -177,6 +177,7 @@ public abstract class PDCIDFont implements COSObjectable, PDFontLike, PDVectorFo
             COSBase base = w2Array.getObject(i);
             if (!(base instanceof COSNumber))
             {
+                ++i;
                 continue;
             }
             COSNumber c = (COSNumber) base;
