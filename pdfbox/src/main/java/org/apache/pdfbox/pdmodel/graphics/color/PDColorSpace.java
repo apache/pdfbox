@@ -257,7 +257,7 @@ public abstract class PDColorSpace implements COSObjectable
                 }
             }
             cs = create(colorSpace.getObject(), resources);
-            if (resourceCache != null && cs != null)
+            if (resourceCache != null)
             {
                 resourceCache.put(colorSpace, cs);
             }
