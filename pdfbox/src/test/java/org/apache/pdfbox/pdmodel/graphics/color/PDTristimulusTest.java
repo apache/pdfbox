@@ -33,7 +33,7 @@ class PDTristimulusTest
     private static final COSName X = COSName.getPDFName("X");
 
     @Test
-    void testMissingAndInvalidValuesAreZero() throws IOException
+    void testMissingAndInvalidValuesAreZero()
     {
         assertValues(new PDTristimulus(array()), 0, 0, 0);
         assertValues(new PDTristimulus(array(COSInteger.ONE)), 1, 0, 0);
@@ -41,7 +41,7 @@ class PDTristimulusTest
     }
 
     @Test
-    void testIndirectValues() throws IOException
+    void testIndirectValues()
     {
         COSArray array = array(new COSObject(COSInteger.ONE), COSInteger.TWO, COSInteger.THREE);
         assertValues(new PDTristimulus(array), 1, 2, 3);
