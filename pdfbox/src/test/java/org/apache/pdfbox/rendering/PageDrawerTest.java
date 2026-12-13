@@ -29,20 +29,15 @@ import org.apache.pdfbox.pdmodel.graphics.pattern.PDShadingPattern;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import org.junit.jupiter.api.Test;
 
-public class PageDrawerTest
+class PageDrawerTest
 {
-    
-    public PageDrawerTest()
-    {
-    }
-
     /**
      * PDFBOX-6420
      *
      * @throws IOException 
      */
     @Test
-    public void testNullShading() throws IOException
+    void testNullShading() throws IOException
     {
         try (PDDocument doc = new PDDocument())
         {
@@ -63,5 +58,4 @@ public class PageDrawerTest
             assertDoesNotThrow(() -> new PDFRenderer(doc).renderImage(0));
         }
     }
-    
 }
