@@ -21,6 +21,7 @@ import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSFloat;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSNumber;
 
 /**
  * CIE-based colour spaces that use a dictionary.
@@ -210,7 +211,7 @@ public abstract class PDCIEDictionaryBasedColorSpace extends PDCIEBasedColorSpac
     public final PDTristimulus getWhitepoint()
     {
         COSArray wp = dictionary.getCOSArray(COSName.WHITE_POINT);
-        if (wp == null)
+        if (!isTristimulus(wp))
         {
             wp = new COSArray();
             wp.add(new COSFloat(1.0f));
@@ -230,7 +231,7 @@ public abstract class PDCIEDictionaryBasedColorSpace extends PDCIEBasedColorSpac
     public final PDTristimulus getBlackPoint()
     {
         COSArray bp = dictionary.getCOSArray(COSName.BLACK_POINT);
-        if (bp == null)
+        if (!isTristimulus(bp))
         {
             bp = new COSArray();
             bp.add(new COSFloat(0.0f));
@@ -267,4 +268,20 @@ public abstract class PDCIEDictionaryBasedColorSpace extends PDCIEBasedColorSpac
         dictionary.setItem(COSName.BLACK_POINT, blackpoint);
     }
 
+    // true if the array has three numbers
+    private static boolean isTristimulus(COSArray array)
+    {
+        if (array == null || array.size() < 3)
+        {
+            return false;
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            if (!(array.getObject(i) instanceof COSNumber))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 }
