@@ -88,6 +88,10 @@ public final class PDIndexed extends PDSpecialColorSpace
     public PDIndexed(COSArray indexedArray, PDResources resources) throws IOException
     {
         array = indexedArray;
+        if (array == array.getObject(1))
+        {
+            throw new IOException("Self-reference of base colorspace");
+        }
         // don't call getObject(1), we want to pass a reference if possible
         // to profit from caching (PDFBOX-4149)
         baseColorSpace = PDColorSpace.create(array.get(1), resources);
