@@ -121,7 +121,13 @@ public abstract class PDColorSpace implements COSObjectable
 
                 if (resources.hasColorSpace(defaultName) && !wasDefault)
                 {
-                    return resources.getColorSpace(defaultName, true);
+                    // "Any colour space other than a Lab, Indexed, or Pattern colour space may be used"
+                    PDColorSpace cs = resources.getColorSpace(defaultName, true);
+                    if (cs instanceof PDLab || cs instanceof PDIndexed || cs instanceof PDPattern)
+                    {
+                        throw new IOException("Invalid default colorSpace: " + cs.getName());
+                    }
+                    return cs;
                 }
             }
 
