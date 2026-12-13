@@ -86,8 +86,7 @@ public final class PDDeviceNAttributes
                 PDColorSpace colorspace = PDColorSpace.create(value, resources);
                 if (!(colorspace instanceof PDSeparation))
                 {
-                    throw new IOException("Colorant most be a separation colorspace, but is " +
-                            colorspace.getClass().getSimpleName());
+                    throw new IOException("Illegal DeviceN colorant: " + colorspace.getName());
                 }
                 actuals.put(name.getName(), (PDSeparation) colorspace);
             }
