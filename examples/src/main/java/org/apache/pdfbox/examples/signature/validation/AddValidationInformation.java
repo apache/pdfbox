@@ -477,45 +477,46 @@ public class AddValidationInformation
         if (correspondingCRLs != null)
         {
             correspondingCRLs.add(crlStream);
+        }
 
-            byte[] signatureHash;
+        // VRI entry of the CRL, as for OCSP responses, also for CRLs of TSA certificates
+        byte[] signatureHash;
+        try
+        {
+            // https://www.etsi.org/deliver/etsi_ts/102700_102799/10277804/01.01.02_60/ts_10277804v010102p.pdf
+            // "For the signatures of the CRL and OCSP response, it is the respective signature
+            // object represented as a BER-encoded OCTET STRING encoded with primitive encoding"
+            BEROctetString berEncodedSignature = new BEROctetString(crl.getSignature());
+            signatureHash = MessageDigest.getInstance("SHA-1").digest(berEncodedSignature.getEncoded());
+        }
+        catch (NoSuchAlgorithmException ex)
+        {
+            throw new CertificateVerificationException(ex.getMessage(), ex);
+        }
+        String signatureHashHex = Hex.getString(signatureHash);
+
+        if (!vriBase.containsKey(signatureHashHex))
+        {
+            COSArray savedCorrespondingOCSPs = correspondingOCSPs;
+            COSArray savedCorrespondingCRLs = correspondingCRLs;
+
+            COSDictionary vri = new COSDictionary();
+            vriBase.setItem(signatureHashHex, vri);
+
+            CertSignatureInformation crlCertInfo;
             try
             {
-                // https://www.etsi.org/deliver/etsi_ts/102700_102799/10277804/01.01.02_60/ts_10277804v010102p.pdf
-                // "For the signatures of the CRL and OCSP response, it is the respective signature
-                // object represented as a BER-encoded OCTET STRING encoded with primitive encoding"
-                BEROctetString berEncodedSignature = new BEROctetString(crl.getSignature());
-                signatureHash = MessageDigest.getInstance("SHA-1").digest(berEncodedSignature.getEncoded());
+                crlCertInfo = certInformationHelper.getCertInfo(issuerCertificate);
             }
-            catch (NoSuchAlgorithmException ex)
+            catch (CertificateProccessingException ex)
             {
                 throw new CertificateVerificationException(ex.getMessage(), ex);
             }
-            String signatureHashHex = Hex.getString(signatureHash);
 
-            if (!vriBase.containsKey(signatureHashHex))
-            {
-                COSArray savedCorrespondingOCSPs = correspondingOCSPs;
-                COSArray savedCorrespondingCRLs = correspondingCRLs;
+            updateVRI(crlCertInfo, vri);
 
-                COSDictionary vri = new COSDictionary();
-                vriBase.setItem(signatureHashHex, vri);
-
-                CertSignatureInformation crlCertInfo;
-                try
-                {
-                    crlCertInfo = certInformationHelper.getCertInfo(issuerCertificate);
-                }
-                catch (CertificateProccessingException ex)
-                {
-                    throw new CertificateVerificationException(ex.getMessage(), ex);
-                }
-
-                updateVRI(crlCertInfo, vri);
-
-                correspondingOCSPs = savedCorrespondingOCSPs;
-                correspondingCRLs = savedCorrespondingCRLs;
-            }
+            correspondingOCSPs = savedCorrespondingOCSPs;
+            correspondingCRLs = savedCorrespondingCRLs;
         }
         foundRevocationInformation.add(certInfo.getCertificate());
     }

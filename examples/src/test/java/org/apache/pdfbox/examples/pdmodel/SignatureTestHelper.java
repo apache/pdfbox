@@ -313,6 +313,7 @@ final class SignatureTestHelper
 
                 // Check that the issueing certificate is in the VRI array
                 COSDictionary crlSigDict = vriDict.getCOSDictionary(COSName.getPDFName(hexCrlSignatureHash));
+                assertNotNull(crlSigDict, "CRL of " + crl.getIssuerX500Principal() + " missing in VRI");
                 COSArray certArray2 = crlSigDict.getCOSArray(COSName.CERT);
                 COSStream certStream = (COSStream) certArray2.getObject(0);
                 X509CertificateHolder certHolder2;
@@ -355,6 +356,7 @@ final class SignatureTestHelper
                 assertTrue(basicResponse.isSignatureValid(verifier));
 
                 COSDictionary ocspSigDict = vriDict.getCOSDictionary(COSName.getPDFName(hexOcspSignatureHash));
+                assertNotNull(ocspSigDict, "OCSP response " + hexOcspSignatureHash + " missing in VRI");
 
                 // Check that the Cert is in the VRI array
                 COSArray certArray2 = ocspSigDict.getCOSArray(COSName.CERT);

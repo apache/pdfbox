@@ -111,6 +111,9 @@ import org.bouncycastle.tsp.TimeStampTokenGenerator;
  * checking are used when validating a chain. The URLs are registered with
  * {@link SigUtils#allowURL(String)}.
  * <p>
+ * A sub CA below the intermediate CA issues signing certificates for a longer chain, see
+ * {@link #createSubCaSignerKeyStore(char[])}.
+ * <p>
  * This is test code with minimal checks, never use it as a real CA.
  * <p>
  * Written for PDFBox; uses the BouncyCastle APIs as in their documentation and tests.
@@ -128,6 +131,7 @@ public final class TestPki implements Closeable
     private static final String ROOT_CRL = "/root.crl";
     private static final String INTERMEDIATE_CRT = "/intermediate.crt";
     private static final String INTERMEDIATE_CRL = "/intermediate.crl";
+    private static final String SUB_CA_CRL = "/subca.crl";
     private static final String OCSP = "/ocsp";
     private static final String TSA = "/tsa";
 
@@ -146,8 +150,12 @@ public final class TestPki implements Closeable
     private final X509Certificate ocspCertificate;
     private final KeyPair tsaKeyPair;
     private final X509Certificate tsaCertificate;
+    private final X509Certificate tsaCrlOnlyCertificate;
+    private final KeyPair subCaKeyPair;
+    private final X509Certificate subCaCertificate;
 
     private volatile boolean tsaNonceMismatch;
+    private volatile boolean tsaCrlOnly;
 
     /**
      * Generates the CA, OCSP and TSA keys and certificates and starts the server.
@@ -185,7 +193,8 @@ public final class TestPki implements Closeable
         intermediateKeyPair = generateKeyPair();
         X509v3CertificateBuilder intermediateBuilder = createBuilder(rootName,
                 new X500Name("CN=PDFBox Test Intermediate CA"), intermediateKeyPair.getPublic());
-        intermediateBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(0));
+        // path length 1 for the sub CA
+        intermediateBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(1));
         intermediateBuilder.addExtension(Extension.keyUsage, true,
                 new KeyUsage(KeyUsage.keyCertSign | KeyUsage.cRLSign));
         addKeyIdentifiers(intermediateBuilder, intermediateKeyPair.getPublic(), rootCertificate);
@@ -216,6 +225,30 @@ public final class TestPki implements Closeable
         addRevocationInformation(tsaBuilder, true);
         tsaCertificate = sign(tsaBuilder, intermediateKeyPair.getPrivate());
 
+        // same key, but without OCSP URL, so that it must be checked with the CRL
+        X509v3CertificateBuilder tsaCrlOnlyBuilder =
+                createIssuedBuilder("CN=PDFBox Test TSA CRL only", tsaKeyPair.getPublic());
+        tsaCrlOnlyBuilder.addExtension(Extension.keyUsage, true,
+                new KeyUsage(KeyUsage.digitalSignature));
+        tsaCrlOnlyBuilder.addExtension(Extension.extendedKeyUsage, true,
+                new ExtendedKeyUsage(KeyPurposeId.id_kp_timeStamping));
+        addRevocationInformation(tsaCrlOnlyBuilder, false);
+        tsaCrlOnlyCertificate = sign(tsaCrlOnlyBuilder, intermediateKeyPair.getPrivate());
+
+        subCaKeyPair = generateKeyPair();
+        X509v3CertificateBuilder subCaBuilder = createIssuedBuilder("CN=PDFBox Test Sub CA",
+                subCaKeyPair.getPublic());
+        subCaBuilder.addExtension(Extension.basicConstraints, true, new BasicConstraints(0));
+        subCaBuilder.addExtension(Extension.keyUsage, true,
+                new KeyUsage(KeyUsage.keyCertSign | KeyUsage.cRLSign));
+        // OCSP, but no CA issuers URL
+        subCaBuilder.addExtension(Extension.authorityInfoAccess, false,
+                new AuthorityInformationAccess(new AccessDescription(
+                        AccessDescription.id_ad_ocsp, uri(OCSP))));
+        subCaBuilder.addExtension(Extension.cRLDistributionPoints, false,
+                crlDistributionPoint(INTERMEDIATE_CRL));
+        subCaCertificate = sign(subCaBuilder, intermediateKeyPair.getPrivate());
+
         server.createContext(ROOT_CRT, exchange -> handle(exchange, "application/pkix-cert",
                 in -> rootCertificate.getEncoded()));
         server.createContext(INTERMEDIATE_CRT, exchange -> handle(exchange, "application/pkix-cert",
@@ -228,8 +261,10 @@ public final class TestPki implements Closeable
                 this::createOcspResponse));
         server.createContext(TSA, exchange -> handle(exchange, "application/timestamp-reply",
                 this::createTimeStampResponse));
+        server.createContext(SUB_CA_CRL, exchange -> handle(exchange, "application/pkix-crl",
+                in -> createCrl(subCaCertificate, subCaKeyPair.getPrivate())));
         for (String path : Arrays.asList(ROOT_CRT, INTERMEDIATE_CRT, ROOT_CRL, INTERMEDIATE_CRL,
-                OCSP, TSA))
+                SUB_CA_CRL, OCSP, TSA))
         {
             SigUtils.allowURL(baseUrl + path);
         }
@@ -257,6 +292,39 @@ public final class TestPki implements Closeable
         keyStore.load(null, null);
         keyStore.setKeyEntry("signer", keyPair.getPrivate(), pin,
                 new Certificate[] { certificate, intermediateCertificate, rootCertificate });
+        return keyStore;
+    }
+
+    /**
+     * Creates a PKCS#12 key store with a new signing key issued by the sub CA, and a certificate
+     * chain of the signing certificate, the sub CA and the intermediate CA, without the root CA.
+     * Neither the signing certificate nor the sub CA certificate has a CA issuers URL, only the
+     * intermediate CA certificate has one. So the root CA certificate must be downloaded while the
+     * issuers of the signing certificate and of the sub CA certificate are processed. The signing
+     * certificate has a CRL distribution point and no OCSP URL.
+     *
+     * @param pin the password of the key store and of the key.
+     * @return the key store.
+     * @throws IOException if the key store can't be created.
+     * @throws GeneralSecurityException if the key or the certificate can't be created.
+     */
+    public KeyStore createSubCaSignerKeyStore(char[] pin)
+            throws IOException, GeneralSecurityException
+    {
+        KeyPair keyPair = generateKeyPair();
+        X509v3CertificateBuilder builder = createBuilder(
+                new JcaX509CertificateHolder(subCaCertificate).getSubject(),
+                new X500Name("CN=PDFBox Test Sub CA Signer"), keyPair.getPublic());
+        addKeyIdentifiers(builder, keyPair.getPublic(), subCaCertificate);
+        builder.addExtension(Extension.keyUsage, true,
+                new KeyUsage(KeyUsage.digitalSignature | KeyUsage.nonRepudiation));
+        builder.addExtension(Extension.cRLDistributionPoints, false,
+                crlDistributionPoint(SUB_CA_CRL));
+        X509Certificate certificate = sign(builder, subCaKeyPair.getPrivate());
+        KeyStore keyStore = KeyStore.getInstance("PKCS12");
+        keyStore.load(null, null);
+        keyStore.setKeyEntry("signer", keyPair.getPrivate(), pin,
+                new Certificate[] { certificate, subCaCertificate, intermediateCertificate });
         return keyStore;
     }
 
@@ -296,6 +364,17 @@ public final class TestPki implements Closeable
     public void setTsaNonceMismatch(boolean tsaNonceMismatch)
     {
         this.tsaNonceMismatch = tsaNonceMismatch;
+    }
+
+    /**
+     * Makes the TSA sign with a certificate that has no OCSP URL, only a CRL distribution point, so
+     * that its revocation status must be checked with the CRL.
+     *
+     * @param tsaCrlOnly whether to use the certificate without OCSP URL.
+     */
+    public void setTsaCrlOnly(boolean tsaCrlOnly)
+    {
+        this.tsaCrlOnly = tsaCrlOnly;
     }
 
     public String getTsaUrl()
@@ -488,14 +567,15 @@ public final class TestPki implements Closeable
                     timeStampRequest.getMessageImprintDigest(),
                     timeStampRequest.getNonce().add(BigInteger.ONE));
         }
+        X509Certificate signingCertificate = tsaCrlOnly ? tsaCrlOnlyCertificate : tsaCertificate;
         TimeStampTokenGenerator tokenGenerator = new TimeStampTokenGenerator(
                 new JcaSimpleSignerInfoGeneratorBuilder().build(SIGNATURE_ALGORITHM,
-                        tsaKeyPair.getPrivate(), tsaCertificate),
+                        tsaKeyPair.getPrivate(), signingCertificate),
                 digestCalculatorProvider.get(
                         new DefaultDigestAlgorithmIdentifierFinder().find("SHA-256")),
                 TSA_POLICY);
         tokenGenerator.addCertificates(new JcaCertStore(
-                Arrays.asList(tsaCertificate, intermediateCertificate, rootCertificate)));
+                Arrays.asList(signingCertificate, intermediateCertificate, rootCertificate)));
         return new TimeStampResponseGenerator(tokenGenerator, TSPAlgorithms.ALLOWED)
                 .generate(timeStampRequest, nextSerialNumber(), new Date()).getEncoded();
     }
