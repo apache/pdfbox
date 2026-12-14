@@ -17,25 +17,18 @@
 package org.apache.pdfbox.examples.pdmodel;
 
 import java.awt.geom.Rectangle2D;
-import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferInt;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.security.Security;
-import java.security.UnrecoverableKeyException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
@@ -43,9 +36,7 @@ import java.security.cert.X509CRL;
 import java.security.cert.X509Certificate;
 import java.text.MessageFormat;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Collection;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -54,9 +45,7 @@ import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSStream;
-import org.apache.pdfbox.examples.interactive.form.CreateSimpleForm;
 import org.apache.pdfbox.examples.signature.CreateEmbeddedTimeStamp;
-import org.apache.pdfbox.examples.signature.CreateEmptySignatureForm;
 import org.apache.pdfbox.examples.signature.CreateSignature;
 import org.apache.pdfbox.examples.signature.CreateSignedTimeStamp;
 import org.apache.pdfbox.examples.signature.CreateVisibleSignature;
@@ -68,16 +57,9 @@ import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDPage;
-import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDPageTree;
-import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.SecurityProvider;
-import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
-import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
-import org.apache.pdfbox.pdmodel.interactive.digitalsignature.ExternalSigningSupport;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
-import org.apache.pdfbox.pdmodel.interactive.form.PDField;
-import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.util.Hex;
 
 import org.apache.wink.client.MockHttpServer;
@@ -94,7 +76,6 @@ import org.bouncycastle.cms.CMSProcessableByteArray;
 import org.bouncycastle.cms.CMSSignedData;
 import org.bouncycastle.cms.SignerInformation;
 import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoVerifierBuilder;
-import org.bouncycastle.crypto.prng.FixedSecureRandom;
 import org.bouncycastle.operator.ContentVerifierProvider;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.jcajce.JcaContentVerifierProviderBuilder;
@@ -374,67 +355,6 @@ public class TestCreateSignature
         checkSignature(new File(inPath), destFile, false);
     }
 
-    /**
-     * Test when visually signing externally on an existing signature field on a file which has
-     * been signed before.
-     * 
-     * @throws IOException
-     * @throws NoSuchAlgorithmException
-     * @throws CertificateException
-     * @throws UnrecoverableKeyException
-     * @throws CMSException
-     * @throws OperatorCreationException
-     * @throws GeneralSecurityException
-     * @throws TSPException
-     * @throws CertificateVerificationException
-     */
-    @Test
-    public void testPDFBox3978() throws IOException, NoSuchAlgorithmException, 
-                                        CertificateException, UnrecoverableKeyException, 
-                                        CMSException, OperatorCreationException, GeneralSecurityException,
-                                        TSPException, CertificateVerificationException
-    {
-        String filename        = outDir + "EmptySignatureForm.pdf";
-        String filenameSigned1 = outDir + "EmptySignatureForm-signed1.pdf";
-        String filenameSigned2 = outDir + "EmptySignatureForm-signed2.pdf";
-
-        if (!externallySign)
-        {
-            return;
-        }
-
-        // create file with empty signature
-        CreateEmptySignatureForm.main(new String[]{filename});
-
-        // sign PDF
-        CreateSignature signing1 = new CreateSignature(keyStore, password.toCharArray());
-        signing1.setExternalSigning(false);
-        signing1.signDetached(new File(filename), new File(filenameSigned1));
-
-        checkSignature(new File(filename), new File(filenameSigned1), false);
-
-        PDDocument doc1 = PDDocument.load(new File(filenameSigned1));
-        List<PDSignature> signatureDictionaries = doc1.getSignatureDictionaries();
-        Assert.assertEquals(1, signatureDictionaries.size());
-        doc1.close();
-
-        // do visual signing in the field
-        FileInputStream fis = new FileInputStream(jpegPath);
-        CreateVisibleSignature signing2 = new CreateVisibleSignature(keyStore, password.toCharArray());
-        signing2.setVisibleSignDesigner(filenameSigned1, 0, 0, -50, fis, 1);
-        signing2.setVisibleSignatureProperties("name", "location", "Security", 0, 1, true);
-        signing2.setExternalSigning(true);
-        signing2.signPDF(new File(filenameSigned1), new File(filenameSigned2), null, "Signature1");
-        fis.close();
-
-        checkSignature(new File(filenameSigned1), new File(filenameSigned2), false);
-
-        PDDocument doc2 = PDDocument.load(new File(filenameSigned2));
-        signatureDictionaries = doc2.getSignatureDictionaries();
-        Assert.assertEquals(2, signatureDictionaries.size());
-        doc2.close();
-    }
-
     private String getOutputFileName(String filePattern)
     {
         return MessageFormat.format(filePattern,(externallySign ? "_ext" : ""));
@@ -549,200 +469,6 @@ public class TestCreateSignature
         document.close();
     }
 
-    private String calculateDigestString(InputStream inputStream) throws NoSuchAlgorithmException, IOException
-    {
-        MessageDigest md = MessageDigest.getInstance("SHA-256");
-        return Hex.getString(md.digest(IOUtils.toByteArray(inputStream)));
-    }
-
-    /**
-     * PDFBOX-3811: make sure that calling saveIncrementalForExternalSigning() more than once
-     * brings the same result.
-     * 
-     * @throws IOException
-     * @throws NoSuchAlgorithmException 
-     */
-    @Test
-    public void testPDFBox3811() throws IOException, NoSuchAlgorithmException
-    {
-        if (!externallySign)
-        {
-            return;
-        }
-        
-        // create simple PDF
-        PDDocument document = new PDDocument();
-        PDPage page = new PDPage();
-        document.addPage(page);
-        new PDPageContentStream(document, page).close();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        document.save(baos);
-        document.close();
-        
-        document = PDDocument.load(baos.toByteArray());
-        // for stable digest
-        document.setDocumentId(12345L);
-        
-        PDSignature signature = new PDSignature();
-        signature.setFilter(PDSignature.FILTER_ADOBE_PPKLITE);
-        signature.setSubFilter(PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED);
-        document.addSignature(signature);
-        int[] reserveByteRange = signature.getByteRange();
-
-        String digestString = calculateDigestString(document.saveIncrementalForExternalSigning(new ByteArrayOutputStream()).getContent());
-        boolean caught = false;
-        try
-        {
-            document.saveIncrementalForExternalSigning(new ByteArrayOutputStream());
-        }
-        catch (IllegalStateException ex)
-        {
-            caught = true;
-        }
-        Assert.assertTrue("IllegalStateException should have been thrown", caught);
-        signature.setByteRange(reserveByteRange);
-        Assert.assertEquals(digestString, calculateDigestString(document.saveIncrementalForExternalSigning(new ByteArrayOutputStream()).getContent()));
-    }
-
-    /**
-     * Create a simple form PDF, sign it, reload it, change a field value, incrementally save it.
-     * This should not break the signature, and the value and its display must have changed as
-     * expected. Do this both for the old and new incremental save methods.
-     *
-     * @throws Exception
-     */
-    @Test
-    public void testSaveIncrementalAfterSign() throws Exception
-    {
-        BufferedImage oldImage, expectedImage1, actualImage1, expectedImage2, actualImage2;
-        DataBufferInt expectedData;
-        DataBufferInt actualData;
-        PDField field;
-        FileOutputStream fileOutputStream;
-
-        CreateSimpleForm.main(new String[0]); // creates "target/SimpleForm.pdf"
-
-        // sign PDF
-        CreateSignature signing = new CreateSignature(keyStore, password.toCharArray());
-        signing.setExternalSigning(externallySign);
-
-        final String fileNameSigned = getOutputFileName("SimpleForm_signed{0}.pdf");
-        final String fileNameResaved1 = getOutputFileName("SimpleForm_signed{0}_incrementallyresaved1.pdf");
-        final String fileNameResaved2 = getOutputFileName("SimpleForm_signed{0}_incrementallyresaved2.pdf");
-        signing.signDetached(new File("target/SimpleForm.pdf"), new File(outDir + fileNameSigned));
-
-        checkSignature(new File("target/SimpleForm.pdf"), new File(outDir, fileNameSigned), false);
-
-        PDDocument doc = PDDocument.load(new File(outDir, fileNameSigned));
-
-        oldImage = new PDFRenderer(doc).renderImage(0);
-
-        fileOutputStream = new FileOutputStream(new File(outDir, fileNameResaved1));
-        field = doc.getDocumentCatalog().getAcroForm().getField("SampleField");
-        field.setValue("New Value 1");
-
-        // Test of PDFBOX-4509: only "Helv" font should be there
-        Collection<COSName> fonts = (Collection<COSName>) field.getWidgets().get(0).getAppearance().
-                getNormalAppearance().getAppearanceStream().getResources().getFontNames();
-        Assert.assertTrue(fonts.contains(COSName.HELV));
-        Assert.assertEquals(1, fonts.size());
-
-        expectedImage1 = new PDFRenderer(doc).renderImage(0);
-
-        // compare images, image must have changed
-        Assert.assertEquals(oldImage.getWidth(), expectedImage1.getWidth());
-        Assert.assertEquals(oldImage.getHeight(), expectedImage1.getHeight());
-        Assert.assertEquals(oldImage.getType(), expectedImage1.getType());
-        expectedData = (DataBufferInt) oldImage.getRaster().getDataBuffer();
-        actualData = (DataBufferInt) expectedImage1.getRaster().getDataBuffer();
-        Assert.assertEquals(expectedData.getData().length, actualData.getData().length);
-        Assert.assertFalse(Arrays.equals(expectedData.getData(), actualData.getData()));
-
-        // old style incremental save: create a "path" from the root to the objects that need an update
-        doc.getDocumentCatalog().getCOSObject().setNeedToBeUpdated(true);
-        doc.getDocumentCatalog().getAcroForm().getCOSObject().setNeedToBeUpdated(true);
-        field.getCOSObject().setNeedToBeUpdated(true);
-        field.getWidgets().get(0).getAppearance().getCOSObject().setNeedToBeUpdated(true);
-        ((COSDictionary) field.getWidgets().get(0).getAppearance().getNormalAppearance().getCOSObject()).setNeedToBeUpdated(true);
-        doc.saveIncremental(fileOutputStream);
-        doc.close();
-        checkSignature(new File("target/SimpleForm.pdf"), new File(outDir, fileNameResaved1), false);
-
-        doc = PDDocument.load(new File(outDir, fileNameResaved1));
-
-        field = doc.getDocumentCatalog().getAcroForm().getField("SampleField");
-        Assert.assertEquals("New Value 1", field.getValueAsString());
-        actualImage1 = new PDFRenderer(doc).renderImage(0);
-        // compare images, equality proves that the appearance has been updated too
-        Assert.assertEquals(expectedImage1.getWidth(), actualImage1.getWidth());
-        Assert.assertEquals(expectedImage1.getHeight(), actualImage1.getHeight());
-        Assert.assertEquals(expectedImage1.getType(), actualImage1.getType());
-        expectedData = (DataBufferInt) expectedImage1.getRaster().getDataBuffer();
-        actualData = (DataBufferInt) actualImage1.getRaster().getDataBuffer();
-        Assert.assertArrayEquals(expectedData.getData(), actualData.getData());
-        doc.close();
-
-        doc = PDDocument.load(new File(outDir, fileNameSigned));
-
-        fileOutputStream = new FileOutputStream(new File(outDir, fileNameResaved2));
-        field = doc.getDocumentCatalog().getAcroForm().getField("SampleField");
-        field.setValue("New Value 2");
-        expectedImage2 = new PDFRenderer(doc).renderImage(0);
-
-        // compare images, image must have changed
-        Assert.assertEquals(oldImage.getWidth(), expectedImage2.getWidth());
-        Assert.assertEquals(oldImage.getHeight(), expectedImage2.getHeight());
-        Assert.assertEquals(oldImage.getType(), expectedImage2.getType());
-        expectedData = (DataBufferInt) oldImage.getRaster().getDataBuffer();
-        actualData = (DataBufferInt) expectedImage2.getRaster().getDataBuffer();
-        Assert.assertEquals(expectedData.getData().length, actualData.getData().length);
-        Assert.assertFalse(Arrays.equals(expectedData.getData(), actualData.getData()));
-
-        // new style incremental save: add only the objects that have changed
-        Set<COSDictionary> objectsToWrite = new HashSet<COSDictionary>();
-        objectsToWrite.add(field.getCOSObject());
-        objectsToWrite.add(field.getWidgets().get(0).getAppearance().getCOSObject());
-        objectsToWrite.add((COSDictionary) field.getWidgets().get(0).getAppearance().getNormalAppearance().getCOSObject());
-        doc.saveIncremental(fileOutputStream, objectsToWrite);
-        doc.close();
-
-        checkSignature(new File("target/SimpleForm.pdf"), new File(outDir, fileNameResaved2), false);
-        doc = PDDocument.load(new File(outDir, fileNameResaved2));
-
-        field = doc.getDocumentCatalog().getAcroForm().getField("SampleField");
-        Assert.assertEquals("New Value 2", field.getValueAsString());
-        actualImage2 = new PDFRenderer(doc).renderImage(0);
-        // compare images, equality proves that the appearance has been updated too
-        Assert.assertEquals(expectedImage2.getWidth(), actualImage2.getWidth());
-        Assert.assertEquals(expectedImage2.getHeight(), actualImage2.getHeight());
-        Assert.assertEquals(expectedImage2.getType(), actualImage2.getType());
-        expectedData = (DataBufferInt) expectedImage2.getRaster().getDataBuffer();
-        actualData = (DataBufferInt) actualImage2.getRaster().getDataBuffer();
-        Assert.assertArrayEquals(expectedData.getData(), actualData.getData());
-        doc.close();
-    }
-
-    @Test
-    public void testPDFBox4784() throws Exception
-    {
-        if (!externallySign)
-        {
-            return;
-        }
-        Date signingTime = new Date();
-
-        byte[] defaultSignedOne = signEncrypted(null, signingTime);
-        byte[] defaultSignedTwo = signEncrypted(null, signingTime);
-        Assert.assertFalse(Arrays.equals(defaultSignedOne, defaultSignedTwo));
-
-        // a zero placeholder value for FixedSecureRandom is used (a secure value should be provided for real use-cases )
-        byte[] fixedRandomSignedOne = signEncrypted(new FixedSecureRandom(new byte[128]),
-                signingTime);
-        byte[] fixedRandomSignedTwo = signEncrypted(new FixedSecureRandom(new byte[128]),
-                signingTime);
-        Assert.assertArrayEquals(fixedRandomSignedOne, fixedRandomSignedTwo);
-    }
-
     /**
      * Test getting CRLs when OCSP (adobe-ocsp.geotrust.com) is unavailable.
      * This validates the certificates of the signature from the file 083698.pdf, which is 
@@ -837,128 +563,6 @@ public class TestCreateSignature
         addValidationInformation.validateSignature(inFile, outFile);
 
         checkLTV(outFile);
-    }
-    
-    @Test
-    public void testDoubleVisibleSignatureOnEncryptedFile()
-            throws IOException, CMSException, OperatorCreationException, GeneralSecurityException, TSPException, CertificateVerificationException
-    {
-        // sign PDF
-        String inPath = "target/pdfs/PDFBOX-2469-1-AcroForm-AES128.pdf";
-        FileInputStream fis = new FileInputStream(jpegPath);
-        CreateVisibleSignature signing = new CreateVisibleSignature(keyStore, password.toCharArray());
-        signing.setVisibleSignDesigner(inPath, 0, 0, -50, fis, 1);
-        signing.setVisibleSignatureProperties("name", "location", "Security", 0, 1, true);
-        signing.setExternalSigning(externallySign);
-        File destFile = new File(outDir, getOutputFileName("2signed{0}_visible.pdf"));
-        signing.signPDF(new File(inPath), destFile, null);
-        fis.close();
-
-        checkSignature(new File(inPath), destFile, false);
-
-        inPath = destFile.getAbsolutePath();
-        fis = new FileInputStream(jpegPath);
-        signing = new CreateVisibleSignature(keyStore, password.toCharArray());
-        signing.setVisibleSignDesigner(inPath, 200, 100, -50, fis, 1);
-        signing.setVisibleSignatureProperties("name", "location", "Security", 0, 1, true);
-        signing.setExternalSigning(externallySign);
-        destFile = new File(outDir, getOutputFileName("2signed{0}_visible_signed{0}_visible.pdf"));
-        signing.signPDF(new File(inPath), destFile, null);
-        fis.close();
-
-        checkSignature(new File(inPath), destFile, false);
-        
-        PDDocument doc = PDDocument.load(destFile);
-        List<PDAnnotation> annotations = doc.getPage(0).getAnnotations();
-        Assert.assertEquals(2, annotations.size());
-        doc.close();
-    }
-
-    /** 
-     * PDFBOX-5521: Check that UR3 signature doesn't interfere.
-     * 
-     * @throws IOException
-     * @throws GeneralSecurityException
-     * @throws CMSException
-     * @throws OperatorCreationException
-     * @throws TSPException
-     * @throws CertificateVerificationException 
-     */
-    @Test
-    public void testPDFBox5521()
-            throws IOException, GeneralSecurityException, CMSException,
-            OperatorCreationException, TSPException, CertificateVerificationException
-    {
-        // sign PDF
-        CreateSignature signing = new CreateSignature(keyStore, password.toCharArray());
-        signing.setExternalSigning(externallySign);
-
-        final String fileNameSigned = getOutputFileName("PDFBOX-5521-santander_freistellungsauftrag.pdf_signed{0}.pdf");
-        final File file = new File("target/pdfs", "PDFBOX-5521-santander_freistellungsauftrag.pdf");
-        signing.signDetached(file, new File(outDir + fileNameSigned));
-        checkSignature(file, new File(outDir, fileNameSigned), false);
-
-        // PDFBOX-6071: file that has a /ByteRange longer than the file
-        InputStream is = new FileInputStream(file);
-        byte[] ba = IOUtils.toByteArray(is);
-        is.close();
-        ba[2434] = '9'; // change /ByteRange from [ 0 2490 14292 2385472] to [ 0 2490 14292 2985472]
-        final File file2 = new File("target/pdfs", "PDFBOX-6071-santander_freistellungsauftrag.pdf");
-        OutputStream os = new FileOutputStream(file2);
-        os.write(ba);
-        os.close();
-        final String fileNameSigned2 = getOutputFileName("PDFBOX-6071-santander_freistellungsauftrag.pdf_signed{0}.pdf");
-        signing.signDetached(file2, new File(outDir + fileNameSigned2));
-        checkSignature(file2, new File(outDir, fileNameSigned2), false);
-    }
-
-    /** 
-     * PDFBOX-6289: sign an encrypted PDF and check that the placeholder wasn't encrypted.
-     *
-     * @param externallySign
-     *
-     * @throws IOException
-     * @throws GeneralSecurityException
-     * @throws CMSException
-     * @throws OperatorCreationException
-     * @throws TSPException
-     * @throws CertificateVerificationException 
-     */
-    @Test
-    public void testSignEncrypted()
-            throws IOException, GeneralSecurityException, CMSException,
-            OperatorCreationException, TSPException, CertificateVerificationException
-    {
-        File encryptedFile;
-        String pdfPassword = "12345"; // https://www.youtube.com/watch?v=a6iW-8xPw3k
-
-        // encrypt
-        PDDocument doc1 = PDDocument.load(new File(inDir, "sign_me.pdf"));
-        StandardProtectionPolicy spp
-                = new StandardProtectionPolicy("owner", pdfPassword, new AccessPermission());
-        spp.setPreferAES(true);
-        doc1.protect(spp);
-        encryptedFile = new File(outDir, getOutputFileName("PDFBOX-6289-encrypted{0}.pdf"));
-        doc1.save(encryptedFile);
-        doc1.close();
-
-        // sign PDF
-        CreateSignature signing = new CreateSignature(keyStore, password.toCharArray());
-        signing.setExternalSigning(externallySign);
-        final String fileNameSigned = getOutputFileName("PDFBOX-6289-encrypted_signed{0}.pdf");
-        signing.signDetached(encryptedFile, new File(outDir, fileNameSigned), null, pdfPassword);
-
-        checkSignature(encryptedFile, new File(outDir, fileNameSigned), false, pdfPassword);
-
-        PDDocument doc2 = PDDocument.load(new File(outDir, fileNameSigned), pdfPassword);
-        PDSignature sig = doc2.getLastSignatureDictionary();
-        byte[] contents = sig.getContents();
-        Assert.assertEquals(0, contents[contents.length - 1]);
-        Assert.assertEquals(0, contents[contents.length - 2]);
-        Assert.assertEquals(0, contents[contents.length - 3]);
-        Assert.assertEquals(0, contents[contents.length - 4]);
-        Assert.assertEquals(0, contents[contents.length - 5]);
-        doc2.close();
     }
 
     private void checkLTV(File outFile)
@@ -1125,42 +729,5 @@ public class TestCreateSignature
         }
 
         doc.close();
-    }
-
-    private byte[] signEncrypted(SecureRandom secureRandom, Date signingTime) throws Exception
-    {
-        CreateSignature signing = new CreateSignature(keyStore, password.toCharArray());
-        signing.setExternalSigning(true);
-
-        File inFile = new File(inDir + "sign_me_protected.pdf");
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-
-        PDDocument doc = null;
-        try
-        {
-            doc = PDDocument.load(inFile, " ");
-
-            if (secureRandom != null)
-            {
-                doc.getEncryption().getSecurityHandler().setCustomSecureRandom(secureRandom);
-            }
-
-            PDSignature signature = new PDSignature();
-            signature.setName("Example User");
-            Calendar cal = Calendar.getInstance();
-            cal.setTime(signingTime);
-            signature.setSignDate(cal);
-
-            doc.addSignature(signature);
-            doc.setDocumentId(12345l);
-            ExternalSigningSupport externalSigning = doc.saveIncrementalForExternalSigning(baos);
-            // invoke external signature service
-            return IOUtils.toByteArray(externalSigning.getContent());
-        }
-        finally
-        {
-            IOUtils.closeQuietly(doc);
-            IOUtils.closeQuietly(baos);
-        }
     }
 }

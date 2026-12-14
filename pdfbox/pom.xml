@@ -1516,6 +1516,20 @@
                             <sha512>64c8ad903f9a4858dcbabd21ca848b1fad9456a6990cfdabac0d0f3bbea9c4592c94e67ae0dcce32b73d2b704ae80edd5f61c6ee3da40588b86a93a9c2d1690c</sha512>
                         </configuration>
                     </execution>
+                    <!-- PDFBOX-6423: signing tests moved from examples -->
+                    <execution>
+                        <id>PDFBOX-5521-santander_freistellungsauftrag</id>
+                        <phase>generate-test-resources</phase>
+                        <goals>
+                            <goal>wget</goal>
+                        </goals>
+                        <configuration>
+                            <url>https://issues.apache.org/jira/secure/attachment/12744153/santander_freistellungsauftrag.pdf</url>
+                            <outputDirectory>${project.build.directory}/pdfs</outputDirectory>
+                            <outputFileName>PDFBOX-5521-santander_freistellungsauftrag.pdf</outputFileName>
+                            <sha512>fe79d6465d85480805dcc4f42c5fb86d0c811c3d1938f9173efbeddc2fc1ba2459d9aa1ad1fb6606ae4536197fdaa4d0d3b63334e3b1f0aa6d0849d7eb54ca3d</sha512>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
         </plugins>
