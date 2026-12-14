@@ -148,7 +148,7 @@ public final class COSString extends COSBase
         }
         if (isLengthUneven)
         {
-            int value = 16 * Hex.getHexValue(hex.charAt(length));
+            int value = 16 * Hex.getHexValue(hex.charAt(start + length));
             if (value >= 0)
             {
                 bytes.write(value);
