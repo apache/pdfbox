@@ -22,11 +22,14 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -34,6 +37,7 @@ import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -69,6 +73,11 @@ import org.bouncycastle.util.StoreException;
 
 /**
  * Utility class for the signature / timestamp examples.
+ * <p>
+ * This is example code, not production code. It shows how signing, timestamping and validation
+ * can be done, but it isn't hardened for production use. Review it and adjust it to your needs
+ * and to your security requirements before using it, e.g. the URL access control in
+ * {@link #checkAccess(URI)}, the certificate checks and the timeouts.
  * 
  * @author Tilman Hausherr
  */
@@ -103,6 +112,10 @@ public class SigUtils
                    "http://www.gemboxsoftware.com/test/pki/cert/GemBoxRSA.crt",
                    "http://www.ca.gov.si/crt/si-trust-root.crt",
                    "ldap://x500.gov.si/cn=SI-TRUST%20Root,oi=VATSI-17659957,o=Republika%20Slovenija,c=SI?certificateRevocationList"));
+
+    // URLs of the local test PKI started by the unit tests, see allowURL()
+    private static final Set<String> TEST_URL_SET =
+            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final int CONNECT_TIMEOUT_MS = 10000; 
     private static final int READ_TIMEOUT_MS = 20000;
 
@@ -370,6 +383,26 @@ public class SigUtils
     }
 
     /**
+     * Get certificate of a TSA. This sends a real timestamp request for an empty input just to get
+     * a certificate. That may have side effects such as quota and rate limits.
+     *
+     * @param tsaUrl URL
+     * @return the X.509 certificate.
+     *
+     * @throws GeneralSecurityException
+     * @throws IOException 
+     * @throws URISyntaxException 
+     */
+    public static X509Certificate getTsaCertificate(String tsaUrl)
+            throws GeneralSecurityException, IOException, URISyntaxException
+    {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        TSAClient tsaClient = new TSAClient(new URI(tsaUrl).toURL(), null, null, digest);
+        TimeStampToken timeStampToken = tsaClient.getTimeStampToken(new byte[0]);
+        return getCertificateFromTimeStampToken(timeStampToken);
+    }
+
+    /**
      * Extract X.509 certificate from a timestamp
      * @param timeStampToken
      * @return the X.509 certificate.
@@ -465,10 +498,23 @@ public class SigUtils
      */
     public static void checkAccess(URI uri) throws IOException
     {
-        if (!ALLOW_URL_SET.contains(uri.toString()))
+        String url = uri.toString();
+        if (!ALLOW_URL_SET.contains(url) && !TEST_URL_SET.contains(url))
         {
             throw new IOException("URL '" + uri + "' not in ALLOW_URL_SET");
         }
+    }
+
+    /**
+     * Allows access to a URL in {@link #checkAccess(URI)}. This is only for the unit tests, which
+     * start a local test PKI (OCSP, CRL, CA issuers and TSA) on a free port, so its URLs can't be
+     * in the fixed list. Don't use this to open the access control in your own code.
+     *
+     * @param url the exact URL to allow.
+     */
+    static void allowURL(String url)
+    {
+        TEST_URL_SET.add(url);
     }
 
     /**

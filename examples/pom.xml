@@ -46,6 +46,8 @@
   <properties>
     <lucene.version>4.7.2</lucene.version>
     <!-- don't update this, because later versions require JDK7 -->
+    <!-- tests that need public servers (TSA, OCSP, CRL, LDAP) only run in the pedantic profile -->
+    <online.tests.exclude>**/*OnlineTest.java</online.tests.exclude>
   </properties>
 
   <profiles>
@@ -65,6 +67,13 @@
                   <scope>provided</scope>
               </dependency>
           </dependencies>
+      </profile>
+      <profile>
+          <id>pedantic</id>
+          <properties>
+              <!-- run the tests that need public servers too -->
+              <online.tests.exclude>none</online.tests.exclude>
+          </properties>
       </profile>
   </profiles>
 
@@ -119,12 +128,6 @@
       <groupId>javax.servlet</groupId>
       <artifactId>javax.servlet-api</artifactId>
       <version>4.0.1</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.geronimo.specs</groupId>
-      <artifactId>geronimo-jaxrs_1.1_spec</artifactId>
-      <version>1.0</version>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -200,6 +203,11 @@
           <artifactId>maven-surefire-plugin</artifactId>
           <configuration>
               <argLine>${addmod}</argLine>
+              <excludes>
+                  <!-- surefire default, replaced by this list -->
+                  <exclude>**/*$*</exclude>
+                  <exclude>${online.tests.exclude}</exclude>
+              </excludes>
           </configuration>
       </plugin>
     </plugins>

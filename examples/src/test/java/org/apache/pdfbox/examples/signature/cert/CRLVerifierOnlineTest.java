@@ -33,9 +33,12 @@ import org.apache.pdfbox.pdmodel.encryption.SecurityProvider;
 import org.junit.BeforeClass;
 
 /**
+ * Tests of {@link CRLVerifier} with public servers. They need network access and only run in the
+ * "pedantic" profile.
+ *
  * @author Tilman Hausherr
  */
-public class CRLVerifierTest
+public class CRLVerifierOnlineTest
 {
     @BeforeClass
     static public void init() throws IOException
@@ -54,7 +57,7 @@ public class CRLVerifierTest
      * @throws GeneralSecurityException 
      */
     @Test
-    public void testLDAP() throws IOException, CertificateVerificationException, NamingException, URISyntaxException, GeneralSecurityException
+    public void testDownloadCrlFromLdap() throws IOException, CertificateVerificationException, NamingException, URISyntaxException, GeneralSecurityException
     {
         // ChatGPT prompt if the LDAP URI no longer works:
         // Find me a certificate that has a CRL that must be downloaded through LDAP.
