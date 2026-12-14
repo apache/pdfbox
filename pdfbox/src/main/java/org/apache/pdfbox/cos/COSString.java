@@ -211,11 +211,6 @@ public final class COSString extends COSBase
     public String getString()
     {
         // text string - BOM indicates Unicode
-//        if (bytes.length >= 3 &&
-//                (bytes[0] & 0xff) == 0xEF && (bytes[1] & 0xff) == 0xBB && (bytes[2] & 0xff) == 0xBF)
-//        {
-//            return new String(bytes, 3, bytes.length - 3, StandardCharsets.UTF_8);
-//        }
         if (bytes.length >= 2)
         {
             if ((bytes[0] & 0xff) == 0xFE && (bytes[1] & 0xff) == 0xFF)
