@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -72,6 +73,11 @@ import org.bouncycastle.util.StoreException;
 
 /**
  * Utility class for the signature / timestamp examples.
+ * <p>
+ * This is example code, not production code. It shows how signing, timestamping and validation
+ * can be done, but it isn't hardened for production use. Review it and adjust it to your needs
+ * and to your security requirements before using it, e.g. the URL access control in
+ * {@link #checkAccess(URI)}, the certificate checks and the timeouts.
  * 
  * @author Tilman Hausherr
  */
@@ -106,6 +112,9 @@ public class SigUtils
                    "http://www.gemboxsoftware.com/test/pki/cert/GemBoxRSA.crt",
                    "http://www.ca.gov.si/crt/si-trust-root.crt",
                    "ldap://x500.gov.si/cn=SI-TRUST%20Root,oi=VATSI-17659957,o=Republika%20Slovenija,c=SI?certificateRevocationList"));
+
+    // URLs of the local test PKI started by the unit tests, see allowURL()
+    private static final Set<String> TEST_URL_SET = ConcurrentHashMap.newKeySet();
     private static final int CONNECT_TIMEOUT_MS = 10_000; 
     private static final int READ_TIMEOUT_MS = 20_000;
 
@@ -491,10 +500,23 @@ public class SigUtils
      */
     public static void checkAccess(URI uri) throws IOException
     {
-        if (!ALLOW_URL_SET.contains(uri.toString()))
+        String url = uri.toString();
+        if (!ALLOW_URL_SET.contains(url) && !TEST_URL_SET.contains(url))
         {
             throw new IOException("URL '" + uri + "' not in ALLOW_URL_SET");
         }
+    }
+
+    /**
+     * Allows access to a URL in {@link #checkAccess(URI)}. This is only for the unit tests, which
+     * start a local test PKI (OCSP, CRL, CA issuers and TSA) on a free port, so its URLs can't be
+     * in the fixed list. Don't use this to open the access control in your own code.
+     *
+     * @param url the exact URL to allow.
+     */
+    static void allowURL(String url)
+    {
+        TEST_URL_SET.add(url);
     }
 
     /**
