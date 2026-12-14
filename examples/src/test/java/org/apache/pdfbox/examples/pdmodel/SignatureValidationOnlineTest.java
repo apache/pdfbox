@@ -26,8 +26,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.InetAddress;
-import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -40,17 +38,12 @@ import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.text.SimpleDateFormat;
-import java.time.Duration;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
 
 import javax.net.ssl.HttpsURLConnection;
 
-import org.apache.commons.net.ntp.NTPUDPClient;
-import org.apache.commons.net.ntp.TimeInfo;
 import org.apache.pdfbox.examples.signature.CreateEmbeddedTimeStamp;
 import org.apache.pdfbox.examples.signature.CreateSignature;
 import org.apache.pdfbox.examples.signature.CreateSignedTimeStamp;
@@ -110,53 +103,44 @@ class SignatureValidationOnlineTest
     }
 
     /**
-     * Checks whether the local machine has the correct time. If not, other tests may fail with
-     * "OCSP answer is too old".
+     * Checks whether the local machine has the correct time, using the "Date" header of an HTTPS
+     * server. If the time is wrong, other tests may fail with "OCSP answer is too old".
+     * <p>
+     * The header only has a precision of one second, which is enough for this check. If you need
+     * a precise time check in practice, use a time service with millisecond precision, e.g. NTP.
      */
-    private static void assertLocalTimeIsCorrect() throws IOException, URISyntaxException
+    private static void assertLocalTimeIsCorrect() throws URISyntaxException
     {
         SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
 
         Date localTime = new Date();
-
-        // https://stackoverflow.com/questions/4442192/
-        InetAddress inetAddress = InetAddress.getByName("pool.ntp.org");
-        TimeInfo timeInfo;
-        long returnTime;
-        try (NTPUDPClient timeClient = new NTPUDPClient())
+        long remoteTime;
+        try
         {
-            timeClient.setDefaultTimeout(Duration.ofMillis(5000));
-            timeInfo = timeClient.getTime(inetAddress);
-            returnTime = timeInfo.getReturnTime();
-        }
-        catch (SocketTimeoutException ex)
-        {
-            // Won't work behind a proxy. Nor on our CI :-(
-            System.out.println("Socket timeout when trying to get time from NTP server; trying google");
-
-            String dateString;
-            try
+            HttpsURLConnection con = (HttpsURLConnection) new URI("https://www.google.com/").toURL().openConnection();
+            if (con.getResponseCode() != HttpsURLConnection.HTTP_OK)
             {
-                HttpsURLConnection con = (HttpsURLConnection) new URI("https://www.google.com/").toURL().openConnection();
-                if (con.getResponseCode() != HttpsURLConnection.HTTP_OK)
-                {
-                    System.out.println("Google returns " + con.getResponseCode());
-                    return;
-                }
-                dateString = con.getHeaderField("Date");
-                con.disconnect();
-            }
-            catch (IOException ioex)
-            {
-                System.out.println("failed to access google: " + ioex.getMessage());
+                System.out.println("Google returns " + con.getResponseCode());
                 return;
             }
-            ZonedDateTime zdt = DateTimeFormatter.RFC_1123_DATE_TIME.parse(dateString, ZonedDateTime::from);
-            returnTime = Date.from(zdt.toInstant()).getTime();
+            // value of the "Date" header, 0 if missing
+            remoteTime = con.getDate();
+            con.disconnect();
         }
-        System.out.println("Remote time: " + sdf.format(new Date(returnTime)));
+        catch (IOException ex)
+        {
+            System.out.println("failed to access google: " + ex.getMessage());
+            return;
+        }
+        if (remoteTime == 0)
+        {
+            System.out.println("Google sent no Date header");
+            return;
+        }
+        System.out.println("Remote time: " + sdf.format(new Date(remoteTime)));
         System.out.println("Local  time: " + sdf.format(localTime));
-        long diff = Math.abs(localTime.getTime() - returnTime) / 1000;
+        // the header has a resolution of one second
+        long diff = Math.abs(localTime.getTime() - remoteTime) / 1000;
         assertTrue(diff < 15, "Local time is off by more than " + diff + " seconds");
     }
 
