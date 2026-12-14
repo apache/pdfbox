@@ -152,11 +152,13 @@ class TestCOSString extends TestCOSBase
         COSString lineFeedString = new COSString(testStr);
         assertEquals(testStr, lineFeedString.getString());
 
-        COSString fourtyTwo = COSString.parseHex(" 3432 ");
-        assertEquals("42", fourtyTwo.getString());
-
-        COSString ab = COSString.parseHex("  4142  ");
-        assertEquals("AB", ab.getString());
+        assertEquals("x0", COSString.parseHex("7830").getString());
+        assertEquals("x0", COSString.parseHex(" 7830 ").getString());
+        assertEquals("x0", COSString.parseHex("  7830  ").getString());
+        assertEquals("x0", COSString.parseHex("783").getString());
+        assertEquals("x0", COSString.parseHex(" 783").getString());
+        assertEquals("x0", COSString.parseHex("  783").getString());
+        assertEquals("x0", COSString.parseHex("   783").getString());
     }
 
     /**
