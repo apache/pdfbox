@@ -20,10 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import java.io.File;
 import java.io.IOException;
-
-import java.net.URI;
-import java.net.URISyntaxException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,7 +30,6 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDResources;
@@ -49,32 +46,32 @@ import org.junit.jupiter.api.Test;
  */
 class PDAcroFormFromAnnotsTest
 {
+    private static final File TARGETPDFDIR = new File("target/pdfs");
+
     /**
      * PDFBOX-4985 AcroForms entry but empty Fields array 
      * 
      * Using the default get AcroForm call with error correction
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testFromAnnots4985DefaultMode() throws IOException, URISyntaxException
+    void testFromAnnots4985DefaultMode() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13013354/POPPLER-806.pdf";
-        String acrobatSourceUrl = "https://issues.apache.org/jira/secure/attachment/13013384/POPPLER-806-acrobat.pdf";
+        File sourceFile = new File(TARGETPDFDIR, "PDFBOX-4985-POPPLER-806.pdf");
+        File acrobatSourceFile = new File(TARGETPDFDIR, "PDFBOX-4985-POPPLER-806-acrobat.pdf");
 
         int numFormFieldsByAcrobat;
 
-        try (PDDocument testPdf = Loader.loadPDF(RandomAccessReadBuffer
-                .createBufferFromStream(new URI(acrobatSourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(acrobatSourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(null);
             numFormFieldsByAcrobat = acroForm.getFields().size();
         }
                 
-        try (PDDocument testPdf = Loader.loadPDF(RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(sourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm 
@@ -92,27 +89,24 @@ class PDAcroFormFromAnnotsTest
      * Using the acroform call with error correction
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testFromAnnots4985CorrectionMode() throws IOException, URISyntaxException
+    void testFromAnnots4985CorrectionMode() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13013354/POPPLER-806.pdf";
-        String acrobatSourceUrl = "https://issues.apache.org/jira/secure/attachment/13013384/POPPLER-806-acrobat.pdf";
+        File sourceFile = new File(TARGETPDFDIR, "PDFBOX-4985-POPPLER-806.pdf");
+        File acrobatSourceFile = new File(TARGETPDFDIR, "PDFBOX-4985-POPPLER-806-acrobat.pdf");
 
         int numFormFieldsByAcrobat;
 
-        try (PDDocument testPdf = Loader.loadPDF(RandomAccessReadBuffer
-                .createBufferFromStream(new URI(acrobatSourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(acrobatSourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(null);
             numFormFieldsByAcrobat = acroForm.getFields().size();
         }
                 
-        try (PDDocument testPdf = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(sourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm 
@@ -130,18 +124,16 @@ class PDAcroFormFromAnnotsTest
      * Using the acroform call without error correction
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testFromAnnots4985WithoutCorrectionMode() throws IOException, URISyntaxException
+    void testFromAnnots4985WithoutCorrectionMode() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13013354/POPPLER-806.pdf";
+        File sourceFile = new File(TARGETPDFDIR, "PDFBOX-4985-POPPLER-806.pdf");
 
         int numCosFormFields;
                 
-        try (PDDocument testPdf = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(sourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm 
@@ -160,16 +152,14 @@ class PDAcroFormFromAnnotsTest
      * With the default correction nothing shall be added
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testFromAnnots3891DontCreateFields() throws IOException, URISyntaxException
+    void testFromAnnots3891DontCreateFields() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12881055/merge-test.pdf";
+        File sourceFile = new File(TARGETPDFDIR, "PDFBOX-3891-merge-test.pdf");
 
-        try (PDDocument testPdf = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(sourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm
@@ -187,22 +177,20 @@ class PDAcroFormFromAnnotsTest
      * Special fixup to create fields
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testFromAnnots3891CreateFields() throws IOException, URISyntaxException
+    void testFromAnnots3891CreateFields() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12881055/merge-test.pdf";
-        String acrobatSourceUrl = "https://issues.apache.org/jira/secure/attachment/13014447/merge-test-na-acrobat.pdf";
+        File sourceFile = new File(TARGETPDFDIR, "PDFBOX-3891-merge-test.pdf");
+        File acrobatSourceFile = new File(TARGETPDFDIR, "PDFBOX-3891-merge-test-na-acrobat.pdf");
 
         int numFormFieldsByAcrobat;
 
         // will build the expected fields using the acrobat source document
         Map<String, PDField> fieldsByName = new HashMap<>();
 
-        try (PDDocument testPdf = Loader.loadPDF(RandomAccessReadBuffer
-                .createBufferFromStream(new URI(acrobatSourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(acrobatSourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(null);
@@ -213,8 +201,7 @@ class PDAcroFormFromAnnotsTest
             }
         }
 
-        try (PDDocument testPdf = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(sourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm
@@ -242,20 +229,18 @@ class PDAcroFormFromAnnotsTest
      * which are taken from the widget normal appearance resources
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testFromAnnots3891ValidateFont() throws IOException, URISyntaxException
+    void testFromAnnots3891ValidateFont() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12881055/merge-test.pdf";
-        String acrobatSourceUrl = "https://issues.apache.org/jira/secure/attachment/13014447/merge-test-na-acrobat.pdf";
+        File sourceFile = new File(TARGETPDFDIR, "PDFBOX-3891-merge-test.pdf");
+        File acrobatSourceFile = new File(TARGETPDFDIR, "PDFBOX-3891-merge-test-na-acrobat.pdf");
 
         // will build the expected font resource names and font decriptor names using the acrobat source document
         Map<String, String> fontNames = new HashMap<>();
 
-        try (PDDocument testPdf = Loader.loadPDF(RandomAccessReadBuffer
-                .createBufferFromStream(new URI(acrobatSourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(acrobatSourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(null);
@@ -277,8 +262,7 @@ class PDAcroFormFromAnnotsTest
             }
         }
 
-        try (PDDocument testPdf = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(sourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(new CreateFieldsFixup(testPdf));
@@ -305,15 +289,13 @@ class PDAcroFormFromAnnotsTest
      * PDFBOX-3891 null PDFieldFactory.createField 
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testFromAnnots3891NullField() throws IOException, URISyntaxException
+    void testFromAnnots3891NullField() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13016993/poppler-14433-0.pdf";
+        File sourceFile = new File(TARGETPDFDIR, "PDFBOX-3891-poppler-14433-0.pdf");
 
-        try (PDDocument testPdf = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(sourceFile))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             assertDoesNotThrow(() -> catalog.getAcroForm(new CreateFieldsFixup(testPdf)), "Getting the AcroForm shall not throw an exception");

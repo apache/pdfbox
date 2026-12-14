@@ -17,7 +17,6 @@
 package org.apache.pdfbox.cos;
 
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -45,8 +44,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URL;
 
 
@@ -235,16 +232,12 @@ class TestCOSIncrement
      * YTW2VWJQTDAE67PGJT6GS7QSKW3GNUQR.pdf - test that this issue has been resolved.
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testConcurrentModification() throws IOException, URISyntaxException
+    void testConcurrentModification() throws IOException
     {
-        URL pdfLocation = 
-            new URI("https://issues.apache.org/jira/secure/attachment/12891316/YTW2VWJQTDAE67PGJT6GS7QSKW3GNUQR.pdf").toURL();
-
-        try (PDDocument document = Loader
-                .loadPDF(RandomAccessReadBuffer.createBufferFromStream(pdfLocation.openStream())))
+        try (PDDocument document = Loader.loadPDF(
+                new File("target/pdfs", "PDFBOX-5263-YTW2VWJQTDAE67PGJT6GS7QSKW3GNUQR.pdf")))
         {
             document.setAllSecurityToBeRemoved(true);            
             assertDoesNotThrow(() -> document.save(new ByteArrayOutputStream()));

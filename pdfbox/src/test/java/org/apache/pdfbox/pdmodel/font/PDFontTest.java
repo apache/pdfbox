@@ -275,14 +275,12 @@ class PDFontTest
      * Test using broken Type1C font.
      *
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testPDFox5048() throws IOException, URISyntaxException
+    void testPDFox5048() throws IOException
     {
-        try (PDDocument doc = Loader.loadPDF(RandomAccessReadBuffer.createBufferFromStream(
-                new URI("https://issues.apache.org/jira/secure/attachment/13017227/stringwidth.pdf")
-                        .toURL().openStream())))
+        try (PDDocument doc = Loader.loadPDF(
+                new File("target/pdfs", "PDFBOX-5048-stringwidth.pdf")))
         {
             PDPage page = doc.getPage(0);
             PDFont font = page.getResources().getFont(COSName.getPDFName("F70"));

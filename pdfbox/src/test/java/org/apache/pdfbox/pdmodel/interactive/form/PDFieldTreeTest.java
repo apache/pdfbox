@@ -16,14 +16,11 @@
  */
 package org.apache.pdfbox.pdmodel.interactive.form;
 
+import java.io.File;
 import java.io.IOException;
-
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.stream.StreamSupport;
 
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 
@@ -41,15 +38,11 @@ class PDFieldTreeTest
      * PDFBOX-5044 stack overflow
      *
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void test5044() throws IOException, URISyntaxException
+    void test5044() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13016994/PDFBOX-4131-0.pdf";
-
-        try (PDDocument doc = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument doc = Loader.loadPDF(new File("target/pdfs", "PDFBOX-5044-PDFBOX-4131-0.pdf")))
         {
             PDDocumentCatalog catalog = doc.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm();

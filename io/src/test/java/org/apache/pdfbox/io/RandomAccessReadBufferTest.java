@@ -26,8 +26,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -202,15 +200,41 @@ class RandomAccessReadBufferTest
         }
     }
 
+    /**
+     * PDFBOX-5111: InputStream.available() isn't reliable, e.g. for a network stream. The input
+     * stream used here behaves like one: available() always returns 0 and read() delivers the
+     * data in small pieces which don't match the chunk size of the buffer.
+     *
+     * @throws IOException
+     */
     @Test
-    void testPDFBOX5111() throws IOException, URISyntaxException
+    void testPDFBOX5111() throws IOException
     {
-        try (InputStream is = new URI(
-                "https://issues.apache.org/jira/secure/attachment/13017227/stringwidth.pdf")
-                        .toURL().openStream();
+        byte[] data = new byte[34060];
+        for (int i = 0; i < data.length; i++)
+        {
+            data[i] = (byte) i;
+        }
+        try (InputStream is = new ByteArrayInputStream(data)
+             {
+                 @Override
+                 public synchronized int available()
+                 {
+                     return 0;
+                 }
+
+                 @Override
+                 public synchronized int read(byte[] b, int off, int len)
+                 {
+                     return super.read(b, off, Math.min(len, 1000));
+                 }
+             };
              RandomAccessReadBuffer randomAccessSource = new RandomAccessReadBuffer(is))
         {
-            assertEquals(34060, randomAccessSource.length());
+            assertEquals(data.length, randomAccessSource.length());
+            byte[] result = new byte[data.length];
+            assertEquals(data.length, randomAccessSource.read(result));
+            Assertions.assertArrayEquals(data, result);
         }
     }
 

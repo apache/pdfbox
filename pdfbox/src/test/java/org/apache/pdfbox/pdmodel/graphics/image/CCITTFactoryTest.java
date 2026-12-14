@@ -20,9 +20,6 @@ import java.io.ByteArrayInputStream;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
 
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -32,7 +29,6 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
-import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.io.RandomAccessRead;
@@ -297,17 +293,11 @@ class CCITTFactoryTest
      * PDFBOX-6164: test support of TIFF-files with FillOrder=2
      *
      * @throws IOException
-     * @throws URISyntaxException 
      */
     @Test
-    void testFillOrder2() throws IOException, URISyntaxException
+    void testFillOrder2() throws IOException
     {
-        byte[] ba;
-        try (InputStream is = new URI("https://issues.apache.org/jira/secure/attachment/12558110/Wing.tif").
-                toURL().openStream())
-        {
-            ba = IOUtils.toByteArray(is);
-        }
+        byte[] ba = Files.readAllBytes(new File("target/imgs", "PDFBOX-6164-Wing.tif").toPath());
         try (PDDocument document = new PDDocument())
         {
             PDImageXObject ximg = CCITTFactory.createFromByteArray(document, ba);
