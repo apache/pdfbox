@@ -521,23 +521,16 @@ public class ScratchFile implements RandomAccessStreamCache
                 buffers.clear();
             }
 
-            IOException ioexc = null;
-            try
+            // no ioLock here: closing a buffer takes freePages, which comes before ioLock
+            for (ScratchFileBuffer buffer : openBuffers)
             {
-                // no ioLock here: closing a buffer takes freePages, which comes before ioLock
-                for (ScratchFileBuffer buffer : openBuffers)
-                {
-                    buffer.close(false);
-                }
+                buffer.close(false);
             }
-            finally
+            IOException ioexc = closeScratchFile();
+            synchronized (freePages)
             {
-                ioexc = closeScratchFile();
-                synchronized (freePages)
-                {
-                    freePages.clear();
-                    pageCount = 0;
-                }
+                freePages.clear();
+                pageCount = 0;
             }
 
             if (ioexc != null)
