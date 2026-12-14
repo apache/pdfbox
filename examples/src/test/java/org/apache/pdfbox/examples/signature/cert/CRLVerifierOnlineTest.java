@@ -31,9 +31,12 @@ import org.junit.jupiter.api.Test;
 import org.apache.pdfbox.examples.signature.SigUtils;
 
 /**
+ * Tests of {@link CRLVerifier} with public servers. They need network access and only run in the
+ * "pedantic" profile.
+ *
  * @author Tilman Hausherr
  */
-class CRLVerifierTest
+class CRLVerifierOnlineTest
 {
     /**
      * Test downloadCRLFromLDAP(). Get a CRL through an LDAP URI and verify it with the root certificate.
@@ -45,7 +48,7 @@ class CRLVerifierTest
      * @throws GeneralSecurityException 
      */
     @Test
-    void testLDAP() throws IOException, CertificateVerificationException, NamingException, URISyntaxException, GeneralSecurityException
+    void testDownloadCrlFromLdap() throws IOException, CertificateVerificationException, NamingException, URISyntaxException, GeneralSecurityException
     {
         // ChatGPT prompt if the LDAP URI no longer works:
         // Find me a certificate that has a CRL that must be downloaded through LDAP.

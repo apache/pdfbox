@@ -46,6 +46,8 @@
   <properties>
     <!-- can't update to 10, needs jdk21 -->
     <lucene.version>9.12.0</lucene.version>
+    <!-- tests that need public servers (TSA, OCSP, CRL, LDAP) only run in the pedantic profile -->
+    <online.tests.exclude>**/*OnlineTest.java</online.tests.exclude>
   </properties>
 
   <dependencies>
@@ -95,12 +97,6 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-        <groupId>org.apache.geronimo.specs</groupId>
-        <artifactId>geronimo-jaxrs_1.1_spec</artifactId>
-        <version>1.0</version>
-        <scope>test</scope>
-    </dependency>
-    <dependency>
       <groupId>commons-net</groupId>
       <artifactId>commons-net</artifactId>
       <version>3.13.0</version>
@@ -131,6 +127,16 @@
       </resource>
     </resources>
     <plugins>
+      <plugin>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <!-- surefire default, replaced by this list -->
+            <exclude>**/*$*</exclude>
+            <exclude>${online.tests.exclude}</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-deploy-plugin</artifactId>
@@ -207,6 +213,16 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>pedantic</id>
+      <properties>
+        <!-- run the tests that need public servers too -->
+        <online.tests.exclude>none</online.tests.exclude>
+      </properties>
+    </profile>
+  </profiles>
 
 </project>
 
