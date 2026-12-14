@@ -265,18 +265,16 @@ public class CreateVisibleSignature extends CreateSignatureBase
         SignatureInterface signatureInterface = isExternalSigning() ? null : this;
 
         // register signature dictionary and sign interface
-        SignatureOptions signatureOptions = null;
+        SignatureOptions signatureOptions = new SignatureOptions();
+        // Size can vary, but should be enough for purpose, e.g. for a certificate chain and a
+        // timestamp.
+        signatureOptions.setPreferredSignatureSize(SignatureOptions.DEFAULT_SIGNATURE_SIZE * 2);
         if (visibleSignatureProperties.isVisualSignEnabled())
         {
-            signatureOptions = new SignatureOptions();
             signatureOptions.setVisualSignature(visibleSignatureProperties.getVisibleSignature());
             signatureOptions.setPage(visibleSignatureProperties.getPage() - 1);
-            doc.addSignature(signature, signatureInterface, signatureOptions);
         }
-        else
-        {
-            doc.addSignature(signature, signatureInterface);
-        }
+        doc.addSignature(signature, signatureInterface, signatureOptions);
 
         if (isExternalSigning())
         {

@@ -248,6 +248,9 @@ public class CreateVisibleSignature2 extends CreateSignatureBase
 
         // register signature dictionary and sign interface
         SignatureOptions signatureOptions = new SignatureOptions();
+        // Size can vary, but should be enough for purpose, e.g. for a certificate chain and a
+        // timestamp.
+        signatureOptions.setPreferredSignatureSize(SignatureOptions.DEFAULT_SIGNATURE_SIZE * 2);
         signatureOptions.setVisualSignature(createVisualSignatureTemplate(doc, 0, rect, signature));
         signatureOptions.setPage(0);
         doc.addSignature(signature, signatureInterface, signatureOptions);

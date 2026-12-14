@@ -296,6 +296,71 @@ public class TestCreateSignature
     }
 
     /**
+     * PDFBOX-6423: adding validation information to a signature with a timestamp whose TSA
+     * certificate can only be checked with a CRL. That CRL must get a VRI entry like an OCSP
+     * response.
+     *
+     * @throws IOException
+     * @throws GeneralSecurityException
+     * @throws OCSPException
+     * @throws OperatorCreationException
+     * @throws CMSException
+     */
+    @Test
+    public void testAddValidationInformationWithTsaCheckedByCrl()
+            throws IOException, GeneralSecurityException, OCSPException, OperatorCreationException,
+            CMSException
+    {
+        Assume.assumeTrue(externallySign); // run only once, independent of externallySign
+        File inFile = new File(OUT_DIR, "signed_tsa_crl_for_LTV.pdf");
+        CreateSignature signing = new CreateSignature(keyStore, PASSWORD.toCharArray());
+        pki.setTsaCrlOnly(true);
+        try
+        {
+            signing.signDetached(new File(IN_DIR + "sign_me.pdf"), inFile, tsa);
+        }
+        finally
+        {
+            pki.setTsaCrlOnly(false);
+        }
+
+        File outFile = new File(OUT_DIR, "signed_tsa_crl_for_LTV_LTV.pdf");
+        AddValidationInformation addValidationInformation = new AddValidationInformation();
+        addValidationInformation.validateSignature(inFile, outFile);
+
+        checkLTVWithRevocationInformation(outFile);
+    }
+
+    /**
+     * PDFBOX-6423: adding validation information when the signature doesn't contain the root CA
+     * certificate, so that it must be downloaded through the CA issuers URL of an issuer while the
+     * chain is processed. This failed with a ConcurrentModificationException.
+     *
+     * @throws IOException
+     * @throws GeneralSecurityException
+     * @throws OCSPException
+     * @throws OperatorCreationException
+     * @throws CMSException
+     */
+    @Test
+    public void testAddValidationInformationDownloadsMissingRootCertificate()
+            throws IOException, GeneralSecurityException, OCSPException, OperatorCreationException,
+            CMSException
+    {
+        Assume.assumeTrue(externallySign); // run only once, independent of externallySign
+        KeyStore subCaKeyStore = pki.createSubCaSignerKeyStore(PASSWORD.toCharArray());
+        File inFile = new File(OUT_DIR, "signed_subca_for_LTV.pdf");
+        CreateSignature signing = new CreateSignature(subCaKeyStore, PASSWORD.toCharArray());
+        signing.signDetached(new File(IN_DIR + "sign_me.pdf"), inFile);
+
+        File outFile = new File(OUT_DIR, "signed_subca_for_LTV_LTV.pdf");
+        AddValidationInformation addValidationInformation = new AddValidationInformation();
+        addValidationInformation.validateSignature(inFile, outFile);
+
+        SignatureTestHelper.checkLTV(outFile);
+    }
+
+    /**
      * Test creating visual signature.
      *
      * @throws IOException

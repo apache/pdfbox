@@ -166,9 +166,14 @@ public class CreateSignature extends CreateSignatureBase
             SigUtils.setMDPPermission(document, signature, 2);
         }        
 
+        SignatureOptions signatureOptions = new SignatureOptions();
+        // Size can vary, but should be enough for purpose, e.g. for a certificate chain and a
+        // timestamp.
+        signatureOptions.setPreferredSignatureSize(SignatureOptions.DEFAULT_SIGNATURE_SIZE * 2);
+
         if (isExternalSigning())
         {
-            document.addSignature(signature);
+            document.addSignature(signature, signatureOptions);
             ExternalSigningSupport externalSigning =
                     document.saveIncrementalForExternalSigning(output);
             // invoke external signature service
@@ -178,9 +183,6 @@ public class CreateSignature extends CreateSignatureBase
         }
         else
         {
-            SignatureOptions signatureOptions = new SignatureOptions();
-            // Size can vary, but should be enough for purpose.
-            signatureOptions.setPreferredSignatureSize(SignatureOptions.DEFAULT_SIGNATURE_SIZE * 2);
             // register signature dictionary and sign interface
             document.addSignature(signature, this, signatureOptions);
 
