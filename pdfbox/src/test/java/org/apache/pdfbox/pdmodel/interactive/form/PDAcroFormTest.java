@@ -27,8 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -37,7 +35,6 @@ import java.util.TreeSet;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -359,15 +356,11 @@ class PDAcroFormTest
      * PDFBOX-3777 Illegal Fields definition COSDictionary instead of Array
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testIllegalFieldsDefinition() throws IOException, URISyntaxException
+    void testIllegalFieldsDefinition() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12866226/D1790B.PDF";
-
-        try (PDDocument testPdf = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(new File("target/pdfs", "PDFBOX-3777-D1790B.pdf")))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
 
@@ -379,15 +372,12 @@ class PDAcroFormTest
      * Test for names with invalid UTF-8.
      * 
      * @throws IOException
-     * @throws URISyntaxException 
      */
     @Test
-    void testPDFBox3347() throws IOException, URISyntaxException
+    void testPDFBox3347() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12968302/KYF%20211%20Best%C3%A4llning%202014.pdf";
-
         try (PDDocument doc = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+                new File("target/pdfs", "PDFBOX-3347-KYF-211-Bestallning-2014.pdf")))
         {
             PDField field = doc.getDocumentCatalog().getAcroForm().getField("Krematorier");
             List<PDAnnotationWidget> widgets = field.getWidgets();

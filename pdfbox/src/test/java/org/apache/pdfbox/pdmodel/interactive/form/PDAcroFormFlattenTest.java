@@ -24,9 +24,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -72,74 +69,74 @@ class PDAcroFormFlattenTest
     @CsvSource({
         // PDFBOX-142 Filled template.
         // disabled as there is a small difference which can not be seen visually
-        // "https://issues.apache.org/jira/secure/attachment/12742551/Testformular1.pdf,Testformular1.pdf",
+        // "target/pdfs/PDFBOX-142-Testformular1.pdf,Testformular1.pdf",
         
         // PDFBOX-563 Filled template.
         // Disabled as there is a minimal difference which can not be seen visually on ci-builds
-        // "https://issues.apache.org/jira/secure/attachment/12425859/TestFax_56972.pdf,TestFax_56972.pdf",
+        // "target/pdfs/PDFBOX-563-TestFax_56972.pdf,TestFax_56972.pdf",
         
         // PDFBOX-2469 Empty template.
-        "https://issues.apache.org/jira/secure/attachment/12682897/FormI-9-English.pdf,FormI-9-English.pdf",
+        "target/pdfs/PDFBOX-2469-FormI-9-English.pdf,FormI-9-English.pdf",
         
         // PDFBOX-2469 Filled template.
         // Disabled as there is a minimal difference which can not be seen visually, see PDFBOX-5133
-        // "https://issues.apache.org/jira/secure/attachment/12678455/testPDF_acroForm.pdf,testPDF_acroForm.pdf",
+        // "target/pdfs/PDFBOX-2469-testPDF_acroForm.pdf,testPDF_acroForm.pdf",
         
         //PDFBOX-2586 Empty template.
-        "https://issues.apache.org/jira/secure/attachment/12689788/test.pdf,test-2586.pdf",
+        "target/pdfs/PDFBOX-2586-test.pdf,test-2586.pdf",
         
         // PDFBOX-3083 Filled template rotated.
         // disabled as there is a small difference which can not be seen visually
-        // "https://issues.apache.org/jira/secure/attachment/12770263/mypdf.pdf,mypdf.pdf",
+        // "target/pdfs/PDFBOX-3083-mypdf.pdf,mypdf.pdf",
 
         // PDFBOX-3262 Hidden fields.
-        "https://issues.apache.org/jira/secure/attachment/12792007/hidden_fields.pdf,hidden_fields.pdf",
+        "target/pdfs/PDFBOX-3262-hidden_fields.pdf,hidden_fields.pdf",
         
         // PDFBOX-3396 Signed Document 1.
-        "https://issues.apache.org/jira/secure/attachment/12816014/Signed-Document-1.pdf,Signed-Document-1.pdf",
+        "target/pdfs/PDFBOX-3396-Signed-Document-1.pdf,Signed-Document-1.pdf",
         
         // PDFBOX-3396 Signed Document 2.
-        "https://issues.apache.org/jira/secure/attachment/12816016/Signed-Document-2.pdf,Signed-Document-2.pdf",
+        "target/pdfs/PDFBOX-3396-Signed-Document-2.pdf,Signed-Document-2.pdf",
 
         // PDFBOX-3396 Signed Document 3.
-        "https://issues.apache.org/jira/secure/attachment/12821307/Signed-Document-3.pdf,Signed-Document-3.pdf",
+        "target/pdfs/PDFBOX-3396-Signed-Document-3.pdf,Signed-Document-3.pdf",
         
         // PDFBOX-3396 Signed Document 4.
-        "https://issues.apache.org/jira/secure/attachment/12821308/Signed-Document-4.pdf,Signed-Document-4.pdf",
+        "target/pdfs/PDFBOX-3396-Signed-Document-4.pdf,Signed-Document-4.pdf",
 
         // PDFBOX-3587 Filled template.
         // disabled as there is a small difference which can not be seen visually
-        // "https://issues.apache.org/jira/secure/attachment/12840280/OpenOfficeForm_filled.pdf,OpenOfficeForm_filled.pdf",
+        // "target/pdfs/PDFBOX-3587-OpenOfficeForm_filled.pdf,OpenOfficeForm_filled.pdf",
 
         // PDFBOX-4157 Filled template.
         // disabled as there is a small difference which can not be seen visually
-        // "https://issues.apache.org/jira/secure/attachment/12976553/PDFBOX-4157-filled.pdf,PDFBOX-4157-filled.pdf",
+        // "target/pdfs/PDFBOX-4157-filled.pdf,PDFBOX-4157-filled.pdf",
 
         // PDFBOX-4172 Filled template.
         // disabled as there is a minimal difference which can not be seen visually
-        // "https://issues.apache.org/jira/secure/attachment/12976552/PDFBOX-4172-filled.pdf,PDFBOX-4172-filled.pdf",
+        // "target/pdfs/PDFBOX-4172-filled.pdf,PDFBOX-4172-filled.pdf",
 
         // PDFBOX-4615 Filled template.
         // disabled as there is a minimal difference which can not be seen visually on ci-builds
-        // "https://issues.apache.org/jira/secure/attachment/12976452/resetboundingbox-filled.pdf,PDFBOX-4615-filled.pdf",
+        // "target/pdfs/PDFBOX-4615-resetboundingbox-filled.pdf,PDFBOX-4615-filled.pdf",
 
         // PDFBOX-4693: page is not rotated, but the appearance stream is.
-        "https://issues.apache.org/jira/secure/attachment/12986337/stenotypeTest-3_rotate_no_flatten.pdf,PDFBOX-4693-filled.pdf",
+        "target/pdfs/PDFBOX-4693-stenotypeTest-3_rotate_no_flatten.pdf,PDFBOX-4693-filled.pdf",
         
         // PDFBOX-4788: non-widget annotations are not to be removed on a page that has no widget
         // annotations.
-        "https://issues.apache.org/jira/secure/attachment/12994791/flatten.pdf,PDFBOX-4788.pdf",
+        "target/pdfs/PDFBOX-4788-flatten.pdf,PDFBOX-4788.pdf",
     
         // PDFBOX-4955: appearance streams with forms that are not used.
-        "https://issues.apache.org/jira/secure/attachment/13011410/PDFBOX-4955.pdf,PDFBOX-4955.pdf",
+        "target/pdfs/PDFBOX-4955.pdf,PDFBOX-4955.pdf",
 
         // PDFBOX-4958 text and button with image.
         // disabled as there is a minimal difference which can not be seen visually on ci-builds
-        // "https://issues.apache.org/jira/secure/attachment/13012242/PDFBOX-4958.pdf,PDFBOX-4958-flattened.pdf"
+        // "src/test/resources/org/apache/pdfbox/pdmodel/interactive/form/PDFBOX-4958.pdf,PDFBOX-4958-flattened.pdf"
     })
-    void testFlatten(String sourceUrl, String targetFileName) throws IOException, URISyntaxException
+    void testFlatten(String sourceFilePath, String targetFileName) throws IOException
     {
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(new File(sourceFilePath), targetFileName);
     }
 
     @Test
@@ -165,11 +162,11 @@ class PDAcroFormFlattenTest
     }
 
     @Test
-    void flattenTestPDFBOX5254() throws IOException, URISyntaxException
+    void flattenTestPDFBOX5254() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13005793/f1040sb%20test.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-5254-f1040sb-test.pdf");
         String targetFileName = "PDFBOX-4889-5254.pdf";
-        generateSamples(sourceUrl, targetFileName);
+        generateSamples(sourceFile, targetFileName);
 
         File inputFile = new File(IN_DIR, targetFileName);
         File outputFile = new File(OUT_DIR, targetFileName);
@@ -205,15 +202,14 @@ class PDAcroFormFlattenTest
      * has an "orphan" widget that belongs to no page.
      *
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void flattenTestPDFBOX5225() throws IOException, URISyntaxException
+    void flattenTestPDFBOX5225() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13027311/SourceFailure.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-5225-SourceFailure.pdf");
         String targetFileName = "PDFBOX-5225.pdf";
 
-        generateSamples(sourceUrl, targetFileName);
+        generateSamples(sourceFile, targetFileName);
 
         File inputFile = new File(IN_DIR, targetFileName);
         File outputFile = new File(OUT_DIR, targetFileName);
@@ -259,12 +255,11 @@ class PDAcroFormFlattenTest
      * Flatten and compare with generated image samples.
      *
      * @throws IOException
-     * @throws URISyntaxException
      */
-    private static void flattenAndCompare(String sourceUrl, String targetFileName)
-            throws IOException, URISyntaxException
+    private static void flattenAndCompare(File sourceFile, String targetFileName)
+            throws IOException
     {
-        generateSamples(sourceUrl,targetFileName);
+        generateSamples(sourceFile, targetFileName);
 
         File inputFile = new File(IN_DIR, targetFileName);
         File outputFile = new File(OUT_DIR, targetFileName);
@@ -296,12 +291,11 @@ class PDAcroFormFlattenTest
      * Generate the sample images to which the PDF will be compared after flatten.
      *
      * @throws IOException
-     * @throws URISyntaxException
      */
-    private static void generateSamples(String sourceUrl, String targetFile)
-            throws IOException, URISyntaxException
+    private static void generateSamples(File sourceFile, String targetFile)
+            throws IOException
     {
-        getFromUrl(sourceUrl, targetFile);
+        copyToInputDir(sourceFile, targetFile);
 
         File file = new File(IN_DIR,targetFile);
 
@@ -321,18 +315,15 @@ class PDAcroFormFlattenTest
     }
 
     /*
-     * Get a PDF from URL and copy to file for processing.
+     * Copy a PDF to the input directory for processing. The test deletes the copy
+     * after a successful comparison, so the source file is kept.
      *
      * @throws IOException
-     * @throws URISyntaxException
      */
-    private static void getFromUrl(String sourceUrl, String targetFile)
-            throws IOException, URISyntaxException
+    private static void copyToInputDir(File sourceFile, String targetFile) throws IOException
     {
-        try (InputStream is = new URI(sourceUrl).toURL().openStream())
-        {
-            Files.copy(is, new File(IN_DIR, targetFile).toPath(), StandardCopyOption.REPLACE_EXISTING);
-        }
+        Files.copy(sourceFile.toPath(), new File(IN_DIR, targetFile).toPath(),
+                StandardCopyOption.REPLACE_EXISTING);
     }
 
     /*

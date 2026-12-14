@@ -24,11 +24,8 @@ import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URL;
+import java.nio.file.Files;
 import java.nio.file.Paths;
 
 import org.apache.pdfbox.Loader;
@@ -161,22 +158,12 @@ class COSWriterTest
      * Test if overlapping object numbers are eliminated when merging pdfs.
      * 
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    void testPDFBox6036() throws IOException, URISyntaxException
+    void testPDFBox6036() throws IOException
     {
-        URL emptyURL = new URI(
-                "https://issues.apache.org/jira/secure/attachment/13066015/empty.pdf").toURL();
-        URL roboURL = new URI(
-                "https://issues.apache.org/jira/secure/attachment/13066016/roboto-14.pdf").toURL();
-        byte[] emptyPDF = null;
-        byte[] roboPDF = null;
-        try (InputStream isEmpty = emptyURL.openStream(); InputStream isRobo = roboURL.openStream())
-        {
-            emptyPDF = isEmpty.readAllBytes();
-            roboPDF = isRobo.readAllBytes();
-        }
+        byte[] emptyPDF = Files.readAllBytes(Paths.get("target", "pdfs", "PDFBOX-6036-empty.pdf"));
+        byte[] roboPDF = Files.readAllBytes(Paths.get("target", "pdfs", "PDFBOX-6036-roboto-14.pdf"));
         // write merge result using compressed streams
         ByteArrayOutputStream baosCompressed = new ByteArrayOutputStream();
         try (PDDocument targetDoc = Loader.loadPDF(emptyPDF);

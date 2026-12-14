@@ -19,13 +19,10 @@ package org.apache.pdfbox.pdmodel.interactive.form;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
+import java.io.File;
 import java.io.IOException;
 
-import java.net.URI;
-import java.net.URISyntaxException;
-
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.junit.jupiter.api.parallel.Execution;
@@ -40,18 +37,17 @@ class PDAcroFormGenerateAppearancesTest
     @ValueSource(strings =
     {
         // PDFBOX-5041 Missing font descriptor
-        "https://issues.apache.org/jira/secure/attachment/13016941/REDHAT-1301016-0.pdf",
+        "PDFBOX-5041-REDHAT-1301016-0.pdf",
 
         // PDFBOX-4086 Character missing for encoding
-        "https://issues.apache.org/jira/secure/attachment/12908175/AML1.PDF",
+        "PDFBOX-4086-AML1.pdf",
 
         // PDFBOX-5043 PaperMetaData
-        "https://issues.apache.org/jira/secure/attachment/13016992/PDFBOX-3891-5.pdf"
+        "PDFBOX-5043-PDFBOX-3891-5.pdf"
     })
-    void testGetAcroForm(String sourceUrl) throws IOException, URISyntaxException
+    void testGetAcroForm(String fileName) throws IOException
     {
-        try (PDDocument testPdf = Loader.loadPDF(
-                RandomAccessReadBuffer.createBufferFromStream(new URI(sourceUrl).toURL().openStream())))
+        try (PDDocument testPdf = Loader.loadPDF(new File("target/pdfs", fileName)))
         {
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
 
