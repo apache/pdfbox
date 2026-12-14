@@ -281,15 +281,13 @@ public class PDFontTest
     @Test
     public void testPDFox5048() throws IOException
     {
-        InputStream is = new URL("https://issues.apache.org/jira/secure/attachment/13017227/stringwidth.pdf").openStream();
-        PDDocument doc = PDDocument.load(is);
+        PDDocument doc = PDDocument.load(new File("target/pdfs", "PDFBOX-5048-stringwidth.pdf"));
         PDPage page = doc.getPage(0);
         PDFont font = page.getResources().getFont(COSName.getPDFName("F70"));
         Assert.assertTrue(font.isDamaged());
         Assert.assertEquals(0f, font.getHeight(0), 0);
         Assert.assertEquals(0f, font.getStringWidth("Pa"), 0);
         doc.close();
-        is.close();
     }
 
     private void testPDFBox3826checkFonts(byte[] byteArray, File fontFile) throws IOException

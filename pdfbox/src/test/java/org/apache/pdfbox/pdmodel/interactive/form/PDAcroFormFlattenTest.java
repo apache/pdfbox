@@ -20,13 +20,12 @@ import static org.junit.Assert.assertTrue;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -67,10 +66,10 @@ public class PDAcroFormFlattenTest
     // @Test
     public void testFlattenPDFBOX142() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12742551/Testformular1.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-142-Testformular1.pdf");
         String targetFileName = "Testformular1.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -80,10 +79,10 @@ public class PDAcroFormFlattenTest
     // @Test
     public void testFlattenPDFBOX563() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12425859/TestFax_56972.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-563-TestFax_56972.pdf");
         String targetFileName = "TestFax_56972.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -92,10 +91,10 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBOX2469Empty() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12682897/FormI-9-English.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-2469-FormI-9-English.pdf");
         String targetFileName = "FormI-9-English.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -105,10 +104,10 @@ public class PDAcroFormFlattenTest
     // @Test
     public void testFlattenPDFBOX2469Filled() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12678455/testPDF_acroForm.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-2469-testPDF_acroForm.pdf");
         String targetFileName = "testPDF_acroForm.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -117,10 +116,10 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBOX2586() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12689788/test.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-2586-test.pdf");
         String targetFileName = "test-2586.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -129,10 +128,10 @@ public class PDAcroFormFlattenTest
     // @Test
     public void testFlattenPDFBOX3083() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12770263/mypdf.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3083-mypdf.pdf");
         String targetFileName = "mypdf.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -141,10 +140,10 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBOX3262() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12792007/hidden_fields.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3262-hidden_fields.pdf");
         String targetFileName = "hidden_fields.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -153,10 +152,10 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBOX3396_1() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12816014/Signed-Document-1.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3396-Signed-Document-1.pdf");
         String targetFileName = "Signed-Document-1.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -165,10 +164,10 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBOX3396_2() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12816016/Signed-Document-2.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3396-Signed-Document-2.pdf");
         String targetFileName = "Signed-Document-2.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -177,10 +176,10 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBOX3396_3() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12821307/Signed-Document-3.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3396-Signed-Document-3.pdf");
         String targetFileName = "Signed-Document-3.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -189,10 +188,10 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBOX3396_4() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12821308/Signed-Document-4.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3396-Signed-Document-4.pdf");
         String targetFileName = "Signed-Document-4.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /*
@@ -201,10 +200,10 @@ public class PDAcroFormFlattenTest
     // @Test
     public void testFlattenOpenOfficeFormFilled() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12840280/OpenOfficeForm_filled.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3587-OpenOfficeForm_filled.pdf");
         String targetFileName = "OpenOfficeForm_filled.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /**
@@ -213,10 +212,10 @@ public class PDAcroFormFlattenTest
     // @Test
     public void testFlattenPDFBox4157() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12976553/PDFBOX-4157-filled.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4157-filled.pdf");
         String targetFileName = "PDFBOX-4157-filled.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /**
@@ -225,10 +224,10 @@ public class PDAcroFormFlattenTest
     // @Test
     public void testFlattenPDFBox4172() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12976552/PDFBOX-4172-filled.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4172-filled.pdf");
         String targetFileName = "PDFBOX-4172-filled.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /**
@@ -238,10 +237,10 @@ public class PDAcroFormFlattenTest
     // @Test
     public void testFlattenPDFBox4615() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12976452/resetboundingbox-filled.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4615-resetboundingbox-filled.pdf");
         String targetFileName = "PDFBOX-4615-filled.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /**
@@ -250,10 +249,10 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBox4693() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12986337/stenotypeTest-3_rotate_no_flatten.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4693-stenotypeTest-3_rotate_no_flatten.pdf");
         String targetFileName = "PDFBOX-4693-filled.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /**
@@ -263,10 +262,10 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBox4788() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12994791/flatten.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4788-flatten.pdf");
         String targetFileName = "PDFBOX-4788.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     /**
@@ -277,28 +276,28 @@ public class PDAcroFormFlattenTest
     @Test
     public void testFlattenPDFBox4955() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13011410/PDFBOX-4955.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4955.pdf");
         String targetFileName = "PDFBOX-4955.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     // Disabled as there is a minimal difference which can not be seen visually on ci-builds
     // @Test
     public void testFlattenPDFBox4958() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13012242/PDFBOX-4958.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4958.pdf");
         String targetFileName = "PDFBOX-4958-flattened.pdf";
 
-        flattenAndCompare(sourceUrl, targetFileName);
+        flattenAndCompare(sourceFile, targetFileName);
     }
 
     @Test
-    public void flattenTestPDFBOX5254() throws IOException, URISyntaxException
+    public void flattenTestPDFBOX5254() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13005793/f1040sb%20test.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-5254-f1040sb-test.pdf");
         String targetFileName = "PDFBOX-4889-5254.pdf";
-        generateSamples(sourceUrl, targetFileName);
+        generateSamples(sourceFile, targetFileName);
 
         File inputFile = new File(IN_DIR, targetFileName);
         File outputFile = new File(OUT_DIR, targetFileName);
@@ -334,15 +333,14 @@ public class PDAcroFormFlattenTest
      * has an "orphan" widget that belongs to no page.
      *
      * @throws IOException
-     * @throws URISyntaxException
      */
     @Test
-    public void flattenTestPDFBOX5225() throws IOException, URISyntaxException
+    public void flattenTestPDFBOX5225() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13027311/SourceFailure.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-5225-SourceFailure.pdf");
         String targetFileName = "PDFBOX-5225.pdf";
 
-        generateSamples(sourceUrl, targetFileName);
+        generateSamples(sourceFile, targetFileName);
 
         File inputFile = new File(IN_DIR, targetFileName);
         File outputFile = new File(OUT_DIR, targetFileName);
@@ -387,9 +385,9 @@ public class PDAcroFormFlattenTest
     /*
      * Flatten and compare with generated image samples.
      */
-    private static void flattenAndCompare(String sourceUrl, String targetFileName) throws IOException
+    private static void flattenAndCompare(File sourceFile, String targetFileName) throws IOException
     {
-        generateSamples(sourceUrl,targetFileName);
+        generateSamples(sourceFile, targetFileName);
 
         File inputFile = new File(IN_DIR, targetFileName);
         File outputFile = new File(OUT_DIR, targetFileName);
@@ -419,9 +417,9 @@ public class PDAcroFormFlattenTest
     /*
      * Generate the sample images to which the PDF will be compared after flatten.
      */
-    private static void generateSamples(String sourceUrl, String targetFile) throws IOException
+    private static void generateSamples(File sourceFile, String targetFile) throws IOException
     {
-        getFromUrl(sourceUrl, targetFile);
+        copyToInputDir(sourceFile, targetFile);
 
         File file = new File(IN_DIR,targetFile);
 
@@ -440,13 +438,12 @@ public class PDAcroFormFlattenTest
     }
 
     /*
-     * Get a PDF from URL and copy to file for processing.
+     * Copy a PDF to the input directory for processing. The test deletes the copy
+     * after a successful comparison, so the source file is kept.
      */
-    private static void getFromUrl(String sourceUrl, String targetFile) throws IOException
+    private static void copyToInputDir(File sourceFile, String targetFile) throws IOException
     {
-        URL url = new URL(sourceUrl);
-
-        InputStream is = url.openStream();
+        InputStream is = new FileInputStream(sourceFile);
         OutputStream os = new FileOutputStream(new File(IN_DIR, targetFile));
 
         byte[] b = new byte[2048];

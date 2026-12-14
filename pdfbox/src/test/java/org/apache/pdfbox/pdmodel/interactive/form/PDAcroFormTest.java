@@ -27,9 +27,6 @@ import static org.junit.Assert.fail;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -401,12 +398,12 @@ public class PDAcroFormTest
     @Test
     public void testIllegalFieldsDefinition() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12866226/D1790B.PDF";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3777-D1790B.pdf");
 
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             boolean thrown = false;
             try
@@ -430,14 +427,13 @@ public class PDAcroFormTest
      * Test for names with invalid UTF-8.
      * 
      * @throws IOException
-     * @throws URISyntaxException 
      */
     @Test
-    public void testPDFBox3347() throws IOException, URISyntaxException
+    public void testPDFBox3347() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12968302/KYF%20211%20Best%C3%A4llning%202014.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3347-KYF-211-Bestallning-2014.pdf");
 
-        PDDocument doc = PDDocument.load(new URI(sourceUrl).toURL().openStream());
+        PDDocument doc = PDDocument.load(sourceFile);
         PDField field = doc.getDocumentCatalog().getAcroForm().getField("Krematorier");
         List<PDAnnotationWidget> widgets = field.getWidgets();
         Set<String> set = new TreeSet<String>();

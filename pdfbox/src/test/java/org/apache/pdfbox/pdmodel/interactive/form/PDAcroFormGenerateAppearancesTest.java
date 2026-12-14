@@ -19,8 +19,8 @@ package org.apache.pdfbox.pdmodel.interactive.form;
 
 import static org.junit.Assert.assertFalse;
 
+import java.io.File;
 import java.io.IOException;
-import java.net.URL;
 
 import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -38,12 +38,12 @@ public class PDAcroFormGenerateAppearancesTest {
     public void test5041MissingFontDescriptor() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13016941/REDHAT-1301016-0.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-5041-REDHAT-1301016-0.pdf");
 
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             boolean thrown = false;
             try
@@ -70,12 +70,12 @@ public class PDAcroFormGenerateAppearancesTest {
     public void test4086CharNotEncodable() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12908175/AML1.PDF";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4086-AML1.pdf");
 
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             boolean thrown = false;
             try
@@ -101,12 +101,12 @@ public class PDAcroFormGenerateAppearancesTest {
     @Test
     public void test5043PaperMetaData() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13016992/PDFBOX-3891-5.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-5043-PDFBOX-3891-5.pdf");
 
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             boolean thrown = false;
             try

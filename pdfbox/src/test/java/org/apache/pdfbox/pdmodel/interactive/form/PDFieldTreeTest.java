@@ -16,9 +16,8 @@
  */
 package org.apache.pdfbox.pdmodel.interactive.form;
 
+import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URL;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
@@ -41,10 +40,9 @@ public class PDFieldTreeTest
     @Test
     public void test5044() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13016994/PDFBOX-4131-0.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-5044-PDFBOX-4131-0.pdf");
 
-        InputStream is = new URL(sourceUrl).openStream();
-        PDDocument doc = PDDocument.load(is);
+        PDDocument doc = PDDocument.load(sourceFile);
         PDDocumentCatalog catalog = doc.getDocumentCatalog();
         PDAcroForm acroForm = catalog.getAcroForm();
         int count = 0;
@@ -53,7 +51,6 @@ public class PDFieldTreeTest
             ++count;
         }
         Assert.assertEquals(4, count);
-        is.close();
         doc.close();
     }
 }

@@ -20,8 +20,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 
+import java.io.File;
 import java.io.IOException;
-import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -55,15 +55,15 @@ public class PDAcroFormFromAnnotsTest
     public void testFromAnnots4985DefaultMode() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13013354/POPPLER-806.pdf";
-        String acrobatSourceUrl = "https://issues.apache.org/jira/secure/attachment/13013384/POPPLER-806-acrobat.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4985-POPPLER-806.pdf");
+        File acrobatSourceFile = new File("target/pdfs", "PDFBOX-4985-POPPLER-806-acrobat.pdf");
 
         int numFormFieldsByAcrobat = 0;
 
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(acrobatSourceUrl).openStream());
+            testPdf = PDDocument.load(acrobatSourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(null);
             numFormFieldsByAcrobat = acroForm.getFields().size();
@@ -75,7 +75,7 @@ public class PDAcroFormFromAnnotsTest
                 
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm 
             COSDictionary cosAcroForm = (COSDictionary) catalog.getCOSObject().getDictionaryObject(COSName.ACRO_FORM);
@@ -101,15 +101,15 @@ public class PDAcroFormFromAnnotsTest
     public void testFromAnnots4985CorrectionMode() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13013354/POPPLER-806.pdf";
-        String acrobatSourceUrl = "https://issues.apache.org/jira/secure/attachment/13013384/POPPLER-806-acrobat.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4985-POPPLER-806.pdf");
+        File acrobatSourceFile = new File("target/pdfs", "PDFBOX-4985-POPPLER-806-acrobat.pdf");
 
         int numFormFieldsByAcrobat = 0;
 
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(acrobatSourceUrl).openStream());
+            testPdf = PDDocument.load(acrobatSourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(null);
             numFormFieldsByAcrobat = acroForm.getFields().size();
@@ -121,7 +121,7 @@ public class PDAcroFormFromAnnotsTest
                 
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm 
             COSDictionary cosAcroForm = (COSDictionary) catalog.getCOSObject().getDictionaryObject(COSName.ACRO_FORM);
@@ -147,12 +147,12 @@ public class PDAcroFormFromAnnotsTest
     public void testFromAnnots4985WithoutCorrectionMode() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13013354/POPPLER-806.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-4985-POPPLER-806.pdf");
         
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm 
             COSDictionary cosAcroForm = (COSDictionary) catalog.getCOSObject().getDictionaryObject(COSName.ACRO_FORM);
@@ -179,12 +179,12 @@ public class PDAcroFormFromAnnotsTest
     public void testFromAnnots3891DontCreateFields() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12881055/merge-test.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3891-merge-test.pdf");
 
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm
             COSDictionary cosAcroForm = (COSDictionary) catalog.getCOSObject().getDictionaryObject(COSName.ACRO_FORM);
@@ -210,8 +210,8 @@ public class PDAcroFormFromAnnotsTest
     public void testFromAnnots3891CreateFields() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12881055/merge-test.pdf";
-        String acrobatSourceUrl = "https://issues.apache.org/jira/secure/attachment/13014447/merge-test-na-acrobat.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3891-merge-test.pdf");
+        File acrobatSourceFile = new File("target/pdfs", "PDFBOX-3891-merge-test-na-acrobat.pdf");
 
         int numFormFieldsByAcrobat = 0;
 
@@ -221,7 +221,7 @@ public class PDAcroFormFromAnnotsTest
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(acrobatSourceUrl).openStream());
+            testPdf = PDDocument.load(acrobatSourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(null);
             numFormFieldsByAcrobat = acroForm.getFields().size();
@@ -237,7 +237,7 @@ public class PDAcroFormFromAnnotsTest
 
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             // need to do a low level cos access as the PDModel access will build the AcroForm
             COSDictionary cosAcroForm = (COSDictionary) catalog.getCOSObject().getDictionaryObject(COSName.ACRO_FORM);
@@ -276,8 +276,8 @@ public class PDAcroFormFromAnnotsTest
     public void testFromAnnots3891ValidateFont() throws IOException
     {
 
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/12881055/merge-test.pdf";
-        String acrobatSourceUrl = "https://issues.apache.org/jira/secure/attachment/13014447/merge-test-na-acrobat.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3891-merge-test.pdf");
+        File acrobatSourceFile = new File("target/pdfs", "PDFBOX-3891-merge-test-na-acrobat.pdf");
 
         // will build the expected font resource names and font decriptor names using the acrobat source document
         Map<String, String> fontNames = new HashMap<String, String>();
@@ -285,7 +285,7 @@ public class PDAcroFormFromAnnotsTest
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(acrobatSourceUrl).openStream());
+            testPdf = PDDocument.load(acrobatSourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(null);
             PDResources acroFormResources = acroForm.getDefaultResources();
@@ -313,7 +313,7 @@ public class PDAcroFormFromAnnotsTest
 
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             PDAcroForm acroForm = catalog.getAcroForm(new CreateFieldsFixup(testPdf));
             PDResources acroFormResources = acroForm.getDefaultResources();
@@ -347,12 +347,12 @@ public class PDAcroFormFromAnnotsTest
     @Test
     public void testFromAnnots3891NullField() throws IOException
     {
-        String sourceUrl = "https://issues.apache.org/jira/secure/attachment/13016993/poppler-14433-0.pdf";
+        File sourceFile = new File("target/pdfs", "PDFBOX-3891-poppler-14433-0.pdf");
 
         PDDocument testPdf = null;
         try
         {
-            testPdf = PDDocument.load(new URL(sourceUrl).openStream());
+            testPdf = PDDocument.load(sourceFile);
             PDDocumentCatalog catalog = testPdf.getDocumentCatalog();
             boolean thrown = false;
             try
