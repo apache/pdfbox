@@ -110,6 +110,9 @@ public class SignatureValidationOnlineTest
     /**
      * Checks whether the local machine has the correct time, using the "Date" header of an HTTPS
      * server. If the time is wrong, other tests may fail with "OCSP answer is too old".
+     * <p>
+     * The header only has a precision of one second, which is enough for this check. If you need
+     * a precise time check in practice, use a time service with millisecond precision, e.g. NTP.
      */
     private static void assertLocalTimeIsCorrect() throws IOException
     {
