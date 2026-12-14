@@ -108,6 +108,8 @@ public class TestCreateSignature
         pki = new TestPki();
         keyStore = pki.createSignerKeyStore(PASSWORD.toCharArray(), true);
         certificate = keyStore.getCertificateChain(keyStore.aliases().nextElement())[0];
+        // to test with an external TSA, assign its URL here; checks that only work with the
+        // local TSA are skipped then, see isLocalTsa()
         tsa = pki.getTsaUrl();
 
         new File("target/test-output").mkdirs();
@@ -170,25 +172,28 @@ public class TestCreateSignature
         String inPath = IN_DIR + "sign_me_tsa.pdf";
         String outPath = OUT_DIR + getOutputFileName("signed{0}_tsa.pdf");
 
-        // sign PDF (will fail due to the nonce differing)
-        CreateSignature signing1 = new CreateSignature(keyStore, PASSWORD.toCharArray());
-        signing1.setExternalSigning(externallySign);
-        pki.setTsaNonceMismatch(true);
-        try
+        if (isLocalTsa())
         {
-            signing1.signDetached(new File(inPath), new File(outPath), tsa);
-            Assert.fail("This should have failed");
+            // sign PDF (will fail due to the nonce differing)
+            CreateSignature signing1 = new CreateSignature(keyStore, PASSWORD.toCharArray());
+            signing1.setExternalSigning(externallySign);
+            pki.setTsaNonceMismatch(true);
+            try
+            {
+                signing1.signDetached(new File(inPath), new File(outPath), tsa);
+                Assert.fail("This should have failed");
+            }
+            catch (IOException e)
+            {
+                Assert.assertTrue("unexpected cause: " + e.getCause(),
+                        e.getCause() instanceof TSPValidationException);
+            }
+            finally
+            {
+                pki.setTsaNonceMismatch(false);
+            }
+            new File(outPath).delete();
         }
-        catch (IOException e)
-        {
-            Assert.assertTrue("unexpected cause: " + e.getCause(),
-                    e.getCause() instanceof TSPValidationException);
-        }
-        finally
-        {
-            pki.setTsaNonceMismatch(false);
-        }
-        new File(outPath).delete();
 
         CreateSignature signing2 = new CreateSignature(keyStore, PASSWORD.toCharArray());
         signing2.setExternalSigning(externallySign);
@@ -431,10 +436,24 @@ public class TestCreateSignature
     {
         Assume.assumeTrue(externallySign); // run only once, independent of externallySign
         X509Certificate tsaCert = SigUtils.getTsaCertificate(tsa);
-        Assert.assertEquals(pki.getTsaCertificate(), tsaCert);
+        if (isLocalTsa())
+        {
+            Assert.assertEquals(pki.getTsaCertificate(), tsaCert);
+        }
         tsaCert.checkValidity();
         SigUtils.checkTimeStampCertificateUsage(tsaCert);
         SigUtils.checkCertificateUsage(tsaCert);
+    }
+
+    /**
+     * Checks whether the tests use the TSA of the local test PKI. Some checks need to control the
+     * TSA, e.g. to send a wrong nonce, and are skipped with an external TSA.
+     *
+     * @return true if the local TSA is used
+     */
+    private static boolean isLocalTsa()
+    {
+        return pki.getTsaUrl().equals(tsa);
     }
 
     private String getOutputFileName(String filePattern)
