@@ -29,6 +29,7 @@ import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
@@ -241,7 +242,9 @@ public class CertInformationCollector
         }
 
         int count = 0;
-        for (X509Certificate issuer : certificateSet)
+        // iterate over a copy, because issuer certificates downloaded while processing the
+        // issuers' own chains are added to certificateSet
+        for (X509Certificate issuer : new ArrayList<>(certificateSet))
         {
             try
             {
