@@ -15,18 +15,27 @@
  */
 package org.apache.pdfbox.pdmodel.graphics.image;
 
+import static org.junit.Assert.assertArrayEquals;
+
 import java.awt.Color;
 import java.awt.Paint;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferByte;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.Collections;
 import javax.imageio.ImageIO;
 import junit.framework.TestCase;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.filter.FilterFactory;
+import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -286,5 +295,177 @@ public class PDInlineImageTest extends TestCase
 
         PDInlineImage inlineImage3 = new PDInlineImage(dict3, data, null);
         assertNull("getDecode() should return null when /D is not set", inlineImage3.getDecode());
+    }
+
+    /**
+     * PDFBOX-6409: the data of an inline image with a chain of three filters is decoded by all of
+     * them in turn.
+     */
+    public void testDecodesFilterChain() throws IOException
+    {
+        byte[] samples = createSamples();
+        PDInlineImage image = createImageWithFilterChain(encodeWithFilterChain(samples));
+
+        assertArrayEquals(samples, image.getData());
+        assertArrayEquals(samples, readAll(image.createInputStream()));
+    }
+
+    /**
+     * PDFBOX-6409: createInputStream(stopFilters) decodes the data of an inline image only up to
+     * the first stop filter.
+     */
+    public void testCreateInputStreamStopsAtFilter() throws IOException
+    {
+        byte[] samples = createSamples();
+        byte[] flate = encode(samples, COSName.FLATE_DECODE);
+        byte[] encoded = encodeWithFilterChain(samples);
+        PDInlineImage image = createImageWithFilterChain(encoded);
+
+        assertArrayEquals(flate, readAll(image.createInputStream(
+                Collections.singletonList(COSName.FLATE_DECODE.getName()))));
+        assertArrayEquals(encoded, readAll(image.createInputStream(
+                Collections.singletonList(COSName.ASCII85_DECODE.getName()))));
+    }
+
+    /**
+     * PDFBOX-6409: an inline image whose data decodes into far more data than its dimensions
+     * need is skipped: its data is empty.
+     */
+    public void testSkipsImageDecodingIntoTooMuchData() throws IOException
+    {
+        // 1 MB of zeros compresses to about 1 KB, the image needs 1 byte
+        byte[] data = encode(new byte[1024 * 1024], COSName.FLATE_DECODE);
+        PDInlineImage image = createImage(1, 1, COSName.DEVICEGRAY, data, COSName.FLATE_DECODE);
+
+        assertTrue(image.isEmpty());
+        assertEquals(0, image.getData().length);
+    }
+
+    /**
+     * PDFBOX-6409: createInputStream(stopFilters) also stops decoding data that is far longer
+     * than the image dimensions need.
+     */
+    public void testCreateInputStreamSkipsDecodingIntoTooMuchData() throws IOException
+    {
+        byte[] data = encode(new byte[1024 * 1024], COSName.FLATE_DECODE);
+        PDInlineImage image = createImage(1, 1, COSName.DEVICEGRAY, data, COSName.FLATE_DECODE,
+                COSName.DCT_DECODE);
+
+        assertEquals(0, readAll(image.createInputStream(
+                Collections.singletonList(COSName.DCT_DECODE.getName()))).length);
+    }
+
+    /**
+     * PDFBOX-6409: data up to four times as long as the image dimensions need is decoded, e.g.
+     * CMYK JPEG data with a DeviceGray colour space, or ASCIIHexDecode after FlateDecode.
+     */
+    public void testDecodesDataUpToFourTimesTheImageLength() throws IOException
+    {
+        // a 64 x 64 gray image needs 4 KB
+        byte[] samples = new byte[4 * 64 * 64];
+        for (int i = 0; i < samples.length; i++)
+        {
+            samples[i] = (byte) (i * 7);
+        }
+        PDInlineImage image = createImage(64, 64, COSName.DEVICEGRAY,
+                encode(samples, COSName.FLATE_DECODE), COSName.FLATE_DECODE);
+        assertArrayEquals(samples, image.getData());
+
+        // the intermediate hex data is twice as long as the image data
+        byte[] gray = Arrays.copyOf(samples, 64 * 64);
+        image = createImage(64, 64, COSName.DEVICEGRAY,
+                encode(encode(gray, COSName.ASCII_HEX_DECODE), COSName.FLATE_DECODE),
+                COSName.FLATE_DECODE, COSName.ASCII_HEX_DECODE);
+        assertArrayEquals(gray, image.getData());
+    }
+
+    /**
+     * PDFBOX-6409: the decoding buffer doesn't start at the length that very large image
+     * dimensions need, but at a multiple of the encoded data. Otherwise this image, which declares
+     * more than 2 GB but has a few bytes of data, would allocate 2 GB before decoding.
+     */
+    public void testDoesNotAllocateForLargeDimensionsUpFront() throws IOException
+    {
+        byte[] samples = new byte[] { 1, 2, 3 };
+        PDInlineImage image = createImage(30000, 30000, COSName.DEVICERGB,
+                encode(samples, COSName.FLATE_DECODE), COSName.FLATE_DECODE);
+
+        assertArrayEquals(samples, image.getData());
+    }
+
+    private static PDInlineImage createImage(int width, int height, COSName colorSpace,
+            byte[] data, COSName... filters) throws IOException
+    {
+        COSDictionary dict = new COSDictionary();
+        dict.setInt(COSName.W, width);
+        dict.setInt(COSName.H, height);
+        dict.setInt(COSName.BPC, 8);
+        dict.setItem(COSName.CS, colorSpace);
+        COSArray filterArray = new COSArray();
+        for (COSName filter : filters)
+        {
+            filterArray.add(filter);
+        }
+        dict.setItem(COSName.F, filterArray);
+        return new PDInlineImage(dict, data, null);
+    }
+
+    private static byte[] createSamples()
+    {
+        byte[] samples = new byte[16];
+        for (int i = 0; i < samples.length; i++)
+        {
+            samples[i] = (byte) (i * 13);
+        }
+        return samples;
+    }
+
+    /**
+     * Encodes the samples with FlateDecode, then ASCIIHexDecode, then ASCII85Decode.
+     */
+    private static byte[] encodeWithFilterChain(byte[] samples) throws IOException
+    {
+        byte[] data = encode(samples, COSName.FLATE_DECODE);
+        data = encode(data, COSName.ASCII_HEX_DECODE);
+        return encode(data, COSName.ASCII85_DECODE);
+    }
+
+    /**
+     * Creates a 4 x 4 gray inline image with data from {@link #encodeWithFilterChain(byte[])},
+     * decoded in the reverse order.
+     */
+    private static PDInlineImage createImageWithFilterChain(byte[] data) throws IOException
+    {
+        COSDictionary dict = new COSDictionary();
+        dict.setInt(COSName.W, 4);
+        dict.setInt(COSName.H, 4);
+        dict.setInt(COSName.BPC, 8);
+        dict.setItem(COSName.CS, COSName.DEVICEGRAY);
+        COSArray filters = new COSArray();
+        filters.add(COSName.ASCII85_DECODE);
+        filters.add(COSName.ASCII_HEX_DECODE);
+        filters.add(COSName.FLATE_DECODE);
+        dict.setItem(COSName.F, filters);
+        return new PDInlineImage(dict, data, null);
+    }
+
+    private static byte[] encode(byte[] data, COSName filter) throws IOException
+    {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        FilterFactory.INSTANCE.getFilter(filter).encode(new ByteArrayInputStream(data), out,
+                new COSDictionary(), 0);
+        return out.toByteArray();
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException
+    {
+        try
+        {
+            return IOUtils.toByteArray(in);
+        }
+        finally
+        {
+            in.close();
+        }
     }
 }
