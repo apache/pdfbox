@@ -20,6 +20,8 @@ import java.io.IOException;
 import java.util.List;
 
 import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImage;
 import org.apache.pdfbox.pdmodel.graphics.image.PDInlineImage;
 import org.apache.pdfbox.contentstream.PDFGraphicsStreamEngine;
@@ -46,15 +48,18 @@ public final class BeginInlineImage extends GraphicsOperatorProcessor
             return;
         }
         PDFGraphicsStreamEngine context = getGraphicsContext();
-        PDImage image = new PDInlineImage(operator.getImageParameters(),
-                                          operator.getImageData(),
-                                          context.getResources());
-        // maybe something went wrong when decoding the image data
-        if (image.isEmpty())
+        COSDictionary parameters = operator.getImageParameters();
+        // only image masks are painted where the colour is set outside (uncoloured tiling
+        // patterns, Type 3 glyphs starting with d1), so skip other images before decoding them
+        if (!parameters.getBoolean(COSName.IM, COSName.IMAGE_MASK, false)
+                && !context.isShouldProcessColorOperators())
         {
             return;
         }
-        if (!image.isStencil() && !context.isShouldProcessColorOperators())
+        PDImage image = new PDInlineImage(parameters, operator.getImageData(),
+                context.getResources());
+        // maybe something went wrong when decoding the image data
+        if (image.isEmpty())
         {
             return;
         }

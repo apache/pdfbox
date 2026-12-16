@@ -22,10 +22,14 @@ import java.awt.image.BufferedImage;
 import java.awt.image.WritableRaster;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.Collections;
 import java.util.List;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
@@ -47,6 +51,45 @@ import org.apache.pdfbox.pdmodel.graphics.color.PDDeviceGray;
  */
 public final class PDInlineImage implements PDImage
 {
+    private static final Log LOG = LogFactory.getLog(PDInlineImage.class);
+
+    /**
+     * Factor for the most data that a filter may produce when decoding an inline image, relative
+     * to the larger of the length that the image dimensions need and the length of the encoded
+     * data. Decoding stops when a filter produces more, so that a small inline image can't decode
+     * into a huge amount of data.
+     * <p>
+     * The factor is an assumption. It covers filters that legitimately produce more data than the
+     * image dimensions need:
+     * <ul>
+     * <li>ASCIIHexDecode after FlateDecode: the intermediate data is twice as long as the image
+     * data.</li>
+     * <li>DCTDecode, if the JPEG data has more components than the colour space, e.g. CMYK data
+     * with DeviceGray: up to four times as long.</li>
+     * </ul>
+     * The length of the encoded data as lower bound covers small images, whose encoded data, e.g.
+     * a JPEG with its headers, can be much longer than the image data.
+     */
+    private static final int MAX_DECODED_LENGTH_FACTOR = 4;
+
+    /**
+     * Factor for the initial size of the buffer for decoding an inline image, relative to the
+     * length of the encoded data. The buffer starts at the length that the image dimensions need,
+     * but at most at this multiple of the encoded data, so that dimensions that are far too large
+     * don't allocate memory before any data is decoded.
+     * <p>
+     * The factor is an assumption: the PDF specification recommends that the data of an inline
+     * image is at most 4 KB (ISO 32000-2, 8.9.7), so the buffer usually starts at the right size,
+     * and at most at 64 KB.
+     */
+    private static final int INITIAL_BUFFER_FACTOR = 16;
+
+    /**
+     * Number of colour components for the expected length if the colour space can't be
+     * determined. The assumption is CMYK, the device colour space with the most components.
+     */
+    private static final int DEFAULT_NUMBER_OF_COMPONENTS = 4;
+
     // image parameters
     private final COSDictionary parameters;
 
@@ -72,7 +115,6 @@ public final class PDInlineImage implements PDImage
         this.resources = resources;
         this.rawData = data;
 
-        DecodeResult decodeResult = null;
         List<String> filters = getFilters();
         if (filters.isEmpty())
         {
@@ -80,26 +122,105 @@ public final class PDInlineImage implements PDImage
         }
         else
         {
-            ByteArrayInputStream in = new ByteArrayInputStream(data);
-            ByteArrayOutputStream out = new ByteArrayOutputStream(data.length);
-            byte[] ba = null;
-            for (int i = 0; i < filters.size(); i++)
+            byte[] decoded = decode(filters, filters.size(), true);
+            // an image whose data is too long is empty, and is skipped
+            this.decodedData = decoded != null ? decoded : new byte[0];
+        }
+    }
+
+    /**
+     * Decodes the raw data with the first filters of this image. Decoding stops if a filter
+     * produces more data than {@link #MAX_DECODED_LENGTH_FACTOR} allows.
+     *
+     * @param filters the filters of this image
+     * @param count the number of filters to apply
+     * @param repairParameters whether to add the parameters repaired by the last filter to the
+     * image parameters
+     * @return the decoded data, or null if a filter produced too much data
+     * @throws IOException if the data cannot be decoded
+     */
+    private byte[] decode(List<String> filters, int count, boolean repairParameters)
+            throws IOException
+    {
+        long expectedLength = getExpectedLength();
+        long maxLength = Math.max(expectedLength, rawData.length);
+        maxLength = maxLength > Long.MAX_VALUE / MAX_DECODED_LENGTH_FACTOR ? Long.MAX_VALUE
+                : maxLength * MAX_DECODED_LENGTH_FACTOR;
+        int initialLength = rawData.length;
+        if (expectedLength > 0)
+        {
+            long length = Math.min(expectedLength, (long) rawData.length * INITIAL_BUFFER_FACTOR);
+            initialLength = (int) Math.min(length, Integer.MAX_VALUE - 8);
+        }
+
+        ByteArrayInputStream in = new ByteArrayInputStream(rawData);
+        ByteArrayOutputStream out = new ByteArrayOutputStream(initialLength);
+        byte[] ba = rawData;
+        DecodeResult decodeResult = null;
+        for (int i = 0; i < count; i++)
+        {
+            // TODO handling of abbreviated names belongs here, rather than in other classes
+            out.reset();
+            Filter filter = FilterFactory.INSTANCE.getFilter(filters.get(i));
+            LimitedOutputStream limitedOut = new LimitedOutputStream(out, maxLength);
+            try
             {
-                // TODO handling of abbreviated names belongs here, rather than in other classes
-                out.reset();
-                Filter filter = FilterFactory.INSTANCE.getFilter(filters.get(i));
-                decodeResult = filter.decode(in, out, parameters, i);
-                ba = out.toByteArray();
-                in = new ByteArrayInputStream(ba);
+                decodeResult = filter.decode(in, limitedOut, parameters, i);
             }
-            this.decodedData = ba;
+            catch (IOException e)
+            {
+                if (!limitedOut.isLimitExceeded())
+                {
+                    throw e;
+                }
+            }
+            // also checked without exception, in case the filter caught it
+            if (limitedOut.isLimitExceeded())
+            {
+                LOG.warn("Inline image skipped, its data decoded with " + filters.get(i)
+                        + " is longer than " + maxLength + " bytes");
+                return null;
+            }
+            ba = out.toByteArray();
+            in = new ByteArrayInputStream(ba);
         }
 
         // repair parameters
-        if (decodeResult != null)
+        if (repairParameters && decodeResult != null)
         {
             parameters.addAll(decodeResult.getParameters());
         }
+        return ba;
+    }
+
+    /**
+     * Returns the length of the image data that the image dimensions need. 0 limits the decoded
+     * data to {@link #MAX_DECODED_LENGTH_FACTOR} times the encoded data.
+     *
+     * @return the length, or 0 if the dimensions are missing or invalid
+     */
+    private long getExpectedLength()
+    {
+        int width = getWidth();
+        int height = getHeight();
+        int bitsPerComponent = getBitsPerComponent();
+        if (width <= 0 || height <= 0 || bitsPerComponent <= 0)
+        {
+            return 0;
+        }
+        int numberOfComponents;
+        try
+        {
+            numberOfComponents = getColorSpace().getNumberOfComponents();
+        }
+        catch (IOException e)
+        {
+            LOG.debug("Could not determine the inline image colour space, assuming "
+                    + DEFAULT_NUMBER_OF_COMPONENTS + " components", e);
+            numberOfComponents = DEFAULT_NUMBER_OF_COMPONENTS;
+        }
+        long rowLength = ((long) width * numberOfComponents * bitsPerComponent + 7) / 8;
+        return rowLength > Long.MAX_VALUE / height ? Long.MAX_VALUE : rowLength * height;
     }
 
     @Override
@@ -315,22 +436,17 @@ public final class PDInlineImage implements PDImage
     public InputStream createInputStream(List<String> stopFilters) throws IOException
     {
         List<String> filters = getFilters();
-        ByteArrayInputStream in = new ByteArrayInputStream(rawData);
-        ByteArrayOutputStream out = new ByteArrayOutputStream(rawData.length);
-        for (int i = 0; i < filters.size(); i++)
+        int count = 0;
+        while (count < filters.size() && !stopFilters.contains(filters.get(count)))
         {
-            if (stopFilters.contains(filters.get(i)))
-            {
-                break;
-            }
-
-            // TODO handling of abbreviated names belongs here, rather than in other classes
-            Filter filter = FilterFactory.INSTANCE.getFilter(filters.get(i));
-            out.reset();
-            filter.decode(in, out, parameters, i);
-            in = new ByteArrayInputStream(out.toByteArray());
+            count++;
         }
-        return in;
+        if (count == 0)
+        {
+            return new ByteArrayInputStream(rawData);
+        }
+        byte[] decoded = decode(filters, count, false);
+        return new ByteArrayInputStream(decoded != null ? decoded : new byte[0]);
     }
 
     @Override
@@ -409,5 +525,50 @@ public final class PDInlineImage implements PDImage
         }
         // JPX and JBIG2 don't exist for inline images
         return "png";        
+    }
+
+    /**
+     * Output stream that fails when more data is written to it than a maximum length.
+     */
+    private static final class LimitedOutputStream extends FilterOutputStream
+    {
+        private final long maxLength;
+        private long length;
+        private boolean limitExceeded;
+
+        LimitedOutputStream(OutputStream out, long maxLength)
+        {
+            super(out);
+            this.maxLength = maxLength;
+        }
+
+        @Override
+        public void write(int b) throws IOException
+        {
+            checkLength(1);
+            out.write(b);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException
+        {
+            checkLength(len);
+            out.write(b, off, len);
+        }
+
+        private void checkLength(int len) throws IOException
+        {
+            length += len;
+            if (length > maxLength)
+            {
+                limitExceeded = true;
+                throw new IOException("Decoded data is longer than " + maxLength + " bytes");
+            }
+        }
+
+        boolean isLimitExceeded()
+        {
+            return limitExceeded;
+        }
     }
 }
