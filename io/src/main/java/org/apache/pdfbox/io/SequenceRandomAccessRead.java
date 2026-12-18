@@ -105,6 +105,34 @@ public class SequenceRandomAccessRead implements RandomAccessRead
     }
 
     @Override
+    public int peek() throws IOException
+    {
+        checkClosed();
+        if (currentPosition <= endPositions[currentIndex])
+        {
+            // the next byte is in the current reader
+            return currentRandomAccessRead.peek();
+        }
+        return RandomAccessRead.super.peek();
+    }
+
+    @Override
+    public void rewind(int bytes) throws IOException
+    {
+        checkClosed();
+        if (bytes >= 0 && bytes <= currentPosition - startPositions[currentIndex])
+        {
+            // the new position is in the current reader
+            currentRandomAccessRead.rewind(bytes);
+            currentPosition -= bytes;
+        }
+        else
+        {
+            seek(currentPosition - bytes);
+        }
+    }
+
+    @Override
     public int read() throws IOException
     {
         checkClosed();
