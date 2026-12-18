@@ -74,17 +74,22 @@ public class Loader
     public static FDFDocument loadFDF(File file) throws IOException
     {
         RandomAccessRead raFile = null;
+        boolean success = false;
         try
         {
-            // PDFBOX-5894: RandomAccessRead is not closed here
+            // PDFBOX-5894: on success RandomAccessRead is handed to the returned FDFDocument
             raFile = new RandomAccessReadBufferedFile(file);
             FDFParser parser = new FDFParser(raFile);
-            return parser.parse();
+            FDFDocument doc = parser.parse();
+            success = true;
+            return doc;
         }
-        catch (IOException ioe)
+        finally
         {
-            IOUtils.closeQuietly(raFile);
-            throw ioe;
+            if (!success)
+            {
+                IOUtils.closeQuietly(raFile);
+            }
         }
     }
 
@@ -489,3 +494,4 @@ public class Loader
     }
 
 }
+
