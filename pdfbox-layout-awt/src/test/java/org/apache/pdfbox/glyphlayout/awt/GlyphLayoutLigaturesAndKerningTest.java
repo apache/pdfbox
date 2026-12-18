@@ -209,13 +209,6 @@ class GlyphLayoutLigaturesAndKerningTest extends TestBase
                 // kerning output is obviously smaller
                 assertTrue(f4 < f1);
                 assertTrue(f4 < f3);
-
-                cs.moveTo(x, 737);
-                cs.lineTo(x + f3, 737);
-                cs.stroke();
-                cs.moveTo(x, 676);
-                cs.lineTo(x + f4, 676);
-                cs.stroke();
             }
             doc.save(outputPDFFilename);
         }
