@@ -39,8 +39,7 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
 
 
 /**
- * Processor for glyph layout. Note that this will work fully only in JDK9 or higher.
- * DIN 91379 characters will work with JDK8.
+ * Processor for glyph layout
  * <p>
  * Use an object of this class only in one thread.
  *
@@ -48,12 +47,12 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
  */
 public class GlyphLayoutProcessorAwt extends AbstractGlyphLayoutProcessor implements GlyphLayoutProcessorInterface
 {
-    private final GlyphLayoutFontLoaderAwt glyphLayoutFontLoaderAwt = createGlyphLayoutFontLoaderAwt();
+    protected final GlyphLayoutFontLoaderAwt glyphLayoutFontLoaderAwt = createGlyphLayoutFontLoaderAwt();
 
     /**
-     * Constructs a GlyphLayoutProcessorFop with options
+     * Constructs a GlyphLayoutProcessorAwt with options
      *
-     * @param options
+     * @param options options for glyph layout processor
      */
     public GlyphLayoutProcessorAwt(Options options)
     {
@@ -204,7 +203,7 @@ public class GlyphLayoutProcessorAwt extends AbstractGlyphLayoutProcessor implem
 
         int localFlags = bidiLevel % 2 == 0 ? Font.LAYOUT_LEFT_TO_RIGHT : Font.LAYOUT_RIGHT_TO_LEFT;
 
-        Font awtFont = glyphLayoutFontLoaderAwt.getAwtFont(font).deriveFont(fontSize);
+        Font awtFont = glyphLayoutFontLoaderAwt.getOrCreateAwtFont(font).deriveFont(fontSize);
 
         checkMissingGlyphs(text, awtFont);
 
