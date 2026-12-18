@@ -289,8 +289,46 @@ class SequenceRandomAccessReadTest
         RandomAccessReadView rarv = new RandomAccessReadView(rarb, 0, 100);
         List<RandomAccessRead> list = new ArrayList<>();
         list.add(rarv);
-        SequenceRandomAccessRead seq = new SequenceRandomAccessRead(list);
-        int cnt = seq.read(new byte[20]);
-        assertEquals(10, cnt);
+        try (SequenceRandomAccessRead seq = new SequenceRandomAccessRead(list))
+        {
+            int cnt = seq.read(new byte[20]);
+            assertEquals(10, cnt);
+        }
+    }
+
+    @Test
+    void testPeekAndRewindAcrossReaders() throws IOException
+    {
+        List<RandomAccessRead> list = Arrays.asList(new RandomAccessReadBuffer("ab".getBytes()),
+                new RandomAccessReadBuffer("cd".getBytes()),
+                new RandomAccessReadBuffer("ef".getBytes()));
+        try (SequenceRandomAccessRead seq = new SequenceRandomAccessRead(list))
+        {
+            assertEquals('a', seq.read());
+            assertEquals('b', seq.peek());
+            assertEquals('b', seq.read());
+            // the next byte is in the next reader
+            assertEquals('c', seq.peek());
+            assertEquals(2, seq.getPosition());
+            assertEquals('c', seq.read());
+            // back to the previous reader
+            seq.rewind(2);
+            assertEquals(1, seq.getPosition());
+            assertEquals('b', seq.read());
+            assertEquals('c', seq.read());
+            assertEquals('d', seq.read());
+            // within the current reader
+            seq.rewind(1);
+            assertEquals('d', seq.read());
+            seq.rewind(4);
+            assertEquals('a', seq.read());
+            seq.seek(5);
+            assertEquals('f', seq.read());
+            assertEquals(-1, seq.peek());
+            assertEquals(-1, seq.read());
+            seq.rewind(1);
+            assertEquals('f', seq.read());
+            assertTrue(seq.isEOF());
+        }
     }
 }
