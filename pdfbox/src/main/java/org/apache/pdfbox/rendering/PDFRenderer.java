@@ -21,6 +21,7 @@ import java.awt.DisplayMode;
 import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsDevice;
+import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -38,6 +39,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.graphics.PDXObject;
 import org.apache.pdfbox.pdmodel.graphics.blend.BlendMode;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImage;
 import org.apache.pdfbox.pdmodel.graphics.optionalcontent.PDOptionalContentGroup;
 import org.apache.pdfbox.pdmodel.graphics.optionalcontent.PDOptionalContentProperties;
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
@@ -585,6 +587,31 @@ public class PDFRenderer
         PageDrawer pageDrawer = new PageDrawer(parameters);
         pageDrawer.setAnnotationFilter(annotationFilter);
         return pageDrawer;
+    }
+
+    /**
+     * Returns a downscaled version of an image that is drawn much smaller than its size. This is
+     * called by the {@link PageDrawer} only when quality rendering and bicubic interpolation are
+     * set and the scaling is below the {@link #getImageDownscalingOptimizationThreshold() image
+     * downscaling optimization threshold}. The default implementation calls
+     * {@link Image#getScaledInstance(int, int, int)} with {@link Image#SCALE_SMOOTH}, which gives
+     * good quality but is slow. Override this method if you want to use your own strategy, e.g. to
+     * cache the result when the same image is drawn on several pages.
+     *
+     * <p>
+     * Be aware that the image may differ from the image of the PDImage, e.g. because of
+     * subsampling, because a stencil mask was filled with the current non-stroking color, or
+     * because a transfer function from the graphics state was applied.
+     *
+     * @param pdImage the PDImage to be drawn
+     * @param image the image to be scaled, as it would be drawn without scaling
+     * @param width the target width in device pixels, at least 1
+     * @param height the target height in device pixels, at least 1
+     * @return the scaled image, with the given width and height
+     */
+    protected Image getScaledImage(PDImage pdImage, BufferedImage image, int width, int height)
+    {
+        return image.getScaledInstance(width, height, Image.SCALE_SMOOTH);
     }
 
     private boolean hasBlendMode(PDPage page)

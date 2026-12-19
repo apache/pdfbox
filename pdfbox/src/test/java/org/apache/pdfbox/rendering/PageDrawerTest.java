@@ -72,7 +72,7 @@ class PageDrawerTest
 
     /**
      * Test that the downscaling of an image that is drawn much smaller than its size can be
-     * replaced by overriding {@link PageDrawer#getScaledImage(PDImage, BufferedImage, int, int)}.
+     * replaced by overriding {@link PDFRenderer#getScaledImage(PDImage, BufferedImage, int, int)}.
      *
      * @throws IOException
      */
@@ -102,36 +102,41 @@ class PageDrawerTest
             BufferedImage defaultImage = defaultRenderer.renderImage(0);
             assertEquals(Color.BLUE.getRGB(), defaultImage.getRGB(150, 792 - 125));
 
+            // the overriding method returns a white image with a red diagonal cross
+            BufferedImage cross = new BufferedImage(100, 50, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g2 = cross.createGraphics();
+            g2.setColor(Color.WHITE);
+            g2.fillRect(0, 0, 100, 50);
+            g2.setColor(Color.RED);
+            g2.drawLine(0, 0, 99, 49);
+            g2.drawLine(0, 49, 99, 0);
+            g2.dispose();
+
             List<String> calls = new ArrayList<>();
             PDFRenderer renderer = new PDFRenderer(doc)
             {
                 @Override
-                protected PageDrawer createPageDrawer(PageDrawerParameters parameters)
+                protected Image getScaledImage(PDImage pdImage, BufferedImage image, int width,
+                        int height)
                 {
-                    return new PageDrawer(parameters)
-                    {
-                        @Override
-                        protected Image getScaledImage(PDImage pdImage, BufferedImage image,
-                                int width, int height)
-                        {
-                            calls.add(image.getWidth() + "x" + image.getHeight() + "->" +
-                                    width + "x" + height);
-                            BufferedImage scaled =
-                                    new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-                            Graphics2D g2 = scaled.createGraphics();
-                            g2.setColor(Color.RED);
-                            g2.fillRect(0, 0, width, height);
-                            g2.dispose();
-                            return scaled;
-                        }
-                    };
+                    calls.add(image.getWidth() + "x" + image.getHeight() + "->" + width + "x" +
+                            height);
+                    return cross;
                 }
             };
             for (int i = 0; i < doc.getNumberOfPages(); i++)
             {
                 BufferedImage image = renderer.renderImage(i);
-                // the image returned by the overriding method is drawn
-                assertEquals(Color.RED.getRGB(), image.getRGB(150, 792 - 125));
+                // the image returned by the overriding method is drawn at the image position,
+                // pixel by pixel; the image is at x = 100..199 and y = 792 - 150 = 642..691
+                for (int y = 0; y < 50; y++)
+                {
+                    for (int x = 0; x < 100; x++)
+                    {
+                        assertEquals(cross.getRGB(x, y), image.getRGB(100 + x, 642 + y),
+                                "page " + i + ", x " + x + ", y " + y);
+                    }
+                }
                 // outside of the image nothing changes
                 assertEquals(Color.WHITE.getRGB(), image.getRGB(50, 50));
             }
