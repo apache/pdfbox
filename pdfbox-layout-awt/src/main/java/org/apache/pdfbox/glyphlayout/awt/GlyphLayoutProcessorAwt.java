@@ -182,6 +182,18 @@ public class GlyphLayoutProcessorAwt extends AbstractGlyphLayoutProcessor implem
     }
 
     /**
+     * Gets the corresponding AWT-font for the given PDFBox-font
+     *
+     * @param font PDFBox font
+     * @return AWT font if available
+     */
+    public Font getAwtFont(PDType0Font font)
+    {
+        return glyphLayoutFontLoaderAwt.getAwtFont(font);
+    }
+
+
+    /**
      * Computes glyph positioning
      *
      * @param font to be used
@@ -203,7 +215,7 @@ public class GlyphLayoutProcessorAwt extends AbstractGlyphLayoutProcessor implem
 
         int localFlags = bidiLevel % 2 == 0 ? Font.LAYOUT_LEFT_TO_RIGHT : Font.LAYOUT_RIGHT_TO_LEFT;
 
-        Font awtFont = glyphLayoutFontLoaderAwt.getOrCreateAwtFont(font).deriveFont(fontSize);
+        Font awtFont = getAwtFont(font).deriveFont(fontSize);
 
         checkMissingGlyphs(text, awtFont);
 
