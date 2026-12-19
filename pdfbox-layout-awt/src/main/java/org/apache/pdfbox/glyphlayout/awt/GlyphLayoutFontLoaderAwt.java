@@ -245,7 +245,7 @@ public class GlyphLayoutFontLoaderAwt
      * @param font PDFBox font
      * @return AWT font if available
      */
-    public Font getOrCreateAwtFont(PDType0Font font)
+    public Font getAwtFont(PDType0Font font)
     {
         return awtFontMap.get(font);
     }
