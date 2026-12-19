@@ -26,9 +26,8 @@ import java.awt.FontFormatException;
 import java.io.IOException;
 import java.io.InputStream;
 
-import java.net.URISyntaxException;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
  * Test of caching.
@@ -48,34 +47,34 @@ class GlyphLayoutAwtFontCacheTest extends TestBase
      *
      * @throws IOException
      * @throws FontFormatException
-     * @throws URISyntaxException
      */
     @Test
-    void testCachingSameFont() throws IOException, FontFormatException, URISyntaxException
+    void testCachingSameFont() throws IOException, FontFormatException
     {
         final int n = 2;
         Font[] awtFonts = new Font[n];
-        for (int i=0; i<n; i++) {
+        for (int i=0; i<n; i++)
+        {
             GlyphLayoutProcessorAwt glyphLayoutProcessor = new GlyphLayoutProcessorAwt();
             try (PDDocument doc = new PDDocument();
-                 InputStream fontStream = GlyphLayoutAwtFontCacheTest.class.getResourceAsStream("/ttf/Arimo-Regular.ttf");
-            ) {
+                 InputStream fontStream = GlyphLayoutAwtFontCacheTest.class.getResourceAsStream("/ttf/Arimo-Regular.ttf"))
+            {
                 PDType0Font font = glyphLayoutProcessor.loadFont(doc, fontStream);
-                awtFonts[i] = glyphLayoutProcessor.glyphLayoutFontLoaderAwt.getOrCreateAwtFont(font);
+                awtFonts[i] = glyphLayoutProcessor.getAwtFont(font);
             }
         }
-        assertTrue(awtFonts[0] == awtFonts[1], "Equal fonts are not identical, cache is not working");
+        assertSame(awtFonts[0], awtFonts[1], "Equal fonts are not identical, cache is not working");
     }
+
     /**
      * The test checks, that loading the same font results in the same font object,
      * and Font.createFont is called only once.
      *
      * @throws IOException
      * @throws FontFormatException
-     * @throws URISyntaxException
      */
     @Test
-    void testCachingDifferentFont() throws IOException, FontFormatException, URISyntaxException
+    void testCachingDifferentFont() throws IOException, FontFormatException
     {
         final int n = 4;
         String[] fontPaths = new String[] {
@@ -86,14 +85,62 @@ class GlyphLayoutAwtFontCacheTest extends TestBase
         for (int i=0; i<n; i++) {
             GlyphLayoutProcessorAwt glyphLayoutProcessor = new GlyphLayoutProcessorAwt();
             try (PDDocument doc = new PDDocument();
-                 InputStream fontStream = GlyphLayoutAwtFontCacheTest.class.getResourceAsStream(fontPaths[i % 2])
-            ) {
+                 InputStream fontStream = GlyphLayoutAwtFontCacheTest.class.getResourceAsStream(fontPaths[i % 2]))
+            {
                 PDType0Font font = glyphLayoutProcessor.loadFont(doc, fontStream);
-                awtFonts[i] = glyphLayoutProcessor.glyphLayoutFontLoaderAwt.getOrCreateAwtFont(font);
+                awtFonts[i] = glyphLayoutProcessor.getAwtFont(font);
             }
         }
-        assertTrue(awtFonts[0] != awtFonts[1], "Different fonts are equal, cache is not working");
-        assertTrue(awtFonts[0] == awtFonts[2], "Equal fonts (0,2) are not identical, cache is not working");
-        assertTrue(awtFonts[1] == awtFonts[3], "Equal fonts (1,3) are not identical, cache is not working");
+        assertNotSame(awtFonts[0], awtFonts[1], "Different fonts are identical, cache is not working");
+        assertSame(awtFonts[0], awtFonts[2], "Equal fonts (0,2) are not identical, cache is not working");
+        assertSame(awtFonts[1], awtFonts[3], "Equal fonts (1,3) are not identical, cache is not working");
+    }
+
+    /**
+     * The test checks, that loading the same font with tha same options results in the same font object,
+     * and Font.createFont is called only once. Different Options result in different font objects
+     *
+     * @throws IOException
+     * @throws FontFormatException
+     */
+    @Test
+    void testCachingDifferentOptions() throws IOException, FontFormatException
+    {
+        String fontPath = "/ttf/DejaVuSans.ttf";
+        GlyphLayoutFontLoaderAwt.FontOptions[] fontOptions = new GlyphLayoutFontLoaderAwt.FontOptions[]
+            {
+                new GlyphLayoutFontLoaderAwt.FontOptions(),
+                new GlyphLayoutFontLoaderAwt.FontOptions(),
+                new GlyphLayoutFontLoaderAwt.FontOptions().setLigaturesOn(),
+                new GlyphLayoutFontLoaderAwt.FontOptions().setLigaturesOn(),
+                new GlyphLayoutFontLoaderAwt.FontOptions().setKerningOn(),
+                new GlyphLayoutFontLoaderAwt.FontOptions().setKerningOn(),
+                new GlyphLayoutFontLoaderAwt.FontOptions().setLigaturesOn().setKerningOn(),
+                new GlyphLayoutFontLoaderAwt.FontOptions().setLigaturesOn().setKerningOn()
+            };
+        int n = fontOptions.length;
+
+        Font[] awtFonts = new Font[fontOptions.length];
+        for (int i=0; i<n; i++)
+        {
+            GlyphLayoutProcessorAwt glyphLayoutProcessor = new GlyphLayoutProcessorAwt();
+            try (PDDocument doc = new PDDocument();
+                 InputStream fontStream = GlyphLayoutAwtFontCacheTest.class.getResourceAsStream(fontPath))
+            {
+                PDType0Font font = glyphLayoutProcessor.loadFont(doc, fontStream,  fontOptions[i]);
+                awtFonts[i] = glyphLayoutProcessor.getAwtFont(font);
+            }
+            if (i > 0 )
+            {
+                if (i % 2 == 1)
+                {
+                    assertSame(awtFonts[i-1], awtFonts[i], "Equal fonts are not identical, cache is not working");
+                }
+                else
+                {
+                    assertNotSame(awtFonts[i-1], awtFonts[i], "Different fonts are identical, cache is not working");
+                }
+            }
+        }
     }
 }
