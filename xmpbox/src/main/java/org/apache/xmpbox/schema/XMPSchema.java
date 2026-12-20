@@ -1086,7 +1086,7 @@ public class XMPSchema extends AbstractStructuredType
                 for (AbstractField child : arrayProp.getContainer().getAllProperties())
                 {
                     Attribute text = child.getAttribute(XmpConstants.LANG_NAME);
-                    if (text != null && text.getValue().equals(language))
+                    if (text != null && language.equals(text.getValue()))
                     {
                         return ((TextType) child).getStringValue();
                     }
