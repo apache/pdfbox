@@ -16,6 +16,7 @@
  */
 package org.apache.pdfbox.pdmodel.graphics.color;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -80,6 +81,25 @@ class PDColorSpaceTest
     {
         PDResources resources = resources(COSName.DEFAULT_RGB, COSName.DEVICERGB);
         assertSame(PDDeviceRGB.INSTANCE, PDColorSpace.create(COSName.DEFAULT_RGB, resources));
+    }
+
+    // By Claude Sonnet 5.5
+    @Test
+    void testDefaultColorSpaceWithDeviceBase() throws IOException
+    {
+        // a DeviceN default whose alternate color space is DeviceRGB, used for DeviceRGB itself
+        COSDictionary function = new COSDictionary();
+        function.setInt(COSName.FUNCTION_TYPE, 2);
+        function.setItem(COSName.DOMAIN, array(COSInteger.ZERO, COSInteger.ONE));
+        function.setItem(COSName.C0, array(COSInteger.ZERO, COSInteger.ZERO, COSInteger.ZERO));
+        function.setItem(COSName.C1, array(COSInteger.ONE, COSInteger.ONE, COSInteger.ONE));
+        function.setInt(COSName.N, 1);
+        COSArray names = array(COSName.getPDFName("A"), COSName.getPDFName("B"),
+                COSName.getPDFName("C"));
+        COSArray deviceN = array(COSName.DEVICEN, names, COSName.DEVICERGB, function);
+        PDResources resources = resources(COSName.DEFAULT_RGB, deviceN);
+        assertEquals(COSName.DEVICEN.getName(),
+                PDColorSpace.create(COSName.DEVICERGB, resources).getName());
     }
 
     private static void assertCreateFails(COSBase colorSpace, PDResources resources)

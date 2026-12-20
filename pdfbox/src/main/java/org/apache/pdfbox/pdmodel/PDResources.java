@@ -55,9 +55,8 @@ public final class PDResources implements COSObjectable
     private final ResourceCache cache;
 
     // names of the color spaces being created right now, used to detect recursions
-    // maps added by Claude Sonnet 5.5 to detect names that refer to each other (CS0 → CS1 → CS0)
+    // map added by Claude Sonnet 5.5 to detect names that refer to each other (CS0 → CS1 → CS0)
     private final Set<COSName> pendingColorSpaces = new HashSet<>();
-    private final Set<COSName> pendingDefaultColorSpaces = new HashSet<>();
     
     // PDFBOX-3442 cache fonts that are not indirect objects, as these aren't cached in ResourceCache
     // and this would result in huge memory footprint in text extraction
@@ -197,22 +196,6 @@ public final class PDResources implements COSObjectable
      */
     public PDColorSpace getColorSpace(COSName name) throws IOException
     {
-        return getColorSpace(name, false);
-    }
-    
-    /**
-     * Returns the color space resource with the given name. This method is
-     * for PDFBox internal use only, others should use {@link #getColorSpace(COSName)}.
-     *
-     * @param name Name of the color space resource.
-     * @param wasDefault if current color space was used by a default color space. This parameter is
-     * to avoid a stack overflow if a /Default colorspace references a /Device colorspace
-     * (PDFBOX-3070).
-     * @return a new color space.
-     * @throws IOException if something went wrong.
-     */
-    public PDColorSpace getColorSpace(COSName name, boolean wasDefault) throws IOException
-    {
         COSObject indirect = getIndirect(COSName.COLORSPACE, name);
         if (cache != null && indirect != null)
         {
@@ -223,12 +206,7 @@ public final class PDResources implements COSObjectable
             }
         }
 
-        // The same name may be in progress twice without being a recursion: once requested
-        // directly and once as a default color space. Example: /DefaultRGB is /DeviceRGB and
-        // is used by name, so creating it looks up /DefaultRGB again, with wasDefault = true.
-        // Only a second request with the same wasDefault value is a recursion.
-        Set<COSName> pending = wasDefault ? pendingDefaultColorSpaces : pendingColorSpaces;
-        if (!pending.add(name))
+        if (!pendingColorSpaces.add(name))
         {
             throw new IOException("Recursion in color space: " + name.getName());
         }
@@ -240,16 +218,16 @@ public final class PDResources implements COSObjectable
             COSBase object = get(COSName.COLORSPACE, name);
             if (object != null)
             {
-                colorSpace = PDColorSpace.create(object, this, wasDefault);
+                colorSpace = PDColorSpace.create(object, this);
             }
             else
             {
-                colorSpace = PDColorSpace.create(name, this, wasDefault);
+                colorSpace = PDColorSpace.create(name, this);
             }
         }
         finally
         {
-            pending.remove(name);
+            pendingColorSpaces.remove(name);
         }
 
         // we can't cache PDPattern, because it holds page resources, see PDFBOX-2370
@@ -260,6 +238,18 @@ public final class PDResources implements COSObjectable
         return colorSpace;
     }
     
+    /**
+     * Returns true if the given color space is being created right now. This method is for PDFBox
+     * internal use only.
+     *
+     * @param name Name of the color space resource.
+     * @return true if the color space is being created right now
+     */
+    public boolean isCreatingColorSpace(COSName name)
+    {
+        return pendingColorSpaces.contains(name);
+    }
+
     /**
      * Returns true if the given color space name exists in these resources.
      *
