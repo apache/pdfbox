@@ -1624,7 +1624,7 @@ public class PageDrawer extends PDFGraphicsStreamEngine
                     graphics.drawImage(image, imageTransform, null);
                     return;
                 }
-                Image imageToDraw = image.getScaledInstance(w, h, Image.SCALE_SMOOTH);
+                Image imageToDraw = renderer.getScaledImage(pdImage, image, w, h);
                 // remove the scale (extracted from w and h, to have it from the rounded values
                 // hoping to reverse the rounding: without this, we get an horizontal line
                 // when rendering PDFJS-8860-Pattern-Size1.pdf at 100% )
