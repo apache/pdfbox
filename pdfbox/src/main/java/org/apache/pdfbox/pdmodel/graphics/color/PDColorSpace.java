@@ -71,26 +71,6 @@ public abstract class PDColorSpace implements COSObjectable
                                       PDResources resources)
                                       throws IOException
     {
-        return create(colorSpace, resources, false);
-    }
-    
-    /**
-     * Creates a color space given a name or array. Abbreviated device color names are not supported
-     * here, please replace them first. This method is for PDFBox internal use only, others should
-     * use {@link #create(COSBase, PDResources)}.
-     *
-     * @param colorSpace the color space COS object
-     * @param resources the current resources.
-     * @param wasDefault if current color space was used by a default color space.
-     * @return a new color space.
-     * @throws MissingResourceException if the color space is missing in the resources dictionary
-     * @throws IOException if the color space is unknown or cannot be created.
-     */
-    public static PDColorSpace create(COSBase colorSpace,
-                                      PDResources resources,
-                                      boolean wasDefault)
-                                      throws IOException
-    {
         if (colorSpace instanceof COSObject)
         {
             return createFromCOSObject((COSObject) colorSpace, resources);
@@ -119,10 +99,10 @@ public abstract class PDColorSpace implements COSObjectable
                     defaultName = COSName.DEFAULT_GRAY;
                 }
 
-                if (resources.hasColorSpace(defaultName) && !wasDefault)
+                if (resources.hasColorSpace(defaultName) && !resources.isCreatingColorSpace(defaultName))
                 {
                     // "Any colour space other than a Lab, Indexed, or Pattern colour space may be used"
-                    PDColorSpace cs = resources.getColorSpace(defaultName, true);
+                    PDColorSpace cs = resources.getColorSpace(defaultName);
                     if (cs instanceof PDLab || cs instanceof PDIndexed || cs instanceof PDPattern)
                     {
                         throw new IOException("Invalid default colorSpace: " + cs.getName());
@@ -154,7 +134,7 @@ public abstract class PDColorSpace implements COSObjectable
                 {
                     throw new MissingResourceException("Missing color space: " + name.getName());
                 }
-                return resources.getColorSpace(name, wasDefault);
+                return resources.getColorSpace(name);
             }
             else
             {
@@ -228,7 +208,7 @@ public abstract class PDColorSpace implements COSObjectable
                      name == COSName.DEVICEGRAY)
             {
                 // not allowed in an array, but we sometimes encounter these regardless
-                return create(name, resources, wasDefault);
+                return create(name, resources);
             }
             else
             {
@@ -246,12 +226,35 @@ public abstract class PDColorSpace implements COSObjectable
                 throw new IOException("Recursion in colorspace: " +
                         ((COSDictionary) colorSpace).getItem(COSName.COLORSPACE) + " points to itself");
             }
-            return create(base, resources, wasDefault);
+            return create(base, resources);
         }
         else
         {
             throw new IOException("Expected a name or array but got: " + colorSpace);
         }
+    }
+
+    /**
+     * Creates a color space given a name or array. Abbreviated device color names are not supported
+     * here, please replace them first. This method is for PDFBox internal use only, others should
+     * use {@link #create(COSBase, PDResources)}.
+     *
+     * @param colorSpace the color space COS object
+     * @param resources the current resources.
+     * @param wasDefault ignored, a default color space that refers back to a device color space is
+     * now detected with {@link PDResources#isCreatingColorSpace(COSName)}.
+     * @return a new color space.
+     * @throws MissingResourceException if the color space is missing in the resources dictionary
+     * @throws IOException if the color space is unknown or cannot be created.
+     * @deprecated use {@link #create(COSBase, PDResources)} instead
+     */
+    @Deprecated
+    public static PDColorSpace create(COSBase colorSpace,
+                                      PDResources resources,
+                                      boolean wasDefault)
+                                      throws IOException
+    {
+        return create(colorSpace, resources);
     }
 
     private static PDColorSpace createFromCOSObject(COSObject colorSpace, PDResources resources)
