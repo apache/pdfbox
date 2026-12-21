@@ -85,7 +85,16 @@ public class SignatureOptions implements Closeable
      */
     public void setVisualSignature(File file) throws IOException
     {
-        initFromRandomAccessRead(new RandomAccessBufferedFileInputStream(file));
+        RandomAccessBufferedFileInputStream rabfis = new RandomAccessBufferedFileInputStream(file);
+        try
+        {
+            initFromRandomAccessRead(rabfis);
+        }
+        catch (IOException ex)
+        {
+            IOUtils.closeQuietly(rabfis);
+            throw ex;
+        }
     }
 
     /**
