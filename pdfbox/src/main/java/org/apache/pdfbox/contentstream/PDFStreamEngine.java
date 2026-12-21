@@ -827,7 +827,16 @@ public abstract class PDFStreamEngine
 
             // text rendering matrix (text space -> device space)
             Matrix ctm = state.getCurrentTransformationMatrix();
-            Matrix textRenderingMatrix = parameters.multiply(textMatrix).multiply(ctm);
+            Matrix textRenderingMatrix = null;
+            try
+            {
+                textRenderingMatrix = parameters.multiply(textMatrix).multiply(ctm);
+            }
+            catch (IllegalArgumentException ex)
+            {
+                throw new IOException("Matrix multiply failure, parameters: " + parameters +
+                        ", textMatrix: " + textMatrix + ", ctm: " + ctm, ex);
+            }
 
             // get glyph's position vector if this is vertical text
             // changes to vertical text should be tested with PDFBOX-2294 and PDFBOX-1422
