@@ -286,6 +286,7 @@ public final class Matrix implements Cloneable
      *
      * @param other the second operand Matrix in the multiplication; required
      * @return the product of the two matrices.
+     * @throws IllegalArgumentException If multiplying two matrices produces illegal values.
      */
     public Matrix multiply(Matrix other)
     {
@@ -297,7 +298,7 @@ public final class Matrix implements Cloneable
         if (!Float.isFinite(values[0]) || !Float.isFinite(values[1]) || !Float.isFinite(values[2])
                 || !Float.isFinite(values[3]) || !Float.isFinite(values[4]) || !Float.isFinite(values[5])
                 || !Float.isFinite(values[6]) || !Float.isFinite(values[7]) || !Float.isFinite(values[8]))
-            throw new IllegalArgumentException("Multiplying two matrices produces illegal values");
+            throw new IllegalArgumentException("Multiplying two matrices produces illegal values: " + Arrays.toString(values));
         return values;
     }
 
