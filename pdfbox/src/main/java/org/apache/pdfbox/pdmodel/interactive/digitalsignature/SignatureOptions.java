@@ -77,7 +77,8 @@ public class SignatureOptions implements Closeable
     }
 
     /**
-     * Reads the visual signature from the given file.
+     * Reads the visual signature from the given file. A visual signature set by an earlier
+     * call is closed first.
      *
      * @param file the file containing the visual signature
      * @throws IOException when something went wrong during parsing
@@ -88,7 +89,8 @@ public class SignatureOptions implements Closeable
     }
 
     /**
-     * Reads the visual signature from the given input stream.
+     * Reads the visual signature from the given input stream. A visual signature set by an earlier
+     * call is closed first.
      *
      * @param is the input stream containing the visual signature
      * @throws IOException when something went wrong during parsing
@@ -100,6 +102,17 @@ public class SignatureOptions implements Closeable
     
     private void initFromRandomAccessRead(RandomAccessRead rar) throws IOException
     {
+        // release a visual signature set by an earlier call, otherwise its
+        // COSDocument and source (e.g. an open file handle) would leak
+        try
+        {
+            close();
+        }
+        catch (IOException ex)
+        {
+            IOUtils.closeQuietly(rar);
+            throw ex;
+        }
         pdfSource = rar;
         PDFParser parser = new PDFParser(pdfSource);
         visualSignature = parser.parse().getDocument();
@@ -165,10 +178,12 @@ public class SignatureOptions implements Closeable
         if (visualSignature != null)
         {
             firstException = IOUtils.closeAndLogException(visualSignature, LOG, "SignatureOptions", firstException);
+            visualSignature = null;
         }
         if (pdfSource != null)
         {
             firstException = IOUtils.closeAndLogException(pdfSource, LOG, "SignatureOptions", firstException);
+            pdfSource = null;
         }
         // rethrow first exception to keep method contract
         if (firstException != null)
