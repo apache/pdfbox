@@ -185,18 +185,18 @@ public final class PDType3CharProc implements COSObjectable, PDContentStream
 
     private float parseWidth(Operator operator, List<COSBase> arguments) throws IOException
     {
-        if (operator.getName().equals("d0") || operator.getName().equals("d1"))
+        if (!arguments.isEmpty() && (operator.getName().equals("d0") || operator.getName().equals("d1")))
         {
             COSBase obj = arguments.get(0);
             if (obj instanceof COSNumber)
             {
                 return ((COSNumber) obj).floatValue();
             }
-            throw new IOException("Unexpected argument type: " + obj.getClass().getName());
+            throw new IOException("Unexpected argument type: " + (obj == null ? "(null)" : obj.getClass().getName()));
         }
         else
         {
-            throw new IOException("First operator must be d0 or d1");
+            throw new IOException("First operator must be d0 or d1, and a width");
         }
     }
 }
