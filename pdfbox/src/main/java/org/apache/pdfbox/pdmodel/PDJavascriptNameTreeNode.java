@@ -20,6 +20,7 @@ import java.io.IOException;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.pdmodel.common.PDNameTreeNode;
+import org.apache.pdfbox.pdmodel.interactive.action.PDAction;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionFactory;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript;
 
@@ -54,7 +55,12 @@ public class PDJavascriptNameTreeNode extends PDNameTreeNode<PDActionJavaScript>
         {
             throw new IOException( "Error creating Javascript object, expected a COSDictionary and not " + base);
         }
-        return (PDActionJavaScript)PDActionFactory.createAction((COSDictionary) base);
+        PDAction action = PDActionFactory.createAction((COSDictionary) base);
+        if (action instanceof PDActionJavaScript)
+        {
+            return (PDActionJavaScript) action;
+        }
+        return null; // PDFBOX-6440: invalid tree entry
     }
 
     @Override
