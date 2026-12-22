@@ -79,7 +79,7 @@ public class Type1ParserTest
      * Encrypts the given text with the eexec encryption, its first 4 bytes are discarded when
      * decrypting.
      */
-    private static byte[] encrypt(String text) throws IOException
+    private static byte[] encrypt(String text)
     {
         byte[] plain = text.getBytes("ISO-8859-1");
         byte[] cipher = new byte[plain.length];
