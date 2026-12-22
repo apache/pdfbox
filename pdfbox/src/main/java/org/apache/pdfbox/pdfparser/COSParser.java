@@ -232,7 +232,7 @@ public class COSParser extends BaseParser implements ICOSParser
             String keyAlias, StreamCacheCreateFunction streamCacheCreateFunction) throws IOException
     {
         super(source);
-        this.password = password;
+        this.password = password == null ? "" : password;
         this.keyAlias = keyAlias;
         fileLen = source.length();
         keyStoreInputStream = keyStore;
