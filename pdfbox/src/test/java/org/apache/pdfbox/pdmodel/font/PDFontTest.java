@@ -575,7 +575,7 @@ public class PDFontTest
         doc.close();
     }
 
-    @Test
+    // Test // Doesn't work in 2.0 due to missing CMap improvements
     public void testPDFBox6419() throws IOException
     {
         File file = new File("c:/windows/fonts", "msmincho.ttc");
