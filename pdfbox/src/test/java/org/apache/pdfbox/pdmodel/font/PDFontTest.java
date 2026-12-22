@@ -19,6 +19,7 @@ package org.apache.pdfbox.pdmodel.font;
 
 import java.awt.geom.Area;
 import java.awt.geom.GeneralPath;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -38,6 +39,8 @@ import org.apache.fontbox.ttf.TTFParser;
 import org.apache.fontbox.ttf.TrueTypeCollection;
 import org.apache.fontbox.ttf.TrueTypeFont;
 import org.apache.fontbox.util.autodetect.FontFileFinder;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -48,7 +51,9 @@ import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 
 import org.junit.Assert;
+import static org.junit.Assert.assertEquals;
 import org.junit.Assume;
+import static org.junit.Assume.assumeTrue;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -568,5 +573,50 @@ public class PDFontTest
         // not through the symbolic code-based cmap (which wrongly yields GID 34, "G").
         Assert.assertEquals(90, ttf.codeToGID(71));
         doc.close();
+    }
+
+    @Test
+    public void testPDFBox6419() throws IOException
+    {
+        File file = new File("c:/windows/fonts", "msmincho.ttc");
+        assumeTrue(file.exists());
+
+        COSDictionary info = new COSDictionary();
+        info.setString(COSName.REGISTRY, "Adobe");
+        info.setString(COSName.ORDERING, "Japan1");
+        info.setInt(COSName.SUPPLEMENT, 6);
+        COSDictionary fd = new COSDictionary();
+        fd.setName(COSName.FONT_NAME, "MS-Mincho");
+        fd.setInt(COSName.FLAGS, 32);
+        COSDictionary cidFont = new COSDictionary();
+        cidFont.setItem(COSName.TYPE, COSName.FONT);
+        cidFont.setItem(COSName.SUBTYPE, COSName.CID_FONT_TYPE2);
+        cidFont.setName(COSName.BASE_FONT, "MS-Mincho");
+        cidFont.setItem(COSName.CIDSYSTEMINFO, info);
+        cidFont.setItem(COSName.FONT_DESC, fd);
+        COSDictionary type0 = new COSDictionary();
+        type0.setItem(COSName.TYPE, COSName.FONT);
+        type0.setItem(COSName.SUBTYPE, COSName.TYPE0);
+        type0.setName(COSName.BASE_FONT, "MS-Mincho");
+        type0.setName(COSName.ENCODING, "UniJIS-UTF16-H");
+        COSArray array = new COSArray();
+        array.add(cidFont);
+        type0.setItem(COSName.DESCENDANT_FONTS, array);
+        PDType0Font font = (PDType0Font) PDFontFactory.createFont(type0);
+
+        for (int cp : new int[] { 0x4E2D, 0x20B9F })
+        {
+            String text = new String(Character.toChars(cp));
+            byte[] code = font.encode(text);
+            StringBuilder hex = new StringBuilder();
+            for (byte b : code)
+            {
+                hex.append(String.format("%02X", b & 0xff));
+            }
+            int c = font.readCode(new ByteArrayInputStream(code));
+            String back = font.toUnicode(c);
+            assertEquals(String.format("U+%04X -> <%s> -> U+%04X", cp, hex, back.codePointAt(0)),
+                    text, back);
+        }
     }
 }

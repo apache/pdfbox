@@ -31,6 +31,7 @@ import org.apache.fontbox.ttf.OTFParser;
 import org.apache.fontbox.ttf.OpenTypeFont;
 import org.apache.fontbox.ttf.TrueTypeFont;
 import org.apache.fontbox.util.BoundingBox;
+import org.apache.fontbox.util.Charsets;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.common.PDStream;
@@ -458,6 +459,17 @@ public class PDCIDFontType2 extends PDCIDFont
             // general case) produces a code that decodes to a wrong, essentially
             // arbitrary character once the CID/Unicode round trip in
             // PDCIDFontType2#codeToGID or PDType0Font#toUnicode is applied to it.
+            if (unicode > 0xFFFF)
+            {
+                // PDFBOX-6419: a supplementary code point is a surrogate pair in a UTF-16 CMap
+                // and can't be written with a UCS-2 one; encodeGlyphId would keep only its low 16 bits
+                if (parent.getCMap().getName().contains("UTF16"))
+                {
+                    return new String(Character.toChars(unicode)).getBytes(Charsets.UTF_16BE);
+                }
+                throw new IllegalArgumentException(String.format("U+%04X can't be encoded with %s",
+                        unicode, parent.getCMap().getName()));
+            }
             cid = unicode;
         }
         else
