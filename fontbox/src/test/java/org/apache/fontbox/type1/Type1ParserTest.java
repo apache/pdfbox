@@ -21,16 +21,19 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
 import java.util.List;
+import org.apache.fontbox.util.Charsets;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 
 import org.junit.Test;
 
 public class Type1ParserTest
 {
-    private static final String SEGMENT1 = "%!FontType1-1.0: Test\n"
+    private static final byte[] SEGMENT1 = ("%!FontType1-1.0: Test\n"
             + "1 dict begin\n"
             + "/FontName /Test def\n"
             + "currentdict end\n"
-            + "currentfile eexec\n";
+            + "currentfile eexec\n").getBytes(Charsets.US_ASCII);
 
     /**
      * A font with one subroutine that declares 10 million of them.
@@ -46,11 +49,30 @@ public class Type1ParserTest
                 + "/CharStrings 0 dict dup begin\n"
                 + "end\n");
 
-        List<byte[]> subrs = Type1Font.createWithSegments(SEGMENT1.getBytes("US-ASCII"), segment2)
+        List<byte[]> subrs = Type1Font.createWithSegments(SEGMENT1, segment2)
                 .getSubrsArray();
 
         assertNotNull(subrs.get(0));
         assertTrue(subrs.size() + " subroutines", subrs.size() <= segment2.length);
+    }
+    
+    @Test
+    public void testNegativeLength() throws IOException
+    {
+        byte[] segment2 = encrypt("/Private 1 dict dup begin\n"
+                + "/lenIV 4 def\n"
+                + "/CharStrings 1 dict dup begin\n"
+                + "A -1 RD\n"
+                + "end\n");
+        try
+        {
+            Type1Font.createWithSegments(SEGMENT1, segment2);
+            fail("should have thrown IOException");
+        }
+        catch (IOException ex)
+        {
+            assertEquals("Negative charstring length -1", ex.getMessage());
+        }
     }
 
     /**
