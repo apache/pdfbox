@@ -85,16 +85,7 @@ public class SignatureOptions implements Closeable
      */
     public void setVisualSignature(File file) throws IOException
     {
-        RandomAccessReadBufferedFile rarbf = new RandomAccessReadBufferedFile(file);
-        try
-        {
-            initFromRandomAccessRead(rarbf);
-        }
-        catch (IOException ex)
-        {
-            IOUtils.closeQuietly(rarbf);
-            throw ex;
-        }
+        initFromRandomAccessRead(new RandomAccessReadBufferedFile(file));
     }
 
     /**
@@ -123,8 +114,17 @@ public class SignatureOptions implements Closeable
             throw ex;
         }
         pdfSource = rar;
-        PDFParser parser = new PDFParser(pdfSource);
-        visualSignature = parser.parse().getDocument();
+        try
+        {
+            PDFParser parser = new PDFParser(pdfSource);
+            visualSignature = parser.parse().getDocument();
+        }
+        catch (IOException ex)
+        {
+            pdfSource = null;
+            IOUtils.closeQuietly(rar);
+            throw ex;
+        }
     }
 
     /**
