@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
@@ -51,6 +53,19 @@ class Type1ParserTest
 
         assertNotNull(subrs.get(0));
         assertTrue(subrs.size() <= segment2.length, subrs.size() + " subroutines");
+    }
+    
+    @Test
+    void testNegativeLength() throws IOException
+    {
+        byte[] segment2 = encrypt("/Private 1 dict dup begin\n"
+                + "/lenIV 4 def\n"
+                + "/CharStrings 1 dict dup begin\n"
+                + "A -1 RD\n"
+                + "end\n");
+        IOException ex = assertThrows(IOException.class,
+                () -> Type1Font.createWithSegments(SEGMENT1, segment2));
+        assertEquals("Negative charstring length -1", ex.getMessage());
     }
 
     /**
