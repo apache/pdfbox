@@ -97,6 +97,10 @@ final class Type1Parser
         }
 
         lexer = new Type1Lexer(bytes);
+        if (lexer.peekToken() == null)
+        {
+            throw new IOException("ASCII segment of type 1 font is empty after start");
+        }
 
         // (corrupt?) synthetic font
         if ("FontDirectory".equals(lexer.peekToken().getText()))
