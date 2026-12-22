@@ -57,7 +57,7 @@ public class Type1ParserTest
     }
     
     @Test
-    public void testNegativeLength() throws IOException
+    public void testNegativeLength()
     {
         byte[] segment2 = encrypt("/Private 1 dict dup begin\n"
                 + "/lenIV 4 def\n"
@@ -81,7 +81,7 @@ public class Type1ParserTest
      */
     private static byte[] encrypt(String text)
     {
-        byte[] plain = text.getBytes("ISO-8859-1");
+        byte[] plain = text.getBytes(Charsets.US_ASCII);
         byte[] cipher = new byte[plain.length];
         int r = 55665;
         for (int i = 0; i < plain.length; i++)
