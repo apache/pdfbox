@@ -56,7 +56,7 @@ class Type1ParserTest
     }
     
     @Test
-    void testNegativeLength() throws IOException
+    void testNegativeLength()
     {
         byte[] segment2 = encrypt("/Private 1 dict dup begin\n"
                 + "/lenIV 4 def\n"
