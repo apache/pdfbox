@@ -176,6 +176,10 @@ public class CMap
     public int readCode(InputStream in) throws IOException
     {
         byte[] bytes = new byte[maxCodeLength];
+        if (minCodeLength > maxCodeLength)
+        {
+            throw new IOException("Can't read " + minCodeLength + " bytes into " + maxCodeLength + "-sized buffer");
+        }
         in.read(bytes,0,minCodeLength);
         in.mark(maxCodeLength);
         for (int i = minCodeLength-1; i < maxCodeLength; i++)
