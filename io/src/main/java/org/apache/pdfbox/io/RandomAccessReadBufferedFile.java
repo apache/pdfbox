@@ -108,8 +108,17 @@ public class RandomAccessReadBufferedFile implements RandomAccessRead
     {
         this.path = path;
         fileChannel = FileChannel.open(path, StandardOpenOption.READ);
-        fileLength = fileChannel.size();
-        seek(0);
+        try
+        {
+            fileLength = fileChannel.size();
+            seek(0);
+        }
+        catch (IOException | RuntimeException ex)
+        {
+            // the object is never returned, so nobody else can close the channel
+            IOUtils.closeQuietly(fileChannel);
+            throw ex;
+        }
     }
 
     @Override
