@@ -108,8 +108,20 @@ public class RandomAccessReadBufferedFile implements RandomAccessRead
     {
         this.path = path;
         fileChannel = FileChannel.open(path, StandardOpenOption.READ);
-        fileLength = fileChannel.size();
-        seek(0);
+        boolean success = false;
+        try
+        {
+            fileLength = fileChannel.size();
+            seek(0);
+            success = true;
+        }
+        finally
+        {
+            if (!success)
+            {
+                IOUtils.closeQuietly(fileChannel);
+            }
+        }
     }
 
     @Override
