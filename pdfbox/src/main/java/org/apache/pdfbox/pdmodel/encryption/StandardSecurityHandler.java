@@ -34,6 +34,7 @@ import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 
 import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSString;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -311,17 +312,15 @@ public final class StandardSecurityHandler extends SecurityHandler<StandardProte
     {
         //some documents may not have document id, see
         //test\encryption\encrypted_doc_no_id.pdf
-        byte[] documentIDBytes;
         if (documentIDArray != null && !documentIDArray.isEmpty())
         {
-            COSString id = (COSString)documentIDArray.getObject( 0 );
-            documentIDBytes = id.getBytes();
+            COSBase base = documentIDArray.getObject(0);
+            if (base instanceof COSString)
+            {
+                return ((COSString) base).getBytes();
+            }
         }
-        else
-        {
-            documentIDBytes = new byte[0];
-        }
-        return documentIDBytes;
+        return new byte[0];
     }
 
     // Algorithm 13: validate permissions ("Perms" field). Relaxed to accommodate buggy encoders:
