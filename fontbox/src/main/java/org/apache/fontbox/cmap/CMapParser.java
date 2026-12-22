@@ -416,11 +416,11 @@ public class CMapParser
             nextToken = parseNextToken(randomAccessRead);
             if (nextToken instanceof List<?>)
             {
-                List<byte[]> array = (List<byte[]>) nextToken;
+                List<?> list = (List<?>) nextToken;
                 // ignore empty and malformed arrays
-                if (!array.isEmpty() && array.size() >= end - start)
+                if (!list.isEmpty() && list.size() >= end - start && isByteArrayList(list))
                 {
-                    addMappingFrombfrange(result, startCode, array, counter);
+                    addMappingFrombfrange(result, startCode, (List<byte[]>) list, counter);
                 }
             }
             // PDFBOX-3807: ignore null
@@ -461,6 +461,12 @@ public class CMapParser
                 }
             }
         }
+    }
+
+    // PDFBOX-6438: check for unexpected list elements
+    private static boolean isByteArrayList(List<?> list)
+    {
+        return list.stream().allMatch(byte[].class::isInstance);
     }
 
     private void addMappingFrombfrange(CMap cmap, byte[] startCode, List<byte[]> tokenBytesList,
