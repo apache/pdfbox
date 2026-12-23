@@ -186,19 +186,11 @@ public class XmpSerializer
             {
                 AbstractStructuredType structured = (AbstractStructuredType) field;
                 List<AbstractField> innerFields = structured.getAllProperties();
-                // property name attribute
-                Element listParent = parent;
-                if (wrapWithProperty)
-                {
-                    Element nstructured = doc
-                            .createElement(resourceNS + ":" + structured.getPropertyName());
-                    parent.appendChild(nstructured);
-                    listParent = nstructured;
-                }
-
-                // element li
-                Element estructured = doc.createElement(XmpConstants.DEFAULT_RDF_PREFIX + ":" + XmpConstants.LIST_NAME);
-                listParent.appendChild(estructured);
+                String elementName = wrapWithProperty
+                        ? resourceNS + ":" + structured.getPropertyName()
+                        : XmpConstants.DEFAULT_RDF_PREFIX + ":" + XmpConstants.LIST_NAME;
+                Element estructured = doc.createElement(elementName);
+                parent.appendChild(estructured);
                 estructured.setAttribute("rdf:parseType", "Resource");
 
                 // all properties

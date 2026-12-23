@@ -109,7 +109,7 @@ class DeserializationTest
         try (InputStream is = DomXmpParser.class.getResourceAsStream("/org/apache/xmpbox/parser/structured_recursive.xml"))
         {
             XMPMetadata metadata = xdb.parse(is);
-            checkTransform(metadata, "62495942572014793625872774972947435765670563107818217447706375288846297812281", metadata.getAllSchemas().size());
+            checkTransform(metadata, "12214606998972943821144656812593082948080027093686656012321342568070800510610", metadata.getAllSchemas().size());
         }
     }
 
@@ -119,7 +119,7 @@ class DeserializationTest
         try (InputStream is = DomXmpParser.class.getResourceAsStream("/org/apache/xmpbox/parser/empty_list.xml"))
         {
             XMPMetadata metadata = xdb.parse(is);
-            checkTransform(metadata, "95754993383010030299848397520773287413798669761891751126809013411187892693280", metadata.getAllSchemas().size());
+            checkTransform(metadata, "77743962775419885734854448651121109462364500691428344368487240092445967953312", metadata.getAllSchemas().size());
         }
     }
 
@@ -204,7 +204,7 @@ class DeserializationTest
             assertEquals("[name=TextType:John Doe]", dst.getProperty("name").toString());
             assertEquals("[mailto=TextType:john@acme.com]", dst.getProperty("mailto").toString());
 
-            checkTransform(metadata, "64755266855514150823517184659364700851455308334441170957883187622624192802093", metadata.getAllSchemas().size());
+            checkTransform(metadata, "81895246961328143278751715248459898677570078916121147283379244662609192010754", metadata.getAllSchemas().size());
         }
     }
 
