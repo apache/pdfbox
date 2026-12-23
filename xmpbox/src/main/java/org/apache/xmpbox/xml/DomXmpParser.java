@@ -488,7 +488,9 @@ public class DomXmpParser
     private void manageStructuredType(XMPMetadata xmp, Element property, String prefix, ComplexPropertyContainer container)
             throws XmpParsingException
     {
-        if (DomHelper.isParseTypeResource(property))
+        // rdf:parseType="Resource" (XMP Specification Part 1, 7.9.2.3) or fields written as attributes of an
+        // empty structure element (7.9.2.4)
+        if (DomHelper.isParseTypeResource(property) || DomHelper.getFirstChildElement(property) == null)
         {
             AbstractStructuredType ast = parseLiDescription(xmp, DomHelper.getQName(property), property);
             if (ast != null)
