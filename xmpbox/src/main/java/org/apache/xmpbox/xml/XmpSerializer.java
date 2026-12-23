@@ -159,11 +159,7 @@ public class XmpSerializer
                     }
                 }
 
-                // PDFBOX-2378: add namespace declaration to the top
-                if (!field.getPrefix().isEmpty() && field.getNamespace() != null && !field.getNamespace().isEmpty())
-                {
-                    rdf.setAttributeNS(XMLConstants.XMLNS_ATTRIBUTE_NS_URI, "xmlns:" + field.getPrefix(), field.getNamespace());
-                }
+                declareNamespace(field);
 
                 parent.appendChild(esimple);
             }
@@ -186,20 +182,38 @@ public class XmpSerializer
             {
                 AbstractStructuredType structured = (AbstractStructuredType) field;
                 List<AbstractField> innerFields = structured.getAllProperties();
+                // the property of a schema has the prefix of the schema, a field of a structure (no resourceNS) its own
+                String propertyPrefix = resourceNS;
+                if (wrapWithProperty && propertyPrefix == null)
+                {
+                    propertyPrefix = structured.getPrefix();
+                    declareNamespace(structured);
+                }
                 String elementName = wrapWithProperty
-                        ? resourceNS + ":" + structured.getPropertyName()
+                        ? propertyPrefix + ":" + structured.getPropertyName()
                         : XmpConstants.DEFAULT_RDF_PREFIX + ":" + XmpConstants.LIST_NAME;
                 Element estructured = doc.createElement(elementName);
                 parent.appendChild(estructured);
                 estructured.setAttribute("rdf:parseType", "Resource");
 
                 // all properties
-                serializeFields(doc, estructured, innerFields,resourceNS, null, true);
+                serializeFields(doc, estructured, innerFields, null, null, true);
             }
             // else doesn't happen:
             // AbstractField is only extended by AbstractSimpleProperty and AbstractComplexProperty
             // AbstractComplexProperty is only extended by AbstractStructuredType and ArrayProperty
             // And all these are handled here.
+        }
+    }
+
+    /**
+     * PDFBOX-2378: add the namespace declaration of the field to the top
+     */
+    private void declareNamespace(AbstractField field)
+    {
+        if (!field.getPrefix().isEmpty() && field.getNamespace() != null && !field.getNamespace().isEmpty())
+        {
+            rdf.setAttributeNS(XMLConstants.XMLNS_ATTRIBUTE_NS_URI, "xmlns:" + field.getPrefix(), field.getNamespace());
         }
     }
 

@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.apache.xmpbox.XMPMetadata;
@@ -35,6 +36,7 @@ import org.apache.xmpbox.type.ArrayProperty;
 import org.apache.xmpbox.type.Cardinality;
 import org.apache.xmpbox.type.ResourceEventType;
 import org.apache.xmpbox.type.ResourceRefType;
+import org.apache.xmpbox.type.VersionType;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -78,10 +80,38 @@ class XmpSerializerTest
         assertEquals("saved", action.getTextContent());
     }
 
+    @Test
+    void serializesStructureInStructure() throws Exception
+    {
+        // a Version whose only field is its event, so no other field declares the stVer prefix
+        String xmp = "<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>"
+                + "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">"
+                + "<rdf:Description rdf:about=\"\" xmlns:xmpMM=\"http://ns.adobe.com/xap/1.0/mm/\""
+                + " xmlns:stVer=\"http://ns.adobe.com/xap/1.0/sType/Version#\""
+                + " xmlns:stEvt=\"http://ns.adobe.com/xap/1.0/sType/ResourceEvent#\">"
+                + "<xmpMM:Versions><rdf:Seq><rdf:li rdf:parseType=\"Resource\">"
+                + "<stVer:event rdf:parseType=\"Resource\"><stEvt:action>saved</stEvt:action></stVer:event>"
+                + "</rdf:li></rdf:Seq></xmpMM:Versions>"
+                + "</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>";
+        XMPMetadata parsed = new DomXmpParser().parse(xmp.getBytes(StandardCharsets.UTF_8));
+
+        Element property = serializedProperty(parsed, XMPMediaManagementSchema.VERSIONS);
+        Element seq = onlyChild(property, XmpConstants.RDF_NAMESPACE, "Seq");
+        Element item = onlyChild(seq, XmpConstants.RDF_NAMESPACE, "li");
+        Element event = onlyChild(item, "http://ns.adobe.com/xap/1.0/sType/Version#", VersionType.EVENT);
+        Element action = onlyChild(event, "http://ns.adobe.com/xap/1.0/sType/ResourceEvent#", "action");
+        assertEquals("saved", action.getTextContent());
+    }
+
     private Element serializedProperty(String name) throws Exception
     {
+        return serializedProperty(metadata, name);
+    }
+
+    private Element serializedProperty(XMPMetadata xmp, String name) throws Exception
+    {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        new XmpSerializer().serialize(metadata, output, true);
+        new XmpSerializer().serialize(xmp, output, true);
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         Document doc = factory.newDocumentBuilder().parse(new ByteArrayInputStream(output.toByteArray()));
