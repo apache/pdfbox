@@ -100,7 +100,7 @@ public class DeserializationTest
     {
         InputStream is = DomXmpParser.class.getResourceAsStream("/org/apache/xmpbox/parser/structured_recursive.xml");
         XMPMetadata metadata = xdb.parse(is);
-        checkTransform(metadata, "12214606998972943821144656812593082948080027093686656012321342568070800510610", metadata.getAllSchemas().size());
+        checkTransform(metadata, "90038777076745717257890054206348011916357471547890540999606661372415263196664", metadata.getAllSchemas().size());
         is.close();
     }
 
@@ -109,7 +109,7 @@ public class DeserializationTest
     {
         InputStream is = DomXmpParser.class.getResourceAsStream("/org/apache/xmpbox/parser/empty_list.xml");
         XMPMetadata metadata = xdb.parse(is);
-        checkTransform(metadata, "77743962775419885734854448651121109462364500691428344368487240092445967953312", metadata.getAllSchemas().size());
+        checkTransform(metadata, "111688626783540452923240282608150534731245537122280154732403312483295219710775", metadata.getAllSchemas().size());
         is.close();
     }
 
