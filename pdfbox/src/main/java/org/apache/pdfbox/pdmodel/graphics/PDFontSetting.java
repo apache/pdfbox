@@ -31,7 +31,7 @@ import java.io.IOException;
 
 /**
  * This class represents a font setting used for the graphics state.  A font setting is a font and a
- * font size.  Maybe there is a better name for this?
+ * font size.
  *
  * @author Ben Litchfield
  */
@@ -44,9 +44,7 @@ public class PDFontSetting implements COSObjectable
      */
     public PDFontSetting()
     {
-        fontSetting = new COSArray();
-        fontSetting.add( null );
-        fontSetting.add( new COSFloat( 1 ) );
+        this(new COSArray());
     }
 
     /**
@@ -57,6 +55,15 @@ public class PDFontSetting implements COSObjectable
     public PDFontSetting( COSArray fs )
     {
         fontSetting = fs;
+        // add default values if missing
+        if (fs.size() == 0)
+        {
+            fontSetting.add(null);
+        }
+        if (fs.size() == 1)
+        {
+            fontSetting.add(new COSFloat(1));
+        }
     }
 
     /**
@@ -99,12 +106,16 @@ public class PDFontSetting implements COSObjectable
     /**
      * This will get the size of the font.
      *
-     * @return The size of the font.
+     * @return The size of the font or the default 1.
      */
     public float getFontSize()
     {
-        COSNumber size = (COSNumber)fontSetting.get( 1 );
-        return size.floatValue();
+        COSBase base = fontSetting.getObject(1);
+        if (base instanceof COSNumber)
+        {
+            return ((COSNumber) base).floatValue();
+        }
+        return 1;
     }
 
     /**
