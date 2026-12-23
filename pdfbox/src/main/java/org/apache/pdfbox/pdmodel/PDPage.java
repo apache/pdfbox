@@ -19,8 +19,10 @@ package org.apache.pdfbox.pdmodel;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -264,6 +266,11 @@ public class PDPage implements COSObjectable, PDContentStream
     @Override
     public InputStream getContents()
     {
+        InputStream inputStream = getContentsAsInputStream();
+        if (inputStream != null)
+        {
+            return inputStream;
+        }
         RandomAccessRead contentsForRandomAccess = getContentsForRandomAccess();
         if (contentsForRandomAccess != null)
         {
@@ -275,36 +282,18 @@ public class PDPage implements COSObjectable, PDContentStream
     @Override
     public RandomAccessRead getContentsForStreamParsing()
     {
-        // return a stream based reader if there is just one stream
-        COSStream contentStream = page.getCOSStream(COSName.CONTENTS);
-        if (contentStream != null &&
-            COSName.FLATE_DECODE.equals(contentStream.getFilters()) &&
-            !hasPredictor(contentStream))
+        InputStream inputStream = getContentsAsInputStream();
+        if (inputStream != null)
         {
-            // for now only streams using a flate filter without predictor are supported
-            try
-            {
-                FlateFilterDecoderStream decoderStream = new FlateFilterDecoderStream(
-                        contentStream.createRawInputStream());
-                return new NonSeekableRandomAccessReadInputStream(decoderStream);
-            }
-            catch (IOException exception)
-            {
-                LOG.warn("skipped malformed content stream");
-                return new RandomAccessReadBuffer(DELIMITER);
-            }
+            return new NonSeekableRandomAccessReadInputStream(inputStream);
         }
         return getContentsForRandomAccess();
     }
 
-    private boolean hasPredictor(COSStream contentStream)
+    private static boolean hasPredictor(COSStream contentStream)
     {
         COSDictionary decodeParams = contentStream.getCOSDictionary(COSName.DECODE_PARMS);
-        if (decodeParams == null)
-        {
-            return false;
-        }
-        return decodeParams.getInt(COSName.PREDICTOR) > 1;
+        return decodeParams != null && decodeParams.getInt(COSName.PREDICTOR) > 1;
     }
 
     @Override
@@ -326,11 +315,7 @@ public class PDPage implements COSObjectable, PDContentStream
         COSArray array = page.getCOSArray(COSName.CONTENTS);
         if (array != null)
         {
-            List<COSStream> streams = array.toList().stream() //
-                    .map(o -> o instanceof COSObject ? ((COSObject) o).getObject() : o) //
-                    .filter(COSStream.class::isInstance) //
-                    .map(b -> (COSStream) b) //
-                    .collect(Collectors.toList());
+            List<COSStream> streams = getContentStreams(array);
             List<RandomAccessRead> inputStreams = new ArrayList<>(streams.size() * 2);
             streams.forEach(stream ->
             {
@@ -350,6 +335,101 @@ public class PDPage implements COSObjectable, PDContentStream
             }
         }
         return new RandomAccessReadBuffer(new byte[0]);
+    }
+
+    private InputStream getContentsAsInputStream()
+    {
+        // return a stream based reader if there is just one stream
+        COSStream contentStream = page.getCOSStream(COSName.CONTENTS);
+        if (contentStream != null && isDecodedWhileParsing(contentStream))
+        {
+            // for now only streams without filter or using a flate filter without predictor are supported
+            try
+            {
+                return contentStream.getFilters() == null ? contentStream.createRawInputStream()
+                        : new FlateFilterDecoderStream(contentStream.createRawInputStream());
+            }
+            catch (IOException exception)
+            {
+                LOG.warn("skipped malformed content stream");
+                return new ByteArrayInputStream(new byte[0]);
+            }
+        }
+        // several streams are also decoded while parsing, instead of being decoded into
+        // buffers read through a SequenceRandomAccessRead, which is much slower when parsing
+        COSArray array = page.getCOSArray(COSName.CONTENTS);
+        if (array != null)
+        {
+            List<COSStream> streams = getContentStreams(array);
+            if (!streams.isEmpty() && streams.stream().allMatch(PDPage::isDecodedWhileParsing))
+            {
+                return new SequenceInputStream(new ContentStreamEnumeration(streams));
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether the stream can be decoded while it is parsed: without a filter, or with a flate filter without predictor.
+     */
+    private static boolean isDecodedWhileParsing(COSStream contentStream)
+    {
+        COSBase filters = contentStream.getFilters();
+        return filters == null
+                || (COSName.FLATE_DECODE.equals(filters) && !hasPredictor(contentStream));
+    }
+
+    private static List<COSStream> getContentStreams(COSArray array)
+    {
+        return array.toList().stream() //
+                .map(o -> o instanceof COSObject ? ((COSObject) o).getObject() : o) //
+                .filter(COSStream.class::isInstance) //
+                .map(b -> (COSStream) b) //
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * The decoded data of several content streams, each one followed by a delimiter. A stream is opened only when the
+     * previous ones were read.
+     */
+    private static class ContentStreamEnumeration implements Enumeration<InputStream>
+    {
+        private final Iterator<COSStream> streams;
+        private boolean delimiterIsNext = false;
+
+        ContentStreamEnumeration(List<COSStream> streams)
+        {
+            this.streams = streams.iterator();
+        }
+
+        @Override
+        public boolean hasMoreElements()
+        {
+            return delimiterIsNext || streams.hasNext();
+        }
+
+        @Override
+        public InputStream nextElement()
+        {
+            if (delimiterIsNext)
+            {
+                delimiterIsNext = false;
+                return new ByteArrayInputStream(DELIMITER);
+            }
+            COSStream contentStream = streams.next();
+            delimiterIsNext = streams.hasNext();
+            try
+            {
+                InputStream rawStream = contentStream.createRawInputStream();
+                return contentStream.getFilters() == null ? rawStream
+                        : new FlateFilterDecoderStream(rawStream);
+            }
+            catch (IOException exception)
+            {
+                LOG.warn("malformed substream of content stream skipped");
+                return new ByteArrayInputStream(new byte[0]);
+            }
+        }
     }
 
     /**
