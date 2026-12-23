@@ -103,7 +103,7 @@ public class PDFontSetting implements COSObjectable
         fontSetting.set( 0, font );
     }
 
-     /**
+    /**
      * This will get the size of the font.
      *
      * @return The size of the font or the default 1.
