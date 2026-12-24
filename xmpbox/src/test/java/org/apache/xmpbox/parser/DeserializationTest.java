@@ -465,10 +465,10 @@ class DeserializationTest
                 "</x:xmpmeta><?xpacket end=\"w\"?>\n";
         DomXmpParser xmpParser = new DomXmpParser();
         xmpParser.setStrictParsing(false); // because of urn:ferd:pdfa:CrossIndustryDocument:invoice:1p0#
-        XMPMetadata xmp = xmpParser.parse(xmpmeta.getBytes());
+        XMPMetadata xmp = xmpParser.parse(xmpmeta.getBytes(StandardCharsets.UTF_8));
         assertEquals(3, xmp.getAllSchemas().size());
         xdb.setStrictParsing(false);
-        checkTransform(xmp, "85980223240666455411572738261110473565949701343547457200705906681768271130716", xmp.getAllSchemas().size());
+        checkTransform(xmp, "24184050253482598519717049591928808068361084729810048071472983378913631802817", xmp.getAllSchemas().size());
     }
 
     private void checkTransform(XMPMetadata metadata, String expected, int expectedSchemaCount)
