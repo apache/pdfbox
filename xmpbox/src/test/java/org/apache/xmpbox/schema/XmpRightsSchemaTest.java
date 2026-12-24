@@ -21,7 +21,7 @@
 
 package org.apache.xmpbox.schema;
 
-import java.nio.charset.StandardCharsets;
+import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -77,7 +77,7 @@ public class XmpRightsSchemaTest extends AbstractXMPSchemaTest
     }
 
     @Test
-    public void testMisc() throws XmpParsingException, BadFieldValueException
+    public void testMisc() throws XmpParsingException, BadFieldValueException, UnsupportedEncodingException
     {
         String s = 
             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n" +
@@ -101,7 +101,7 @@ public class XmpRightsSchemaTest extends AbstractXMPSchemaTest
             "    </rdf:RDF>\n" +
             "</x:xmpmeta><?xpacket end=\"r\"?>";
         final DomXmpParser xmpParser = new DomXmpParser();
-        XMPMetadata xmp = xmpParser.parse(s.getBytes(StandardCharsets.UTF_8));
+        XMPMetadata xmp = xmpParser.parse(s.getBytes("utf-8"));
         XMPRightsManagementSchema rightsSchema = xmp.getXMPRightsManagementSchema();
         assertTrue(rightsSchema.getMarked());
         assertEquals("licensed", rightsSchema.getUsageTerms("en-US"));
