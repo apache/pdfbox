@@ -1808,4 +1808,25 @@ class DomXmpParserTest
                 () -> xmpParser.parse(s.getBytes(StandardCharsets.UTF_8)));
         assertEquals("Expected xpacket 'end' attribute with value 'r' or 'w'", ex.getMessage());
     }
+
+    @Test
+    void testStructureWithOwnDefaultNS() throws XmpParsingException
+    {
+        // XMP by Claude Sonnet 5.5
+        String s =
+            "<?xpacket begin=\"\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n" +
+            "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"\n" +
+            "         xmlns:stRef=\"http://ns.adobe.com/xap/1.0/sType/ResourceRef#\">\n" +
+            "  <rdf:Description rdf:about=\"\">\n" +
+            "    <DerivedFrom xmlns=\"http://ns.adobe.com/xap/1.0/mm/\" rdf:parseType=\"Resource\">\n" +
+            "      <stRef:instanceID>1</stRef:instanceID>\n" +
+            "    </DerivedFrom>\n" +
+            "  </rdf:Description>\n" +
+            "</rdf:RDF>\n" +
+            "<?xpacket end=\"w\"?>";
+        final DomXmpParser xmpParser = new DomXmpParser();
+        XMPMetadata xmp = xmpParser.parse(s.getBytes(StandardCharsets.UTF_8));
+        XMPMediaManagementSchema xmpMediaManagementSchema = xmp.getXMPMediaManagementSchema();
+        assertEquals("1", xmpMediaManagementSchema.getDerivedFromProperty().getInstanceID());
+    }
 }
