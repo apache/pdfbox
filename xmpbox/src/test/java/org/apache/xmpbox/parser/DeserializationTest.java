@@ -527,7 +527,7 @@ public class DeserializationTest
                 "</x:xmpmeta><?xpacket end=\"w\"?>\n";
         DomXmpParser xmpParser = new DomXmpParser();
         xmpParser.setStrictParsing(false); // because of urn:ferd:pdfa:CrossIndustryDocument:invoice:1p0#
-        XMPMetadata xmp = xmpParser.parse(xmpmeta.getBytes());
+        XMPMetadata xmp = xmpParser.parse(xmpmeta.getBytes("utf-8"));
         assertEquals(2, xmp.getAllSchemas().size()); // 2.0 doesn't get non-standard schemas
         // roundtrip not tested, it misses the non-standard schema
     }
