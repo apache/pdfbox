@@ -273,16 +273,7 @@ public class XmpSerializer
                 
         for (Attribute attribute : attributes)
         {
-            boolean matchesField = false;
-            for (AbstractField field : fields)
-            {
-                if (attribute.getName().compareTo(field.getPropertyName()) == 0)
-                {
-                    matchesField = true;
-                    break;
-                }
-            }
-            if (!matchesField)
+            if (fields.stream().noneMatch(af -> attribute.getName().equals(af.getPropertyName())))
             {
                 toSerialize.add(attribute);
             }
