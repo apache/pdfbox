@@ -1807,7 +1807,7 @@ class DomXmpParserTest
     }
 
     @Test
-    public void testStructureWithOwnDefaultNS() throws XmpParsingException
+    void testStructureWithOwnDefaultNS() throws XmpParsingException
     {
         // XMP by Claude Sonnet 5.5
         String s =
