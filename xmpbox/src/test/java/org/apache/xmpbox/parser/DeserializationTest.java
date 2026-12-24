@@ -538,7 +538,7 @@ public class DeserializationTest
     public void testEmptyPrefixInStructuredProperty()
             throws UnsupportedEncodingException, XmpParsingException, TransformerException, NoSuchAlgorithmException
     {
-        // XMP by Claude Sonnet 5.5
+        // XMP by Claude Sonnet 5.6
         String xmpmeta = 
             "<?xpacket begin=\"\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n" +
             "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"\n" +
