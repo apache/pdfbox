@@ -136,8 +136,16 @@ public class XmpSerializer
                 {
                     localPrefix = simple.getPrefix();
                 }
-                
-                Element esimple = doc.createElement(localPrefix + ":" + simple.getPropertyName());
+                Element esimple;
+                if (localPrefix != null && !localPrefix.isEmpty())
+                {
+                    esimple = doc.createElement(localPrefix + ":" + simple.getPropertyName());
+                }
+                else
+                {
+                    // PDFBOX-6381: default namespace
+                    esimple = doc.createElementNS(simple.getNamespace(), simple.getPropertyName());
+                }
                 esimple.setTextContent(simple.getStringValue());
                 List<Attribute> attributes = simple.getAllAttributes();
                 for (Attribute attribute : attributes)
@@ -168,7 +176,16 @@ public class XmpSerializer
             {
                 ArrayProperty array = (ArrayProperty) field;
                 // property
-                Element asimple = doc.createElement(array.getPrefix() + ":" + array.getPropertyName());
+                Element asimple;
+                if (array.getPrefix() != null && !array.getPrefix().isEmpty())
+                {
+                    asimple = doc.createElement(array.getPrefix() + ":" + array.getPropertyName());
+                }
+                else
+                {
+                    // PDFBOX-6381: default namespace
+                    asimple = doc.createElementNS(array.getNamespace(), array.getPropertyName());
+                }
                 parent.appendChild(asimple);
                 // attributes
                 fillElementWithAttributes(asimple, array);
@@ -212,7 +229,7 @@ public class XmpSerializer
      */
     private void declareNamespace(AbstractField field)
     {
-        if (!field.getPrefix().isEmpty() && field.getNamespace() != null && !field.getNamespace().isEmpty())
+        if (field.getPrefix() != null && !field.getPrefix().isEmpty() && field.getNamespace() != null && !field.getNamespace().isEmpty())
         {
             rdf.setAttributeNS(XMLConstants.XMLNS_ATTRIBUTE_NS_URI, "xmlns:" + field.getPrefix(), field.getNamespace());
         }
