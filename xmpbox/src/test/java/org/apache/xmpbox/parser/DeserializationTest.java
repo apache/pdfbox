@@ -397,6 +397,16 @@ class DeserializationTest
         checkTransform(metadata, "19030153876683461724958694183980892665426846590791273142114566290124997390122", metadata.getAllSchemas().size());
     }
 
+    @Test
+    void testEmptyPrefix() throws XmpParsingException, TransformerException, NoSuchAlgorithmException, IOException
+    {
+        try (InputStream is = DomXmpParser.class.getResourceAsStream("/org/apache/xmpbox/xml/PDFBOX-5835.xml"))
+        {
+            XMPMetadata metadata = xdb.parse(is);
+            checkTransform(metadata, "76342288951380061561202214589873663091763541862780996172492623482850733867723", metadata.getAllSchemas().size());
+        }
+    }
+
     private void checkTransform(XMPMetadata metadata, String expected, int expectedSchemaCount)
             throws TransformerException, NoSuchAlgorithmException, XmpParsingException
     {
