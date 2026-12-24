@@ -1141,7 +1141,7 @@ public class DomXmpParser
         for (int i = 0; i < attributes.getLength(); ++i)
         {
             Attr attr = (Attr) attributes.item(i);
-            if (XMLConstants.XMLNS_ATTRIBUTE.equals(attr.getPrefix()) ||
+            if (XMLConstants.XMLNS_ATTRIBUTE_NS_URI.equals(attr.getNamespaceURI()) ||
                 XMLConstants.XML_NS_URI.equals(attr.getNamespaceURI()) ||
                 XmpConstants.DEFAULT_RDF_PREFIX.equals(attr.getPrefix()))
             {
