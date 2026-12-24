@@ -409,6 +409,71 @@ class DeserializationTest
         }
     }
 
+    @Test
+    void testPDFBOX5835full() throws XmpParsingException, TransformerException, NoSuchAlgorithmException, UnsupportedEncodingException
+    {
+        // ZUGFeRD format schemata are apache licensed
+        // https://www.ferd-net.de/en/ueber-uns/ressourcen-1/veroeffentlichungen/disclaimer-and-rights-of-use-zugferd
+        String xmpmeta = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n" +
+                "<?xpacket begin=\"\uFEFF\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\" x:xmptk=\"FIS/xee\">\n" +
+                " <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n" +
+                " <rdf:Description xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\">\n" +
+                "   <pdfaid:part>3</pdfaid:part>\n" +
+                "   <pdfaid:conformance>A</pdfaid:conformance>\n" +
+                "  </rdf:Description>\n" +
+                "  <rdf:Description xmlns:pdfaExtension=\"http://www.aiim.org/pdfa/ns/extension/\" xmlns:pdfaField=\"http://www.aiim.org/pdfa/ns/field#\" xmlns:pdfaProperty=\"http://www.aiim.org/pdfa/ns/property#\" xmlns:pdfaSchema=\"http://www.aiim.org/pdfa/ns/schema#\" xmlns:pdfaType=\"http://www.aiim.org/pdfa/ns/type#\" rdf:about=\"\"/>\n" +
+                "  <rdf:Description>\n" +
+                "   <schemas xmlns=\"http://www.aiim.org/pdfa/ns/extension/\">\n" +
+                "    <rdf:Bag>\n" +
+                "     <rdf:li rdf:parseType=\"Resource\">\n" +
+                "      <schema xmlns=\"http://www.aiim.org/pdfa/ns/schema#\">ZUGFeRD PDFA Extension Schema</schema>\n" +
+                "      <namespaceURI xmlns=\"http://www.aiim.org/pdfa/ns/schema#\">urn:ferd:pdfa:CrossIndustryDocument:invoice:1p0#</namespaceURI>\n" +
+                "      <prefix xmlns=\"http://www.aiim.org/pdfa/ns/schema#\">zf</prefix>\n" +
+                "      <property xmlns=\"http://www.aiim.org/pdfa/ns/schema#\">\n" +
+                "       <rdf:Seq>\n" +
+                "        <rdf:li rdf:parseType=\"Resource\">\n" +
+                "         <name xmlns=\"http://www.aiim.org/pdfa/ns/property#\">DocumentFileName</name>\n" +
+                "         <valueType xmlns=\"http://www.aiim.org/pdfa/ns/property#\">Text</valueType>\n" +
+                "         <category xmlns=\"http://www.aiim.org/pdfa/ns/property#\">external</category>\n" +
+                "         <description xmlns=\"http://www.aiim.org/pdfa/ns/property#\">name of the embedded XML invoice file</description>\n" +
+                "        </rdf:li>\n" +
+                "        <rdf:li rdf:parseType=\"Resource\">\n" +
+                "         <name xmlns=\"http://www.aiim.org/pdfa/ns/property#\">DocumentType</name>\n" +
+                "         <valueType xmlns=\"http://www.aiim.org/pdfa/ns/property#\">Text</valueType>\n" +
+                "         <category xmlns=\"http://www.aiim.org/pdfa/ns/property#\">external</category>\n" +
+                "         <description xmlns=\"http://www.aiim.org/pdfa/ns/property#\">INVOICE</description>\n" +
+                "        </rdf:li>\n" +
+                "        <rdf:li rdf:parseType=\"Resource\">\n" +
+                "         <name xmlns=\"http://www.aiim.org/pdfa/ns/property#\">Version</name>\n" +
+                "         <valueType xmlns=\"http://www.aiim.org/pdfa/ns/property#\">Text</valueType>\n" +
+                "         <category xmlns=\"http://www.aiim.org/pdfa/ns/property#\">external</category>\n" +
+                "         <description xmlns=\"http://www.aiim.org/pdfa/ns/property#\">The actual version of the ZUGFeRD data</description>\n" +
+                "        </rdf:li>\n" +
+                "        <rdf:li rdf:parseType=\"Resource\">\n" +
+                "         <name xmlns=\"http://www.aiim.org/pdfa/ns/property#\">ConformanceLevel</name>\n" +
+                "         <valueType xmlns=\"http://www.aiim.org/pdfa/ns/property#\">Text</valueType>\n" +
+                "         <category xmlns=\"http://www.aiim.org/pdfa/ns/property#\">external</category>\n" +
+                "         <description xmlns=\"http://www.aiim.org/pdfa/ns/property#\">The conformance level of the ZUGFeRD data</description>\n" +
+                "        </rdf:li>\n" +
+                "       </rdf:Seq>\n" +
+                "      </property>\n" +
+                "     </rdf:li>\n" +
+                "    </rdf:Bag>\n" +
+                "   </schemas>\n" +
+                "  </rdf:Description>\n" +
+                "  <rdf:Description xmlns:zf=\"urn:ferd:pdfa:CrossIndustryDocument:invoice:1p0#\" rdf:about=\"\" zf:ConformanceLevel=\"EXTENDED\" "
+                + "zf:DocumentFileName=\"ZUGFeRD-invoice.xml\" zf:DocumentType=\"INVOICE\" zf:Version=\"1.0\"/>\n" +
+                " </rdf:RDF>\n" +
+                "</x:xmpmeta><?xpacket end=\"w\"?>\n";
+        DomXmpParser xmpParser = new DomXmpParser();
+        xmpParser.setStrictParsing(false); // because of urn:ferd:pdfa:CrossIndustryDocument:invoice:1p0#
+        XMPMetadata xmp = xmpParser.parse(xmpmeta.getBytes());
+        assertEquals(3, xmp.getAllSchemas().size());
+        System.out.println("xmp.getAllSchemas(): " + xmp.getAllSchemas());
+        xdb.setStrictParsing(false);
+        checkTransform(xmp, "85980223240666455411572738261110473565949701343547457200705906681768271130716", xmp.getAllSchemas().size());
+    }
+
     private void checkTransform(XMPMetadata metadata, String expected, int expectedSchemaCount)
             throws TransformerException, NoSuchAlgorithmException, XmpParsingException, UnsupportedEncodingException
     {
