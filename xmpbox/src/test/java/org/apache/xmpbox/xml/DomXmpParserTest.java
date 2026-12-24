@@ -1903,7 +1903,7 @@ public class DomXmpParserTest
     }
 
     @Test
-    void testStructureWithOwnDefaultNS() throws XmpParsingException, UnsupportedEncodingException
+    public void testStructureWithOwnDefaultNS() throws XmpParsingException, UnsupportedEncodingException
     {
         // XMP by Claude Sonnet 5.5
         String s =
