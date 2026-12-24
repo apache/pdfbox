@@ -522,6 +522,8 @@ public class DomXmpParser
     {
         // rdf:parseType="Resource" (XMP Specification Part 1, 7.9.2.3) or fields written as attributes of an
         // empty structure element (7.9.2.4)
+        // Unknown attributes, e.g. stRef:originalDocumentID, are rejected in strict mode, like unknown child
+        // elements, and kept as text in lenient mode.
         if (DomHelper.isParseTypeResource(property) || DomHelper.getFirstChildElement(property) == null)
         {
             AbstractStructuredType ast = parseLiDescription(xmp, DomHelper.getQName(property), property);
