@@ -207,10 +207,20 @@ public class XmpSerializer
                     propertyPrefix = structured.getPrefix();
                     declareNamespace(structured);
                 }
-                String elementName = wrapWithProperty
-                        ? propertyPrefix + ":" + structured.getPropertyName()
-                        : XmpConstants.DEFAULT_RDF_PREFIX + ":" + XmpConstants.LIST_NAME;
-                Element estructured = doc.createElement(elementName);
+                Element estructured;
+                if (!wrapWithProperty)
+                {
+                    estructured = doc.createElement(XmpConstants.DEFAULT_RDF_PREFIX + ":" + XmpConstants.LIST_NAME);
+                }
+                else if (propertyPrefix != null && !propertyPrefix.isEmpty())
+                {
+                    estructured = doc.createElement(propertyPrefix + ":" + structured.getPropertyName());
+                }
+                else
+                {
+                    // PDFBOX-6381: default namespace
+                    estructured = doc.createElementNS(structured.getNamespace(), structured.getPropertyName());
+                }
                 parent.appendChild(estructured);
                 estructured.setAttribute("rdf:parseType", "Resource");
 

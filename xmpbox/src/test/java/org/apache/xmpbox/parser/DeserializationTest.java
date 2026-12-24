@@ -40,10 +40,12 @@ import org.apache.xmpbox.schema.PDFAIdentificationSchema;
 import org.apache.xmpbox.schema.XMPBasicSchema;
 import org.apache.xmpbox.schema.XMPMediaManagementSchema;
 import org.apache.xmpbox.schema.XMPSchema;
+import org.apache.xmpbox.type.ArrayProperty;
 import org.apache.xmpbox.type.BadFieldValueException;
 import org.apache.xmpbox.type.DateType;
 import org.apache.xmpbox.type.DefinedStructuredType;
 import org.apache.xmpbox.type.ThumbnailType;
+import org.apache.xmpbox.type.VersionType;
 import org.apache.xmpbox.xml.DomXmpParser;
 import org.apache.xmpbox.xml.XmpParsingException;
 import org.apache.xmpbox.xml.XmpParsingException.ErrorType;
@@ -530,6 +532,39 @@ public class DeserializationTest
         XMPMetadata xmp = xmpParser.parse(xmpmeta.getBytes("utf-8"));
         assertEquals(2, xmp.getAllSchemas().size()); // 2.0 doesn't get non-standard schemas
         // roundtrip not tested, it misses the non-standard schema
+    }
+
+    @Test
+    public void testEmptyPrefixInStructuredProperty()
+            throws UnsupportedEncodingException, XmpParsingException, TransformerException, NoSuchAlgorithmException
+    {
+        // XMP by Claude Sonnet 5.5
+        String xmpmeta = 
+            "<?xpacket begin=\"\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n" +
+            "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"\n" +
+            "         xmlns:xmpMM=\"http://ns.adobe.com/xap/1.0/mm/\"\n" +
+            "         xmlns:stEvt=\"http://ns.adobe.com/xap/1.0/sType/ResourceEvent#\">\n" +
+            "  <rdf:Description rdf:about=\"\" xmlns=\"http://ns.adobe.com/xap/1.0/sType/Version#\">\n" +
+            "    <xmpMM:Versions>\n" +
+            "      <rdf:Seq>\n" +
+            "        <rdf:li rdf:parseType=\"Resource\">\n" +
+            "          <event rdf:parseType=\"Resource\">\n" +
+            "            <stEvt:action>saved</stEvt:action>\n" +
+            "          </event>\n" +
+            "        </rdf:li>\n" +
+            "      </rdf:Seq>\n" +
+            "    </xmpMM:Versions>\n" +
+            "  </rdf:Description>\n" +
+            "</rdf:RDF>\n" +
+            "<?xpacket end=\"w\"?>";
+        DomXmpParser xmpParser = new DomXmpParser();
+        XMPMetadata xmp = xmpParser.parse(xmpmeta.getBytes("utf-8"));
+        assertEquals(1, xmp.getAllSchemas().size());
+        XMPMediaManagementSchema xmpMediaManagementSchema = xmp.getXMPMediaManagementSchema();
+        ArrayProperty ap = xmpMediaManagementSchema.getVersionsProperty();
+        VersionType vt = (VersionType) ap.getAllProperties().iterator().next();
+        assertEquals("saved", vt.getEvent().getAction());
+        checkTransform(xmp, "19150107935162277606154305705908524946832562102643634043211014705810745586744", xmp.getAllSchemas().size());
     }
 
     private void checkTransform(XMPMetadata metadata, String expected, int expectedSchemaCount)
