@@ -112,7 +112,17 @@ public final class DateConverter
                     throw new IOException("Error converting date:" + date);
                 }
 
-                date = date.replaceAll("[-:T]", "");
+                // PDFBOX-6418: remove the separators of the date and the time (PDF dates also quote the
+                // offset minutes: -05'30'), but keep the sign of the time zone offset
+                if (date.length() > 4 && date.charAt(4) == '-')
+                {
+                    date = date.substring(0, 4) + date.substring(5);
+                    if (date.length() > 6 && date.charAt(6) == '-')
+                    {
+                        date = date.substring(0, 6) + date.substring(7);
+                    }
+                }
+                date = date.replaceAll("[:T']", "");
 
                 if (date.length() < 4)
                 {
@@ -152,33 +162,25 @@ public final class DateConverter
                     }
                     else
                     {
+                        // parseInt cannot handle the + sign
                         int hours = 0;
                         int minutes = 0;
+                        if (sign != '+' && sign != '-')
+                        {
+                            throw new IOException("Error converting date:" + date);
+                        }
                         if (date.length() >= (timeZonePos + 3))
                         {
-                            if (sign == '+')
-                            {
-                                // parseInt cannot handle the + sign
-                                hours = Integer.parseInt(date.substring((timeZonePos + 1), (timeZonePos + 3)));
-                            }
-                            else
-                            {
-                                hours = -Integer.parseInt(date.substring(timeZonePos, (timeZonePos + 2)));
-                            }
+                            hours = Integer.parseInt(date.substring((timeZonePos + 1), (timeZonePos + 3)));
                         }
-                        if (sign == '+')
+                        if (date.length() >= (timeZonePos + 5))
                         {
-                            if (date.length() >= (timeZonePos + 5))
-                            {
-                                minutes = Integer.parseInt(date.substring((timeZonePos + 3), (timeZonePos + 5)));
-                            }
+                            minutes = Integer.parseInt(date.substring((timeZonePos + 3), (timeZonePos + 5)));
                         }
-                        else
+                        if (sign == '-')
                         {
-                            if (date.length() >= (timeZonePos + 4))
-                            {
-                                minutes = Integer.parseInt(date.substring((timeZonePos + 2), (timeZonePos + 4)));
-                            }
+                            hours = -hours;
+                            minutes = -minutes;
                         }
                         zone = new SimpleTimeZone(hours * 60 * 60 * 1000 + minutes * 60 * 1000, "Unknown");
                     }
