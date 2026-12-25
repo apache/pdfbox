@@ -2034,18 +2034,47 @@ public class PDFTextStripper extends LegacyPDFStreamEngine
      */
     private WordWithTextPositions createWord(String word, List<TextPosition> wordPositions)
     {
-        WordWithTextPositions wordWithTextPositions;
-        // wordPositions is empty if a word separator starts the line, e.g. when a new
-        // article continues on the same line as the previous one
-        if (!wordPositions.isEmpty() && wordPositions.get(0).isFromActualText())
+        // text from an ActualText is in logical order, the other text is in visual order
+        boolean hasActualText = false;
+        boolean hasOtherText = false;
+        for (TextPosition position : wordPositions)
         {
-            wordWithTextPositions = new WordWithTextPositions(word, wordPositions);
+            if (position.isFromActualText())
+            {
+                hasActualText = true;
+            }
+            else if (!position.getUnicode().isEmpty())
+            {
+                hasOtherText = true;
+            }
         }
-        else
+        if (hasActualText && !hasOtherText)
         {
-            wordWithTextPositions = new WordWithTextPositions(normalizeWord(word), wordPositions);
+            return new WordWithTextPositions(word, wordPositions);
         }
-        return wordWithTextPositions;
+        if (hasActualText)
+        {
+            // convert the ActualText to visual order, so that the whole word can be converted to
+            // logical order at once: the word is often a whole line, and the visual-to-logical
+            // conversion needs all of it; word has the text of each position in that order
+            StringBuilder builder = new StringBuilder(word.length());
+            int index = 0;
+            for (TextPosition position : wordPositions)
+            {
+                int end = index + position.getUnicode().length();
+                if (position.isFromActualText())
+                {
+                    builder.append(handleDirection(word.substring(index, end)));
+                }
+                else
+                {
+                    builder.append(word, index, end);
+                }
+                index = end;
+            }
+            word = builder.toString();
+        }
+        return new WordWithTextPositions(normalizeWord(word), wordPositions);
     }
 
     /**
