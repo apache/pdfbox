@@ -185,4 +185,19 @@ class DateConverterTest
         cal.setTimeZone(TimeZone.getTimeZone("UTC"));
         assertEquals("0001-01-01T00:00:00+00:00", DateConverter.toISO8601(cal));
     }
+
+    @Test
+    void testPDFBox6418() throws IOException
+    {
+        assertEquals("2024-01-01T12:00:00+05:30",
+                DateConverter.toISO8601(DateConverter.toCalendar("D:20240101120000+0530")));
+        assertEquals("2024-01-01T12:00:00-05:30",
+                DateConverter.toISO8601(DateConverter.toCalendar("D:20240101120000-0530")));
+        assertEquals("2024-01-01T12:00:00-05:30",
+                DateConverter.toISO8601(DateConverter.toCalendar("D:20240101120000-05'30'")));
+        assertEquals("2024-01-01T12:00:00+00:00",
+                DateConverter.toISO8601(DateConverter.toCalendar("D:20240101120000Z")));
+        assertEquals("2024-01-01T12:00:00-05:30",
+                DateConverter.toISO8601(DateConverter.toCalendar("2024-01-01T12:00:00-05:30")));
+    }
 }
