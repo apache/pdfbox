@@ -20,12 +20,17 @@
 
 package org.apache.xmpbox.schema;
 
+import java.util.Collections;
 import java.util.stream.Stream;
 
 import org.apache.xmpbox.XMPMetadata;
+import org.apache.xmpbox.type.BadFieldValueException;
 import org.apache.xmpbox.type.Cardinality;
 import org.apache.xmpbox.type.Types;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -136,5 +141,23 @@ class DublinCoreTest
             Arguments.of("subject", Types.Text, Cardinality.Bag),
             Arguments.of("type", Types.Text, Cardinality.Bag)
         );
+    }
+
+    @Test
+    void testRemoveAbsentLanguageWithoutProperty()
+    {
+        DublinCoreSchema dc = metadata.createAndAddDublinCoreSchema();
+        dc.setTitle("fr", null);
+        assertNull(dc.getTitleProperty());
+    }
+
+    @Test
+    void testRemoveAbsentLanguageKeepsOtherLanguages() throws BadFieldValueException
+    {
+        DublinCoreSchema dc = metadata.createAndAddDublinCoreSchema();
+        dc.setTitle("x-default", "title");
+        dc.setTitle("fr", null);
+        assertEquals(Collections.singletonList("x-default"), dc.getTitleLanguages());
+        assertEquals("title", dc.getTitle());
     }
 }
