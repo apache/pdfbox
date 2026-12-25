@@ -22,11 +22,16 @@ package org.apache.xmpbox.schema;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 
+import org.apache.xmpbox.type.BadFieldValueException;
 import org.apache.xmpbox.type.Cardinality;
 import org.apache.xmpbox.type.Types;
 import org.apache.xmpbox.xml.XmpParsingException;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import org.junit.Before;
+import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
@@ -74,4 +79,21 @@ public class DublinCoreTest extends AbstractSchemaTester
         return result;
     }
 
+    @Test
+    public void testRemoveAbsentLanguageWithoutProperty()
+    {
+        DublinCoreSchema dc = getSchema();
+        dc.setTitle("fr", null);
+        assertNull(dc.getTitleProperty());
+    }
+
+    @Test
+    public void testRemoveAbsentLanguageKeepsOtherLanguages() throws BadFieldValueException
+    {
+        DublinCoreSchema dc = getSchema();
+        dc.setTitle("x-default", "title");
+        dc.setTitle("fr", null);
+        assertEquals(Collections.singletonList("x-default"), dc.getTitleLanguages());
+        assertEquals("title", dc.getTitle());
+    }
 }
