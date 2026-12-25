@@ -59,7 +59,7 @@ public class PublicKeyDecryptionMaterial extends DecryptionMaterial
     {
         keyStore = keystore;
         alias = a;
-        password = pwd;
+        password = pwd == null ? "" : pwd;
     }
 
 
