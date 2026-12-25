@@ -1046,6 +1046,11 @@ public class XMPSchema extends AbstractStructuredType
                         return;
                     }
                 }
+                // nothing to remove
+                if (value == null)
+                {
+                    return;
+                }
                 // if no definition found, we add a new one
                 TextType langValue = createTextType(XmpConstants.LIST_NAME, value);
                 langValue.setAttribute(new Attribute(XMLConstants.XML_NS_URI, XmpConstants.LANG_NAME, language));
@@ -1053,7 +1058,7 @@ public class XMPSchema extends AbstractStructuredType
                 reorganizeAltOrder(arrayProp.getContainer());
             }
         }
-        else
+        else if (value != null)
         {
             arrayProp = createArrayProperty(name, Cardinality.Alt);
             TextType langValue = createTextType(XmpConstants.LIST_NAME, value);
