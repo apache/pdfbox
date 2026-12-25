@@ -24,9 +24,11 @@ import java.io.ByteArrayInputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.OutputStream;
-
+import java.io.SequenceInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Random;
 
 import org.junit.jupiter.api.Assertions;
@@ -528,6 +530,23 @@ class NonSeekableRandomAccessReadInputStreamTest
             assertEquals(4096, bytesRead);
             bytesRead = rar.read(buf, 0, 3);
             assertEquals(3, bytesRead);
+        }
+    }
+
+    @Test
+    void testPDFBOX6412() throws IOException
+    {
+        ByteArrayInputStream bais1 = new ByteArrayInputStream(new byte[2048]);
+        ByteArrayInputStream bais2 = new ByteArrayInputStream(new byte[2048]);
+        ByteArrayInputStream bais3 = new ByteArrayInputStream(new byte[2048]);
+        SequenceInputStream sequenceInputStream = new SequenceInputStream(
+                Collections.enumeration(Arrays.asList(bais1, bais2, bais3)));
+        try (RandomAccessRead rar = new NonSeekableRandomAccessReadInputStream(sequenceInputStream))
+        {
+            byte[] buffer = new byte[5000];
+            int len = rar.read(buffer);
+            assertEquals(buffer.length, len);
+            rar.rewind(len);
         }
     }
 
