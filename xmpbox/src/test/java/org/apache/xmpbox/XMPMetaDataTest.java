@@ -54,7 +54,7 @@ public class XMPMetaDataTest
     {
         metadata = XMPMetadata.createXMPMetadata();
         String tmpNsURI = "http://www.test.org/schem/";
-        tmp = new XMPSchema(metadata, tmpNsURI, "test");
+        tmp = metadata.createAndAddDefaultSchema( "test", tmpNsURI);
         tmp.addQualifiedBagValue("BagContainer", "Value1");
         tmp.addQualifiedBagValue("BagContainer", "Value2");
         tmp.addQualifiedBagValue("BagContainer", "Value3");
@@ -70,8 +70,6 @@ public class XMPMetaDataTest
         tmp2.addUnqualifiedSequenceValue("SeqSpContainer", "ValueSpace2");
         tmp2.addUnqualifiedSequenceValue("SeqSpContainer", "ValueSpace3");
 
-        metadata.addSchema(tmp);
-
         metadata.addSchema(tmp2);
 
         // Check schema getting
@@ -82,7 +80,6 @@ public class XMPMetaDataTest
     @Test
     public void testAddingSchem()
     {
-
         List<XMPSchema> vals = metadata.getAllSchemas();
         Assert.assertTrue(vals.contains(tmp));
         Assert.assertTrue(vals.contains(tmp2));
