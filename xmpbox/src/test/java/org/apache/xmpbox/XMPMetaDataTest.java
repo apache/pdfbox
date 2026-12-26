@@ -73,6 +73,7 @@ class XMPMetaDataTest
 
         // Check schema getting
         assertEquals(tmp, metadata.getSchema(tmpNsURI));
+        assertNull(metadata.getSchema("wrongprefix", tmpNsURI));
         assertNull(metadata.getSchema("THIS URI NOT EXISTS !"));
 
         List<XMPSchema> vals = metadata.getAllSchemas();
