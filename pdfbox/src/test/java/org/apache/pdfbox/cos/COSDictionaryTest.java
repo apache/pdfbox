@@ -16,6 +16,8 @@
  */
 package org.apache.pdfbox.cos;
 
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import org.junit.jupiter.api.Test;
@@ -34,5 +36,20 @@ class COSDictionaryTest
                 "a COSDictionary shall not be equal to a COSStream with the same dictionary entries");
         assertNotEquals(cosStream, cosDictionary,
                 "a COSStream shall not be equal to a COSDictionary with the same dictionary entries");
+    }
+
+    @Test
+    void testGetObjectFromPath()
+    {
+        COSArray annots = new COSArray();
+        COSDictionary dict1 = new COSDictionary();
+        dict1.setItem(COSName.RECT, new PDRectangle(1, 2));
+        annots.add(dict1);
+        COSDictionary dict2 = new COSDictionary();
+        dict2.setItem(COSName.ANNOTS, annots);
+        COSBase base = dict2.getObjectFromPath("Annots/[0]/Rect");
+        PDRectangle rect = new PDRectangle((COSArray) base);
+        assertEquals(1, rect.getWidth());
+        assertEquals(2, rect.getHeight());
     }
 }
