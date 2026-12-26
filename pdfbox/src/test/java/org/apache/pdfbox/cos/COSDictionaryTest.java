@@ -16,7 +16,10 @@
  */
 package org.apache.pdfbox.cos;
 
-import org.junit.Assert;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import org.junit.Test;
 
 public class COSDictionaryTest
@@ -29,7 +32,22 @@ public class COSDictionaryTest
         cosDictionary.setItem(COSName.BE, COSName.BE);
         cosDictionary.setInt(COSName.LENGTH, 0);
         cosStream.setItem(COSName.BE, COSName.BE);
-        Assert.assertNotEquals("a COSDictionary shall not be equal to a COSStream with the same dictionary entries", cosDictionary, cosStream);
-        Assert.assertNotEquals("a COSStream shall not be equal to a COSDictionary with the same dictionary entries", cosStream, cosDictionary);
+        assertNotEquals("a COSDictionary shall not be equal to a COSStream with the same dictionary entries", cosDictionary, cosStream);
+        assertNotEquals("a COSStream shall not be equal to a COSDictionary with the same dictionary entries", cosStream, cosDictionary);
+    }
+
+    @Test
+    public void testGetObjectFromPath()
+    {
+        COSArray annots = new COSArray();
+        COSDictionary dict1 = new COSDictionary();
+        dict1.setItem(COSName.RECT, new PDRectangle(1, 2));
+        annots.add(dict1);
+        COSDictionary dict2 = new COSDictionary();
+        dict2.setItem(COSName.ANNOTS, annots);
+        COSBase base = dict2.getObjectFromPath("Annots/[0]/Rect");
+        PDRectangle rect = new PDRectangle((COSArray) base);
+        assertEquals(1, rect.getWidth(), 0);
+        assertEquals(2, rect.getHeight(), 0);
     }
 }
