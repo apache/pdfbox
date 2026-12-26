@@ -21,11 +21,9 @@
 
 package org.apache.xmpbox;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,6 +36,9 @@ import org.apache.xmpbox.schema.XMPSchema;
 import org.apache.xmpbox.xml.DomXmpParser;
 import org.apache.xmpbox.xml.XmpParsingException;
 import org.apache.xmpbox.xml.XmpSerializationException;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -79,6 +80,18 @@ class XMPMetaDataTest
         List<XMPSchema> vals = metadata.getAllSchemas();
         assertTrue(vals.contains(tmp));
         assertTrue(vals.contains(tmp2));
+
+        // check schema removal
+        metadata.removeSchema(tmp2);
+        vals = metadata.getAllSchemas();
+        assertFalse(vals.contains(tmp2));
+        assertTrue(vals.contains(tmp));
+        assertEquals(1, metadata.getAllSchemas().size());
+        metadata.clearSchemas();
+        vals = metadata.getAllSchemas();
+        assertFalse(vals.contains(tmp));
+        assertFalse(vals.contains(tmp2));
+        assertEquals(0, vals.size());
     }
 
     @Test
