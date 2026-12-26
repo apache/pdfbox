@@ -1320,7 +1320,7 @@ public class COSDictionary extends COSBase implements COSUpdateInfo
         {
             if (retval instanceof COSArray)
             {
-                int idx = Integer.parseInt(pathString.replace("\\[", "").replace("\\]", ""));
+                int idx = Integer.parseInt(pathString.replace("[", "").replace("]", ""));
                 retval = ((COSArray) retval).getObject(idx);
             }
             else if (retval instanceof COSDictionary)
