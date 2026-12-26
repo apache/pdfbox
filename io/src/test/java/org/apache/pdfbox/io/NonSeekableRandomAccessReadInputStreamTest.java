@@ -533,6 +533,12 @@ class NonSeekableRandomAccessReadInputStreamTest
         }
     }
 
+    /**
+     * PDFBOX-6412: failure to rewind bytes if the input used as InputStream consists of several InputStream which don't
+     * provide a continuous data stream.
+     * 
+     * @throws IOException
+     */
     @Test
     void testPDFBOX6412() throws IOException
     {

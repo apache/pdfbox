@@ -253,7 +253,7 @@ public class NonSeekableRandomAccessReadInputStream implements RandomAccessRead
             {
                 switchBuffers(CURRENT, LAST);
             }
-            bufferBytes[CURRENT] = fillBuffer(buffers[CURRENT]);
+            bufferBytes[CURRENT] = fillCurrentBuffer();
             if (bufferBytes[CURRENT] <= 0)
             {
                 bufferBytes[CURRENT] = -1;
@@ -270,14 +270,15 @@ public class NonSeekableRandomAccessReadInputStream implements RandomAccessRead
         return true;
     }
 
-    private int fillBuffer(byte[] b) throws IOException
+    private int fillCurrentBuffer() throws IOException
     {
         int offset = 0;
         int bytesReadTotal = 0;
         // try to read until the whole buffer is filled
         while (bytesReadTotal < BUFFER_SIZE)
         {
-            int bytesReadNow = is.read(b, offset + bytesReadTotal, BUFFER_SIZE - bytesReadTotal);
+            int bytesReadNow = is.read(buffers[CURRENT], offset + bytesReadTotal,
+                    BUFFER_SIZE - bytesReadTotal);
             if (bytesReadNow <= 0)
             {
                 return Math.max(bytesReadNow, bytesReadTotal);
