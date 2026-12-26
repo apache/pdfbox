@@ -53,7 +53,7 @@ class XMPMetaDataTest
     {
         XMPMetadata metadata = XMPMetadata.createXMPMetadata();
         String tmpNsURI = "http://www.test.org/schem/";
-        XMPSchema tmp = new XMPSchema(metadata, tmpNsURI, "test");
+        XMPSchema tmp = metadata.createAndAddDefaultSchema( "test", tmpNsURI);
         tmp.addQualifiedBagValue("BagContainer", "Value1");
         tmp.addQualifiedBagValue("BagContainer", "Value2");
         tmp.addQualifiedBagValue("BagContainer", "Value3");
@@ -68,8 +68,6 @@ class XMPMetaDataTest
         tmp2.addUnqualifiedSequenceValue("SeqSpContainer", "ValueSpace1");
         tmp2.addUnqualifiedSequenceValue("SeqSpContainer", "ValueSpace2");
         tmp2.addUnqualifiedSequenceValue("SeqSpContainer", "ValueSpace3");
-
-        metadata.addSchema(tmp);
 
         metadata.addSchema(tmp2);
 
