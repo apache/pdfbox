@@ -160,6 +160,23 @@ class Type2CharStringParserTest
                 () -> parser.parse(callTwice, new byte[0][], localSubrIndex, "c"));
     }
 
+    @Test
+    void testPDFBox6415()
+    {
+        assertThrows(IOException.class,
+                () -> new Type2CharStringParser("invalid-subr-test-font").parse(
+                new byte[] { (byte) 251, 0, 10 },
+                new byte[0][],
+                new byte[][] { { 11 } },
+                null));
+        assertThrows(IOException.class,
+                () -> new Type2CharStringParser("invalid-subr-test-font").parse(
+                new byte[] { 33, 10 },
+                new byte[0][],
+                new byte[][] { { 11 } },
+                null));
+    }
+
     /**
      * Creates subroutines where each one calls the next one and the last one contains the path.
      */
