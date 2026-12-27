@@ -89,7 +89,7 @@ class TrueTypeFontCollectionTest
         assumeTrue(file.exists());
         try (TrueTypeCollection ttc = new TrueTypeCollection(file))
         {
-            List<String> list = new ArrayList();
+            List<String> list = new ArrayList<>();
             ttc.processAllFonts((TrueTypeFont ttf) ->
             {
                 list.add(ttf.getName());
@@ -100,7 +100,7 @@ class TrueTypeFontCollectionTest
             });
             assertEquals(expected, list.toString());
         }
-        List<String> list = new ArrayList();
+        List<String> list = new ArrayList<>();
         TrueTypeCollection.processAllFontHeaders(file, fontHeaders -> list.add(fontHeaders.getName()));
         assertEquals(expected, list.toString());
     }
