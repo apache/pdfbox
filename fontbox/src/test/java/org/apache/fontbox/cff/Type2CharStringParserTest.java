@@ -242,6 +242,28 @@ public class Type2CharStringParserTest
                 new byte[][] { { 11 } });
     }
 
+    @Test(expected = IOException.class)
+    public void testPDFBox6415_3() throws IOException
+    {
+        // By Claude Sonnet 5.6
+        // callsubr without any operand
+        new Type2CharStringParser("invalid-subr-test-font", "badglyph").parse(
+                new byte[] { 10 },
+                new byte[0][],
+                new byte[][] { { 11 } });
+    }
+
+    @Test(expected = IOException.class)
+    public void testPDFBox6415_4() throws IOException
+    {
+        // By Claude Sonnet 5.6
+        // callsubr following a command (endchar) instead of a number
+        new Type2CharStringParser("invalid-subr-test-font", "badglyph").parse(
+                new byte[] { 14, 10 },
+                new byte[0][],
+                new byte[][] { { 11 } });
+    }
+
     /**
      * Creates subroutines where each one calls the next one and the last one contains the path.
      */
