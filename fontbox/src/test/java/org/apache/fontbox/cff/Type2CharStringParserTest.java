@@ -24,9 +24,12 @@ import java.util.List;
 
 import org.junit.function.ThrowingRunnable;
 
-import junit.framework.TestCase;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import org.junit.Test;
 
-public class Type2CharStringParserTest extends TestCase
+public class Type2CharStringParserTest
 {
     private static final int CALLSUBR = 10;
     private static final int RETURN = 11;
@@ -42,9 +45,10 @@ public class Type2CharStringParserTest extends TestCase
     // operand 0
     private static final int NUMBER_0 = 139;
 
-    private CharStringCommand COMMAND_RMOVETO = new CharStringCommand(RMOVETO);
-    private CharStringCommand COMMAND_ENDCHAR = new CharStringCommand(ENDCHAR);
+    private final CharStringCommand COMMAND_RMOVETO = new CharStringCommand(RMOVETO);
+    private final CharStringCommand COMMAND_ENDCHAR = new CharStringCommand(ENDCHAR);
 
+    @Test
     public void testFixedPointOperand() throws IOException
     {
         // 255 followed by a 16.16 fixed point number: 0x00018000 = 1.5, 0xFFFE8000 = -1.5
@@ -53,10 +57,11 @@ public class Type2CharStringParserTest extends TestCase
 
         List<Object> sequence = new Type2CharStringParser("test", "test").parse(charString, new byte[0][], null);
 
-        assertEquals(1.5, ((Number) sequence.get(0)).doubleValue());
-        assertEquals(-1.5, ((Number) sequence.get(1)).doubleValue());
+        assertEquals(1.5d, ((Number) sequence.get(0)).doubleValue(), 0d);
+        assertEquals(-1.5d, ((Number) sequence.get(1)).doubleValue(), 0d);
     }
 
+    @Test
     public void testLocalSubrCallingItself()
     {
         final byte[] loop = { SUBR_0, CALLSUBR };
@@ -73,6 +78,7 @@ public class Type2CharStringParserTest extends TestCase
         });
     }
 
+    @Test
     public void testGlobalSubrCallingItself()
     {
         final byte[] loop = { SUBR_0, CALLGSUBR };
@@ -89,6 +95,7 @@ public class Type2CharStringParserTest extends TestCase
         });
     }
 
+    @Test
     public void testSubrsCallingEachOther()
     {
         final byte[] first = { SUBR_0 + 1, CALLSUBR };
@@ -106,6 +113,7 @@ public class Type2CharStringParserTest extends TestCase
         });
     }
 
+    @Test
     public void testSubrsNestedUpToLimit() throws IOException
     {
         byte[][] localSubrIndex = createSubrChain(Type2CharStringParser.MAX_SUBR_NESTING);
@@ -116,6 +124,7 @@ public class Type2CharStringParserTest extends TestCase
         assertEquals(Arrays.asList(100, 100, COMMAND_RMOVETO, COMMAND_ENDCHAR), sequence);
     }
 
+    @Test
     public void testSubrsNestedBeyondLimit()
     {
         final byte[][] localSubrIndex = createSubrChain(Type2CharStringParser.MAX_SUBR_NESTING + 1);
@@ -132,6 +141,7 @@ public class Type2CharStringParserTest extends TestCase
         });
     }
 
+    @Test
     public void testSubrsCallingNextTwice() throws InterruptedException
     {
         // each subroutine calls the next one twice: 2^49 calls without a limit for the total work;
@@ -158,6 +168,7 @@ public class Type2CharStringParserTest extends TestCase
         });
     }
 
+    @Test
     public void testSubrBytesLimitPerGlyph() throws IOException
     {
         // a subroutine using two thirds of the limit
@@ -211,6 +222,24 @@ public class Type2CharStringParserTest extends TestCase
         thread.join(10000);
         assertFalse("parsing didn't finish within 10 seconds", thread.isAlive());
         assertTrue("expected IOException, got " + thrown[0], thrown[0] instanceof IOException);
+    }
+
+    @Test(expected=IOException.class)
+    public void testPDFBox6415_1() throws IOException
+    {
+        new Type2CharStringParser("invalid-subr-test-font", "badglyph").parse(
+                new byte[] { (byte) 251, 0, 10 },
+                new byte[0][],
+                new byte[][] { { 11 } });
+    }
+
+    @Test(expected = IOException.class)
+    public void testPDFBox6415_2() throws IOException
+    {
+        new Type2CharStringParser("invalid-subr-test-font", "badglyph").parse(
+                new byte[] { 33, 10 },
+                new byte[0][],
+                new byte[][] { { 11 } });
     }
 
     /**
