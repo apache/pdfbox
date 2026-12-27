@@ -175,6 +175,22 @@ class Type2CharStringParserTest
                 new byte[0][],
                 new byte[][] { { 11 } },
                 null));
+
+        // these two by Claude Sonnet 5.6
+        // callsubr without any operand
+        assertThrows(IOException.class,
+                () -> new Type2CharStringParser("invalid-subr-test-font").parse(
+                new byte[] { 10 },
+                new byte[0][],
+                new byte[][] { { 11 } },
+                null));
+        // callsubr following a command (endchar) instead of a number
+        assertThrows(IOException.class,
+                () -> new Type2CharStringParser("invalid-subr-test-font").parse(
+                new byte[] { 14, 10 },
+                new byte[0][],
+                new byte[][] { { 11 } },
+                null));
     }
 
     /**
