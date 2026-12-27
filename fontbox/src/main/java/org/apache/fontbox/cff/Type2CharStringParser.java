@@ -117,12 +117,21 @@ public class Type2CharStringParser
         }
     }
 
-    private byte[] getSubrBytes(byte[][] subrIndex, GlyphData glyphData)
+    private byte[] getSubrBytes(byte[][] subrIndex, GlyphData glyphData) throws IOException
     {
-        int subrNumber = calculateSubrNumber(
-                (Integer) glyphData.sequence.remove(glyphData.sequence.size() - 1),
+        List<Object> sequence = glyphData.sequence;
+        if (sequence.isEmpty() || !(sequence.get(sequence.size() - 1) instanceof Integer))
+        {
+            throw new IOException("Subroutine call without an integer operand in font " + fontName);
+        }
+        int subrNumber = calculateSubrNumber((Integer) sequence.remove(sequence.size() - 1),
                 subrIndex.length);
-        return subrNumber < subrIndex.length ? subrIndex[subrNumber] : null;
+        if (subrNumber < 0 || subrNumber >= subrIndex.length)
+        {
+            throw new IOException("Subroutine index " + subrNumber + " is out of range [0, "
+                    + subrIndex.length + ") in font " + fontName);
+        }
+        return subrIndex[subrNumber];
     }
 
     private void processCallSubr(byte[][] globalSubrIndex, byte[][] localSubrIndex,
