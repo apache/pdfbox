@@ -20,6 +20,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathExpressionException;
@@ -205,7 +206,7 @@ public class FDFAnnotationStamp extends FDFAnnotation
                     LOG.warn("{} => Not handling child element: null", parentAttrKey);
                     continue;
                 }
-                switch (childTagName.toUpperCase())
+                switch (childTagName.toUpperCase(Locale.ROOT))
                 {
                     case "INT":
                         if (!"Length".equals(childAttrKey))
@@ -317,7 +318,7 @@ public class FDFAnnotationStamp extends FDFAnnotation
                     LOG.warn("{} => Not handling child element: null", parentAttrKey);
                     continue;
                 }
-                switch (childTagName.toUpperCase())
+                switch (childTagName.toUpperCase(Locale.ROOT))
                 {
                     case "INT":
                     case "FIXED":
