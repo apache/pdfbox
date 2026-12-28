@@ -36,6 +36,7 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.handlers.PDFreeTextAppea
 import org.apache.pdfbox.pdmodel.interactive.annotation.handlers.PDInkAppearanceHandler;
 import org.apache.pdfbox.pdmodel.interactive.annotation.handlers.PDPolygonAppearanceHandler;
 import org.apache.pdfbox.pdmodel.interactive.annotation.handlers.PDPolylineAppearanceHandler;
+import org.apache.pdfbox.pdmodel.interactive.annotation.handlers.PDRedactionAppearanceHandler;
 import org.apache.pdfbox.pdmodel.interactive.annotation.handlers.PDSoundAppearanceHandler;
 
 // needed for the javadoc generation
@@ -76,6 +77,10 @@ public class PDAnnotationMarkup extends PDAnnotation
      * Constant for an Sound type of annotation.
      */
     public static final String SUB_TYPE_SOUND = "Sound";
+    /**
+     * Constant for an Redaction type of annotation.
+     */
+    public static final String SUB_TYPE_REDACT = "Redact";
 
     /*
      * The various values of the free text annotation as defined in the PDF 1.7 reference Table 170
@@ -896,6 +901,10 @@ public class PDAnnotationMarkup extends PDAnnotation
             else if (PDAnnotationFileAttachment.SUB_TYPE.equals(getSubtype()))
             {
                 appearanceHandler = new PDFileAttachmentAppearanceHandler(this, document);
+            }
+            else if (SUB_TYPE_REDACT.equals(getSubtype()))
+            {
+                appearanceHandler = new PDRedactionAppearanceHandler(this, document);
             }
 
             if (appearanceHandler != null)

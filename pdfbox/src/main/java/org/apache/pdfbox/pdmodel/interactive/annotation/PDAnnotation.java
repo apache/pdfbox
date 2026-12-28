@@ -155,14 +155,15 @@ public abstract class PDAnnotation implements COSObjectable
                     || PDAnnotationMarkup.SUB_TYPE_POLYLINE.equals(subtype)
                     || PDAnnotationMarkup.SUB_TYPE_CARET.equals(subtype)
                     || PDAnnotationMarkup.SUB_TYPE_INK.equals(subtype)
-                    || PDAnnotationMarkup.SUB_TYPE_SOUND.equals(subtype))
+                    || PDAnnotationMarkup.SUB_TYPE_SOUND.equals(subtype)
+                    || PDAnnotationMarkup.SUB_TYPE_REDACT.equals(subtype))
             {
                 annot = new PDAnnotationMarkup(annotDic);
             }
             else
             {
                 // TODO not yet implemented:
-                // Movie, Screen, PrinterMark, TrapNet, Watermark, 3D, Redact
+                // Movie, Screen, PrinterMark, TrapNet, Watermark, 3D
                 annot = new PDAnnotationUnknown(annotDic);
                 LOG.debug("Unknown or unsupported annotation subtype " + subtype);
             }
@@ -237,7 +238,7 @@ public abstract class PDAnnotation implements COSObjectable
      * is usually required and should not return null on valid PDF documents. But where this is a parent form field with
      * children, such as radio button collections then the rectangle will be null.
      * 
-     * @return The Rect value of this annotation.
+     * @return The Rect value of this annotation or null if missing.
      */
     public PDRectangle getRectangle()
     {
