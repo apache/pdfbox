@@ -51,12 +51,15 @@ import org.apache.xmpbox.type.PDFASchemaType;
 import org.apache.xmpbox.type.ResourceEventType;
 import org.apache.xmpbox.type.ResourceRefType;
 import org.apache.xmpbox.type.TextType;
+import org.apache.xmpbox.type.VersionType;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import org.junit.Test;
+import org.junit.function.ThrowingRunnable;
 
 /**
  *
@@ -1921,5 +1924,53 @@ public class DomXmpParserTest
         XMPMetadata xmp = xmpParser.parse(s.getBytes("utf-8"));
         XMPMediaManagementSchema xmpMediaManagementSchema = xmp.getXMPMediaManagementSchema();
         assertEquals("1", xmpMediaManagementSchema.getDerivedFromProperty().getInstanceID());
+    }
+
+    @Test
+    public void testPDFBox6447() throws XmpParsingException, UnsupportedEncodingException
+    {
+        final String s =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+            "<?xpacket begin=\"\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n" +
+            "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n" +
+            " <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n" +
+            "  <rdf:Description rdf:about=\"\"\n" +
+            "    xmlns:xmpMM=\"http://ns.adobe.com/xap/1.0/mm/\"\n" +
+            "    xmlns:stVer=\"http://ns.adobe.com/xap/1.0/sType/Version#\"\n" +
+            "    xmlns:stEvt=\"http://ns.adobe.com/xap/1.0/sType/ResourceEvent#\"\n" +
+            "    xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n" +
+            "   <xmpMM:Versions>\n" +
+            "    <rdf:Seq>\n" +
+            "     <rdf:li rdf:parseType=\"Resource\">\n" +
+            "      <stVer:event rdf:parseType=\"Resource\">\n" +
+            "        <stEvt:action>saved</stEvt:action>\n" +
+            "        <dc:title>injected</dc:title>\n" + // wrong
+            "      </stVer:event>\n" +
+            "     </rdf:li>\n" +
+            "    </rdf:Seq>\n" +
+            "   </xmpMM:Versions>\n" +
+            "  </rdf:Description>\n" +
+            " </rdf:RDF>\n" +
+            "</x:xmpmeta>" +
+            "<?xpacket end=\"w\"?>";
+        final DomXmpParser xmpParser = new DomXmpParser();
+        XmpParsingException ex = assertThrows(
+                XmpParsingException.class,
+                new ThrowingRunnable()
+                {
+                    @Override
+                    public void run() throws Throwable
+                    {
+                        xmpParser.parse(s.getBytes("utf-8"));
+                    }
+                });
+        assertEquals("Property 'title' is not a structured type", ex.getMessage());
+        DomXmpParser xmpParser2 = new DomXmpParser();
+        xmpParser2.setStrictParsing(false);
+        XMPMetadata xmp = xmpParser2.parse(s.getBytes("utf-8"));
+        ArrayProperty ap = xmp.getXMPMediaManagementSchema().getVersionsProperty();
+        VersionType vt = (VersionType) ap.getAllProperties().iterator().next();
+        assertEquals("saved", vt.getEvent().getAction());
+        assertEquals("[title=TextType:injected]", vt.getEvent().getProperty("title").toString());
     }
 }

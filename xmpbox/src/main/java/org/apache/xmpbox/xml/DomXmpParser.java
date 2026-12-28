@@ -620,7 +620,17 @@ public class DomXmpParser
                     throw new XmpParsingException(ErrorType.NoType,
                         "Property '" + name + "' not defined in " + property.getNamespaceURI());
                 }
-                PropertyType ptype = tm.getStructuredPropMapping(dtype.type()).getPropertyType(name);
+                PropertyType ptype = null;
+                if (dtype.type().isStructured())
+                {
+                    ptype = tm.getStructuredPropMapping(dtype.type()).getPropertyType(name);
+                }
+                else if (strictParsing)
+                {
+                    // PDFBOX-6447
+                    throw new XmpParsingException(ErrorType.InvalidType,
+                        "Property '" + name + "' is not a structured type");
+                }
                 // create property
                 createProperty(xmp, property, ptype, parentContainer);
             }
