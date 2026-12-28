@@ -795,9 +795,25 @@ public class DomXmpParser
             }
             if (type.card().isArray())
             {
+                Element bagOrSeq = DomHelper.getUniqueElementChild(liDescriptionElementChild);
+                if (bagOrSeq == null)
+                {
+                    if (strictParsing)
+                    {
+                        String whatFound = liDescriptionElementChild.getFirstChild() == null ? "nothing" : "Text";
+                        throw new XmpParsingException(ErrorType.Format, "Invalid array definition, expecting "
+                                + type.card() + " and found " + whatFound
+                                + " [prefix=" + prefix + "; name=" + name + "]");
+                    }
+                    // same as in manageArray(): skip if empty, else keep as text
+                    if (liDescriptionElementChild.getFirstChild() != null)
+                    {
+                        manageSimpleType(xmp, liDescriptionElementChild, Types.Text, ast.getContainer());
+                    }
+                    continue;
+                }
                 ArrayProperty array = tm.createArrayProperty(namespace, prefix, name, type.card());
                 ast.getContainer().addProperty(array);
-                Element bagOrSeq = DomHelper.getUniqueElementChild(liDescriptionElementChild);
                 List<Element> lis = DomHelper.getElementChildren(bagOrSeq);
                 for (Element element2 : lis)
                 {
