@@ -1871,4 +1871,28 @@ class DomXmpParserTest
         assertEquals("saved", vt.getEvent().getAction());
         assertEquals("[title=TextType:injected]", vt.getEvent().getProperty("title").toString());
     }
+
+    @Test
+    void testTextInsteadOfArrayInStructure() throws XmpParsingException
+    {
+        String s =
+            "<?xpacket begin=\"\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n" +
+            "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"\n" +
+            "         xmlns:exif=\"http://ns.adobe.com/exif/1.0/\">\n" +
+            "  <rdf:Description rdf:about=\"\">\n" +
+            "    <exif:CFAPattern rdf:parseType=\"Resource\">\n" +
+            "      <exif:Values>1</exif:Values>\n" +
+            "    </exif:CFAPattern>\n" +
+            "  </rdf:Description>\n" +
+            "</rdf:RDF>\n" +
+            "<?xpacket end=\"w\"?>";
+        DomXmpParser xmpParser = new DomXmpParser();
+        XmpParsingException ex = assertThrows(XmpParsingException.class,
+                () -> xmpParser.parse(s.getBytes(StandardCharsets.UTF_8)));
+        assertEquals("Invalid array definition, expecting Seq and found Text [prefix=exif; name=Values]", ex.getMessage());
+        xmpParser.setStrictParsing(false);
+        XMPMetadata xmp = xmpParser.parse(s.getBytes(StandardCharsets.UTF_8));
+        CFAPatternType cfa = (CFAPatternType) xmp.getSchema(ExifSchema.class).getProperty(ExifSchema.CFA_PATTERN);
+        assertEquals("[Values=TextType:1]", cfa.getProperty(CFAPatternType.VALUES).toString());
+    }
 }
