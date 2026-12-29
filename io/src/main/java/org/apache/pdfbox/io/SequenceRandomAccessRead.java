@@ -92,6 +92,10 @@ public class SequenceRandomAccessRead implements RandomAccessRead
         readerList.clear();
         currentRandomAccessRead = null;
         isClosed = true;
+        if (firstException != null)
+        {
+            throw firstException;
+        }
     }
 
     private RandomAccessRead getCurrentReader() throws IOException
