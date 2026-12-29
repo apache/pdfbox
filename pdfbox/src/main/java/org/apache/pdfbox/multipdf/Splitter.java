@@ -794,6 +794,7 @@ public class Splitter
                         // Ideally the entire OBJR entry should be removed.
                         // Removing the OBJ entry is done to avoid potential page orphans
                         // from the annotation destination.
+                        // e.g. with file 382520.pdf
                         LOG.warn("An annotation OBJ that isn't in the page has been removed from the structure tree");
                         dstDict.removeItem(COSName.OBJ);
                     }
@@ -1123,6 +1124,14 @@ public class Splitter
         {
             if (annotation instanceof PDAnnotationMarkup)
             {
+                PDAnnotation annotationIRT = ((PDAnnotationMarkup) annotation).getInReplyTo();
+                if (annotationIRT != null)
+                {
+                    // "Both annotations shall be on the same page of the document."
+                    // anything else (not present in map) will be removed
+                    COSDictionary clonedIRTDict = annotDictMap.get(annotationIRT.getCOSObject());
+                    annotation.getCOSObject().setItem(COSName.IRT, clonedIRTDict);
+                }
                 PDAnnotationPopup annotationPopup = ((PDAnnotationMarkup) annotation).getPopup();
                 if (annotationPopup == null)
                 {
