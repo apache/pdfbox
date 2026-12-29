@@ -1124,6 +1124,14 @@ public class Splitter
         {
             if (annotation instanceof PDAnnotationMarkup)
             {
+                PDAnnotation annotationIRT = ((PDAnnotationMarkup) annotation).getInReplyTo();
+                if (annotationIRT != null)
+                {
+                    // "Both annotations shall be on the same page of the document."
+                    // anything else (not present in map) will be removed
+                    COSDictionary clonedIRTDict = annotDictMap.get(annotationIRT.getCOSObject());
+                    annotation.getCOSObject().setItem(COSName.IRT, clonedIRTDict);
+                }
                 PDAnnotationPopup annotationPopup = ((PDAnnotationMarkup) annotation).getPopup();
                 if (annotationPopup == null)
                 {
