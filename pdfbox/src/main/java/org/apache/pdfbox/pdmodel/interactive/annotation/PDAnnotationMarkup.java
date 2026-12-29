@@ -264,7 +264,7 @@ public class PDAnnotationMarkup extends PDAnnotation
      */
     public PDAnnotation getInReplyTo() throws IOException
     {
-        COSBase base = getCOSObject().getDictionaryObject("IRT");
+        COSBase base = getCOSObject().getDictionaryObject(COSName.IRT);
         if (base instanceof COSDictionary)
         {
             return PDAnnotation.createAnnotation(base);
