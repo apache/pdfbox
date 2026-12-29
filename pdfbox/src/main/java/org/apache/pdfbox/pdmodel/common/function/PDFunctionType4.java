@@ -86,7 +86,7 @@ public class PDFunctionType4 extends PDFunction
         int numberOfActualOutputValues = context.getStack().size();
         if (numberOfActualOutputValues < numberOfOutputValues)
         {
-            throw new IllegalStateException("The type 4 function returned "
+            throw new IOException("The type 4 function returned "
                     + numberOfActualOutputValues
                     + " values but the Range entry indicates that "
                     + numberOfOutputValues + " values be returned.");
