@@ -76,7 +76,9 @@ public class PDFunctionType4 extends PDFunction
         {
             instructions.execute(context);
         }
-        catch (EmptyStackException | ClassCastException | IllegalStateException ex)
+        catch (ArithmeticException | ClassCastException | EmptyStackException
+                | IllegalArgumentException | IllegalStateException | IndexOutOfBoundsException
+                | UnsupportedOperationException ex)
         {
             throw new IOException(ex);
         }
@@ -95,7 +97,14 @@ public class PDFunctionType4 extends PDFunction
         for (int i = numberOfOutputValues - 1; i >= 0; i--)
         {
             PDRange range = getRangeForOutput(i);
-            outputValues[i] = context.popReal();
+            try
+            {
+                outputValues[i] = context.popReal();
+            }
+            catch (ClassCastException ex)
+            {
+                throw new IOException(ex);
+            }
             outputValues[i] = clipToRange(outputValues[i], range.getMin(), range.getMax());
         }
 
