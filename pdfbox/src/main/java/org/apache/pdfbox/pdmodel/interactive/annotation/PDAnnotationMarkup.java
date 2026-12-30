@@ -81,6 +81,10 @@ public class PDAnnotationMarkup extends PDAnnotation
      * Constant for an Redaction type of annotation.
      */
     public static final String SUB_TYPE_REDACT = "Redact";
+    /**
+     * Constant for an Projection type of annotation.
+     */
+    public static final String SUB_TYPE_PROJECTION = "Projection";
 
     /*
      * The various values of the free text annotation as defined in the PDF 1.7 reference Table 170
