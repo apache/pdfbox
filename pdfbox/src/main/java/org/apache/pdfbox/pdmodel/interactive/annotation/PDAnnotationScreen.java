@@ -44,7 +44,7 @@ public class PDAnnotationScreen extends PDAnnotation
     }
 
     /**
-     * Creates a sound annotation from a COSDictionary, expected to be a correct object definition.
+     * Creates a Screen annotation from a COSDictionary, expected to be a correct object definition.
      *
      * @param field the PDF object to represent as a field.
      */
