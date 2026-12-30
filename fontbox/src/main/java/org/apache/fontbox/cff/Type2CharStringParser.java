@@ -169,6 +169,11 @@ public class Type2CharStringParser
         subrNesting++;
         parse(subrBytes, globalSubrIndex, localSubrIndex, false);
         subrNesting--;
+        // the subroutine may be empty, with nothing left after removing the operand
+        if (sequence.isEmpty())
+        {
+            return;
+        }
         Object lastItem = sequence.get(sequence.size() - 1);
         if (lastItem instanceof CharStringCommand
                 && ((CharStringCommand) lastItem).getKey().getValue()[0] == 11)
