@@ -16,8 +16,6 @@
  */
 package org.apache.pdfbox.pdmodel.interactive.annotation.handlers;
 
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
@@ -26,8 +24,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
  */
 public class PDRedactionAppearanceHandler extends PDAbstractAppearanceHandler
 {
-    private static final Log LOG = LogFactory.getLog(PDRedactionAppearanceHandler.class);
-
     public PDRedactionAppearanceHandler(PDAnnotation annotation)
     {
         super(annotation);
