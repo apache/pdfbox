@@ -150,20 +150,25 @@ public abstract class PDAnnotation implements COSObjectable
             {
                 annot = new PDAnnotationWidget(annotDic);
             }
+            else if (PDAnnotationScreen.SUB_TYPE.equals(subtype))
+            {
+                annot = new PDAnnotationScreen(annotDic);
+            }
             else if (PDAnnotationMarkup.SUB_TYPE_FREETEXT.equals(subtype)
                     || PDAnnotationMarkup.SUB_TYPE_POLYGON.equals(subtype)
                     || PDAnnotationMarkup.SUB_TYPE_POLYLINE.equals(subtype)
                     || PDAnnotationMarkup.SUB_TYPE_CARET.equals(subtype)
                     || PDAnnotationMarkup.SUB_TYPE_INK.equals(subtype)
                     || PDAnnotationMarkup.SUB_TYPE_SOUND.equals(subtype)
-                    || PDAnnotationMarkup.SUB_TYPE_REDACT.equals(subtype))
+                    || PDAnnotationMarkup.SUB_TYPE_REDACT.equals(subtype)
+                    || PDAnnotationMarkup.SUB_TYPE_PROJECTION.equals(subtype))
             {
                 annot = new PDAnnotationMarkup(annotDic);
             }
             else
             {
                 // TODO not yet implemented:
-                // Movie, Screen, PrinterMark, TrapNet, Watermark, 3D
+                // Movie, PrinterMark, TrapNet, Watermark, 3D
                 annot = new PDAnnotationUnknown(annotDic);
                 LOG.debug("Unknown or unsupported annotation subtype " + subtype);
             }
