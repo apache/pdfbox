@@ -57,7 +57,7 @@ public class SequenceRandomAccessRead implements RandomAccessRead
                         throw new IllegalArgumentException("Problematic list", e);
                     }
                 }).collect(Collectors.toList());
-        if (randomAccessReadList.isEmpty())
+        if (readerList.isEmpty())
         {
             throw new IllegalArgumentException("Empty list");
         }
