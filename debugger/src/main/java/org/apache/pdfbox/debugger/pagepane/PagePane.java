@@ -209,6 +209,7 @@ public class PagePane implements ActionListener, AncestorListener, MouseMotionLi
                 {
                     PDActionURI uriAction = (PDActionURI) action;
                     map.put(annotation, "URI: " + uriAction.getURI());
+                    continue;
                 }
                 if (action instanceof PDActionGoTo)
                 {
