@@ -184,6 +184,10 @@ public class PagePane implements ActionListener, AncestorListener, MouseMotionLi
             {
                 collectLinkLocation((PDAnnotationLink) annotation);
             }
+            if (annotation instanceof PDAnnotationWidget)
+            {
+                collectLinkLocation((PDAnnotationWidget) annotation);
+            }
         }
     }
 
@@ -212,6 +216,49 @@ public class PagePane implements ActionListener, AncestorListener, MouseMotionLi
             else
             {
                 destination = linkAnnotation.getDestination();
+            }
+            if (destination instanceof PDNamedDestination)
+            {
+                destination = document.getDocumentCatalog().
+                        findNamedDestinationPage((PDNamedDestination) destination);
+            }
+        }
+        catch (IOException ex)
+        {
+            LOG.error(ex.getMessage(), ex);
+        }
+        if (destination instanceof PDPageDestination)
+        {
+            PDPageDestination pageDestination = (PDPageDestination) destination;
+            int pageNum = pageDestination.retrievePageNumber();
+            if (pageNum != -1)
+            {
+                map.put(linkAnnotation, "Page destination: " + (pageNum + 1));
+            }
+        }
+    }
+
+    private void collectLinkLocation(PDAnnotationWidget linkAnnotation)
+    {
+        PDRectangle rectangle = linkAnnotation.getRectangle();
+        if (rectangle == null)
+        {
+            return;
+        }
+        PDAction action = linkAnnotation.getAction();
+        if (action instanceof PDActionURI)
+        {
+            PDActionURI uriAction = (PDActionURI) action;
+            map.put(linkAnnotation, "URI: " + uriAction.getURI());
+            return;
+        }
+        PDDestination destination = null;
+        try
+        {
+            if (action instanceof PDActionGoTo)
+            {
+                PDActionGoTo goToAction = (PDActionGoTo) action;
+                destination = goToAction.getDestination();
             }
             if (destination instanceof PDNamedDestination)
             {
@@ -528,7 +575,7 @@ public class PagePane implements ActionListener, AncestorListener, MouseMotionLi
             if (rectangle != null && rectangle.contains(x1, y1))
             {
                 String s = entry.getValue();
-                if (annotation instanceof PDAnnotationLink && s.startsWith("URI: "))
+                if (s.startsWith("URI: "))
                 {
                     currentURI = s.substring(5);
                     cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
