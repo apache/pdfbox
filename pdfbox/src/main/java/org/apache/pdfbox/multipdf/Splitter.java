@@ -60,7 +60,6 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.interactive.action.PDAction;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionFactory;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionGoTo;
-import org.apache.pdfbox.pdmodel.interactive.action.PDPageAdditionalActions;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationMarkup;
@@ -1027,11 +1026,8 @@ public class Splitter
         {
             return;
         }
-        PDPageAdditionalActions additionalActions = dstPage.getActions();
-        if (additionalActions != null)
-        {
-            //TODO check for page references, but first implement missing items in PDPageAdditionalActions
-        }
+        //TODO check page /AA for page references, but first implement missing items in PDPageAdditionalActions
+        // also fix PDPage.getActions(), it sets an empty /AA entry
         List<PDAnnotation> clonedAnnotations = new ArrayList<>(annotations.size());
         for (PDAnnotation annotation : annotations)
         {
