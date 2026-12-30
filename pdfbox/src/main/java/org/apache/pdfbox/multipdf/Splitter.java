@@ -60,6 +60,7 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.interactive.action.PDAction;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionFactory;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionGoTo;
+import org.apache.pdfbox.pdmodel.interactive.action.PDPageAdditionalActions;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationMarkup;
@@ -1026,6 +1027,11 @@ public class Splitter
         {
             return;
         }
+        PDPageAdditionalActions additionalActions = dstPage.getActions();
+        if (additionalActions != null)
+        {
+            //TODO check for page references, but first implement missing items in PDPageAdditionalActions
+        }
         List<PDAnnotation> clonedAnnotations = new ArrayList<>(annotations.size());
         for (PDAnnotation annotation : annotations)
         {
@@ -1034,6 +1040,60 @@ public class Splitter
             PDAnnotation annotationClone = PDAnnotation.createAnnotation(clonedDict);
             annotDictMap.put(annotation.getCOSObject(), clonedDict);
             clonedAnnotations.add(annotationClone);
+            if (annotationClone instanceof PDAnnotationWidget)
+            {
+                // this segment is similar to the segment below, except that there is no direct destination.
+                // TODO this should be DRY-refactored
+                PDAnnotationWidget widget = (PDAnnotationWidget) annotationClone;
+                PDDestination srcDestination = null;
+                PDAction action = widget.getAction();
+                if (action instanceof PDActionGoTo)
+                {
+                    PDActionGoTo goToAction = (PDActionGoTo) action;
+                    try
+                    {
+                        srcDestination = goToAction.getDestination();
+                    }
+                    catch (IOException ex)
+                    {
+                        LOG.warn("GoToAction with incorrect destination in widget annotation on page {} is removed", currentPageNumber + 1, ex);
+                        widget.setAction(null);
+                    }
+                    if (srcDestination instanceof PDNamedDestination)
+                    {
+                        // PDFBOX-5840 / PDFBOX-6283: In a few cases, e.g. in PDFBOX-5840-410609.pdf
+                        // 0xAD becomes 0 so the name would no longer match the entry in the new
+                        // name tree, so we replace the name with the actual destination.
+                        String namedDestinationString = ((PDNamedDestination) srcDestination).getNamedDestination();
+                        if (namedDestinationString.contains("\000"))
+                        {
+                            srcDestination = sourceDocument.getDocumentCatalog().
+                                    findNamedDestinationPage((PDNamedDestination) srcDestination);
+                        }
+                    }
+                    if (srcDestination instanceof PDPageDestination)
+                    {
+                        // preserve links to pages within the split result:
+                        // not fully possible here because we don't have the full target document yet.
+                        // However we're cloning as needed and remember what to do later.
+                        PDPage destinationPage = ((PDPageDestination) srcDestination).getPage();
+                        if (destinationPage != null)
+                        {
+                            PDPageDestination dstDestination = clonePageDestination((PDPageDestination) srcDestination);
+
+                            // remember the destination to adjust / remove page later
+                            destToFixLists.get(destToFixLists.size() - 1).add(dstDestination);
+
+                            // clone action as well, then assign destination clone, then action
+                            COSDictionary clonedActionDict = new COSDictionary(action.getCOSObject());
+                            PDActionGoTo dstAction
+                                    = (PDActionGoTo) PDActionFactory.createAction(clonedActionDict);
+                            dstAction.setDestination(dstDestination);
+                            widget.setAction(dstAction);
+                        }
+                    }
+                }
+            }
             if (annotationClone instanceof PDAnnotationLink)
             {
                 PDAnnotationLink link = (PDAnnotationLink) annotationClone;
