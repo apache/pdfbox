@@ -272,7 +272,7 @@ public class Type2CharStringParserTest
     @Test
     public void testEmptySubroutine() throws IOException
     {
-        byte[][] emptySubr = new byte[][] { { } };
+        byte[][] emptySubr = { { } };
         // 32 is the operand -107, i.e. subroutine 0, 10 is callsubr and 29 is callgsubr
         assertTrue(new Type2CharStringParser("invalid-subr-test-font", "badglyph").parse(
                 new byte[] { 32, 10 }, new byte[0][], emptySubr).isEmpty());
