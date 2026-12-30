@@ -58,15 +58,15 @@ public class PDAnnotationMarkup extends PDAnnotation
      */
     public static final String SUB_TYPE_FREETEXT = "FreeText";
     /**
-     * Constant for an Polygon type of annotation.
+     * Constant for a Polygon type of annotation.
      */
     public static final String SUB_TYPE_POLYGON = "Polygon";
     /**
-     * Constant for an PolyLine type of annotation.
+     * Constant for a PolyLine type of annotation.
      */
     public static final String SUB_TYPE_POLYLINE = "PolyLine";
     /**
-     * Constant for an Caret type of annotation.
+     * Constant for a Caret type of annotation.
      */
     public static final String SUB_TYPE_CARET = "Caret";
     /**
@@ -74,15 +74,15 @@ public class PDAnnotationMarkup extends PDAnnotation
      */
     public static final String SUB_TYPE_INK = "Ink";
     /**
-     * Constant for an Sound type of annotation.
+     * Constant for a Sound type of annotation.
      */
     public static final String SUB_TYPE_SOUND = "Sound";
     /**
-     * Constant for an Redaction type of annotation.
+     * Constant for a Redaction type of annotation.
      */
     public static final String SUB_TYPE_REDACT = "Redact";
     /**
-     * Constant for an Projection type of annotation.
+     * Constant for a Projection type of annotation.
      */
     public static final String SUB_TYPE_PROJECTION = "Projection";
 
