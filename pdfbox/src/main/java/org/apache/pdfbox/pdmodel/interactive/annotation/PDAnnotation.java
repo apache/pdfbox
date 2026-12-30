@@ -154,6 +154,8 @@ public abstract class PDAnnotation implements COSObjectable
                     return new PDAnnotationCaret(annotDic);
                 case PDAnnotationSound.SUB_TYPE:
                     return new PDAnnotationSound(annotDic);
+                case PDAnnotationScreen.SUB_TYPE:
+                    return new PDAnnotationScreen(annotDic);
                 case PDAnnotationProjection.SUB_TYPE:
                     return new PDAnnotationProjection(annotDic);
                 case PDAnnotationRedaction.SUB_TYPE:
