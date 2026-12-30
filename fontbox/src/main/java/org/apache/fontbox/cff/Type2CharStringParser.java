@@ -171,6 +171,11 @@ public class Type2CharStringParser
         glyphData.subrNesting++;
         parseSequence(subrBytes, globalSubrIndex, localSubrIndex, glyphData);
         glyphData.subrNesting--;
+        // the subroutine may be empty, with nothing left after removing the operand
+        if (glyphData.sequence.isEmpty())
+        {
+            return;
+        }
         Object lastItem = glyphData.sequence.get(glyphData.sequence.size() - 1);
         if (lastItem instanceof CharStringCommand
                 && Type2KeyWord.RET == ((CharStringCommand) lastItem).getType2KeyWord())
