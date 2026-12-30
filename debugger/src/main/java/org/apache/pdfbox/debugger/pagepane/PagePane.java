@@ -196,6 +196,7 @@ public class PagePane implements ActionListener, AncestorListener, MouseMotionLi
                 }
                 if (annotation instanceof PDAnnotationWidget)
                 {
+                    // e.g. in 011528.pdf, page 2
                     action = ((PDAnnotationWidget) annotation).getAction();
                 }
                 if (action instanceof PDActionURI)
