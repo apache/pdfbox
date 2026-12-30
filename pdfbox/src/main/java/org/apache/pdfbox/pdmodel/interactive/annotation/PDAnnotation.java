@@ -156,9 +156,13 @@ public abstract class PDAnnotation implements COSObjectable
                     return new PDAnnotationSound(annotDic);
                 case PDAnnotationRedaction.SUB_TYPE:
                     return new PDAnnotationRedaction(annotDic);
+                case PDAnnotationScreen.SUB_TYPE:
+                    return new PDAnnotationScreen(annotDic);
+                case PDAnnotationProjection.SUB_TYPE:
+                    return new PDAnnotationProjection(annotDic);
                 default:
                     // TODO not yet implemented:
-                    // Movie, Screen, PrinterMark, TrapNet, Watermark, 3D
+                    // Movie, PrinterMark, TrapNet, Watermark, 3D
                     LOG.debug("Unknown or unsupported annotation subtype " + subtype);
                     return new PDAnnotationUnknown(annotDic);
             }
