@@ -92,6 +92,24 @@ class PageExtractorTest
             {
                 assertEquals(0, result.getNumberOfPages());
             }
+
+            instance = new PageExtractor(sourcePdf, 0, 0);
+            try (PDDocument result = instance.extract())
+            {
+                assertEquals(0, result.getNumberOfPages());
+            }
+
+            instance = new PageExtractor(sourcePdf, -5, 0);
+            try (PDDocument result = instance.extract())
+            {
+                assertEquals(0, result.getNumberOfPages());
+            }
+
+            instance = new PageExtractor(sourcePdf, 0, Integer.MAX_VALUE);
+            try (PDDocument result = instance.extract())
+            {
+                assertEquals(sourcePdf.getNumberOfPages(), result.getNumberOfPages());
+            }
         }
     }    
 }
