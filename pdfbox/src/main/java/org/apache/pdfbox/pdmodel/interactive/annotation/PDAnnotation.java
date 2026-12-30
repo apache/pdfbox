@@ -162,7 +162,7 @@ public abstract class PDAnnotation implements COSObjectable
                     return new PDAnnotationRedaction(annotDic);
                 default:
                     // TODO not yet implemented:
-                    // Movie, Screen, PrinterMark, TrapNet, Watermark, 3D
+                    // Movie, PrinterMark, TrapNet, Watermark, 3D
                     LOG.debug("Unknown or unsupported annotation subtype {}", subtype);
                     return new PDAnnotationUnknown(annotDic);
             }
