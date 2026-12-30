@@ -16,8 +16,6 @@
  */
 package org.apache.pdfbox.pdmodel.interactive.annotation.handlers;
 
-import org.apache.logging.log4j.Logger;
-import org.apache.logging.log4j.LogManager;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
@@ -26,8 +24,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
  */
 public class PDProjectionAppearanceHandler extends PDAbstractAppearanceHandler
 {
-    private static final Logger LOG = LogManager.getLogger(PDProjectionAppearanceHandler.class);
-
     public PDProjectionAppearanceHandler(PDAnnotation annotation)
     {
         super(annotation);
