@@ -172,103 +172,52 @@ public class PagePane implements ActionListener, AncestorListener, MouseMotionLi
     {
         for (PDAnnotation annotation : page.getAnnotations())
         {
-            if (annotation instanceof PDAnnotationLink)
+            PDRectangle rectangle = annotation.getRectangle();
+            if (rectangle == null)
             {
-                collectLinkLocation((PDAnnotationLink) annotation);
+                continue;
             }
-            if (annotation instanceof PDAnnotationWidget)
+            PDAction action = null;
+            PDDestination destination = null;
+            try
             {
-                collectLinkLocation((PDAnnotationWidget) annotation);
+                if (annotation instanceof PDAnnotationLink)
+                {
+                    action = ((PDAnnotationLink) annotation).getAction();
+                    destination = ((PDAnnotationLink) annotation).getDestination();
+                }
+                if (annotation instanceof PDAnnotationWidget)
+                {
+                    action = ((PDAnnotationWidget) annotation).getAction();
+                }
+                if (action instanceof PDActionURI)
+                {
+                    PDActionURI uriAction = (PDActionURI) action;
+                    map.put(annotation, "URI: " + uriAction.getURI());
+                }
+                if (action instanceof PDActionGoTo)
+                {
+                    PDActionGoTo goToAction = (PDActionGoTo) action;
+                    destination = goToAction.getDestination();
+                }
+                if (destination instanceof PDNamedDestination)
+                {
+                    destination = document.getDocumentCatalog().
+                            findNamedDestinationPage((PDNamedDestination) destination);
+                }
+                if (destination instanceof PDPageDestination)
+                {
+                    PDPageDestination pageDestination = (PDPageDestination) destination;
+                    int pageNum = pageDestination.retrievePageNumber();
+                    if (pageNum != -1)
+                    {
+                        map.put(annotation, "Page destination: " + (pageNum + 1));
+                    }
+                }
             }
-        }
-    }
-
-    private void collectLinkLocation(PDAnnotationLink linkAnnotation) throws IOException
-    {
-        PDRectangle rectangle = linkAnnotation.getRectangle();
-        if (rectangle == null)
-        {
-            return;
-        }
-        PDAction action = linkAnnotation.getAction();
-        if (action instanceof PDActionURI)
-        {
-            PDActionURI uriAction = (PDActionURI) action;
-            map.put(linkAnnotation, "URI: " + uriAction.getURI());
-            return;
-        }
-        PDDestination destination = null;
-        try
-        {
-            if (action instanceof PDActionGoTo)
+            catch (IOException ex)
             {
-                PDActionGoTo goToAction = (PDActionGoTo) action;
-                destination = goToAction.getDestination();
-            }
-            else
-            {
-                destination = linkAnnotation.getDestination();
-            }
-            if (destination instanceof PDNamedDestination)
-            {
-                destination = document.getDocumentCatalog().
-                        findNamedDestinationPage((PDNamedDestination) destination);
-            }
-        }
-        catch (IOException ex)
-        {
-            LOG.error(ex.getMessage(), ex);
-        }
-        if (destination instanceof PDPageDestination)
-        {
-            PDPageDestination pageDestination = (PDPageDestination) destination;
-            int pageNum = pageDestination.retrievePageNumber();
-            if (pageNum != -1)
-            {
-                map.put(linkAnnotation, "Page destination: " + (pageNum + 1));
-            }
-        }
-    }
-
-    private void collectLinkLocation(PDAnnotationWidget linkAnnotation)
-    {
-        PDRectangle rectangle = linkAnnotation.getRectangle();
-        if (rectangle == null)
-        {
-            return;
-        }
-        PDAction action = linkAnnotation.getAction();
-        if (action instanceof PDActionURI)
-        {
-            PDActionURI uriAction = (PDActionURI) action;
-            map.put(linkAnnotation, "URI: " + uriAction.getURI());
-            return;
-        }
-        PDDestination destination = null;
-        try
-        {
-            if (action instanceof PDActionGoTo)
-            {
-                PDActionGoTo goToAction = (PDActionGoTo) action;
-                destination = goToAction.getDestination();
-            }
-            if (destination instanceof PDNamedDestination)
-            {
-                destination = document.getDocumentCatalog().
-                        findNamedDestinationPage((PDNamedDestination) destination);
-            }
-        }
-        catch (IOException ex)
-        {
-            LOG.error(ex.getMessage(), ex);
-        }
-        if (destination instanceof PDPageDestination)
-        {
-            PDPageDestination pageDestination = (PDPageDestination) destination;
-            int pageNum = pageDestination.retrievePageNumber();
-            if (pageNum != -1)
-            {
-                map.put(linkAnnotation, "Page destination: " + (pageNum + 1));
+                LOG.error(ex.getMessage(), ex);
             }
         }
     }
