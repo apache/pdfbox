@@ -15,6 +15,7 @@
  */
 package org.apache.pdfbox.multipdf;
 
+import java.awt.Color;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -40,19 +41,28 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentNameDestinationDictionary;
 import org.apache.pdfbox.pdmodel.PDDocumentNameDictionary;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDPageTree;
+import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.COSObjectable;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureTreeRoot;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionGoTo;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationText;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDDestination;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDNamedDestination;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination;
+import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+import org.apache.pdfbox.pdmodel.interactive.form.PDField;
+import org.apache.pdfbox.pdmodel.interactive.form.PDPushButton;
 import static org.junit.Assert.assertThrows;
 import org.junit.function.ThrowingRunnable;
 
@@ -65,6 +75,7 @@ public class SplitterTest extends TestCase
 {
     final String SRCDIR = "src/test/resources/input/merge/";
     private static final File TARGETPDFDIR = new File("target/pdfs");
+    private static final File TARGET_TEST_OUTPUT = new File("target/test-output");
 
     public void testIllegalSplitting() throws IOException
     {
@@ -774,6 +785,163 @@ public class SplitterTest extends TestCase
         {
             doc.close();
         }
+    }
+
+    /**
+     * PDFBOX-6283: GoTo actions of widget annotations. After splitting, a destination on the same
+     * page must point to the new page, and a destination on another page must have its page removed.
+     * <p>
+     * For a manual check, open target/test-output/splitter-widgets.pdf and click on the buttons.
+     * The split documents are saved next to it. They have no AcroForm, so depending on the viewer,
+     * their buttons may not be clickable.
+     * <p>
+     * By Claude Sonnet 5.6, prompt: create a test. It should be a PDF with two pages, each page
+     * with two widgets with an action, one that points to the page itself and one that points
+     * to the other page. The test should verify that one of the actions destination gets nulled.
+     * <br>
+     * improve the test so that there is a visible text in the widget and that the two widgets are
+     * at different locations so that the PDF can be viewed and tested by a human
+     *
+     * @throws IOException
+     */
+    public void testSplitWidgetGoToActions() throws IOException
+    {
+        TARGET_TEST_OUTPUT.mkdirs();
+        File file = new File(TARGET_TEST_OUTPUT, "splitter-widgets.pdf");
+        PDDocument doc = new PDDocument();
+        try
+        {
+            PDPage page1 = new PDPage();
+            PDPage page2 = new PDPage();
+            doc.addPage(page1);
+            doc.addPage(page2);
+            addPageTitle(doc, page1, "Page 1");
+            addPageTitle(doc, page2, "Page 2");
+
+            PDAcroForm acroForm = new PDAcroForm(doc);
+            doc.getDocumentCatalog().setAcroForm(acroForm);
+            // on each page, the upper button points to its own page, the lower one to the other one
+            List<PDField> fields = new ArrayList<PDField>();
+            fields.add(createGoToButton(doc, acroForm, "p1self", page1, 650, page1,
+                    "Go to this page (page 1)"));
+            fields.add(createGoToButton(doc, acroForm, "p1other", page1, 580, page2,
+                    "Go to the other page (page 2)"));
+            fields.add(createGoToButton(doc, acroForm, "p2self", page2, 650, page2,
+                    "Go to this page (page 2)"));
+            fields.add(createGoToButton(doc, acroForm, "p2other", page2, 580, page1,
+                    "Go to the other page (page 1)"));
+            acroForm.setFields(fields);
+            doc.save(file);
+        }
+        finally
+        {
+            doc.close();
+        }
+
+        PDDocument loaded = PDDocument.load(file);
+        try
+        {
+            List<PDDocument> splitResult = new Splitter().split(loaded);
+            assertEquals(2, splitResult.size());
+            for (int i = 0; i < splitResult.size(); ++i)
+            {
+                PDDocument splitDoc = splitResult.get(i);
+                try
+                {
+                    PDPage page = splitDoc.getPage(0);
+                    List<PDAnnotation> annotations = page.getAnnotations();
+                    assertEquals(2, annotations.size());
+                    assertSame(page.getCOSObject(),
+                            getGoToDestination(annotations.get(0)).getPage().getCOSObject());
+                    assertNull(getGoToDestination(annotations.get(1)).getPage());
+                    splitDoc.save(new File(TARGET_TEST_OUTPUT, "splitter-widgets-" + (i + 1) + ".pdf"));
+                }
+                finally
+                {
+                    splitDoc.close();
+                }
+            }
+            // the source document must not be changed
+            for (PDPage page : loaded.getPages())
+            {
+                for (PDAnnotation annotation : page.getAnnotations())
+                {
+                    assertNotNull(getGoToDestination(annotation).getPage());
+                }
+            }
+        }
+        finally
+        {
+            loaded.close();
+        }
+    }
+
+    private static void addPageTitle(PDDocument doc, PDPage page, String title) throws IOException
+    {
+        PDPageContentStream contentStream = new PDPageContentStream(doc, page);
+        try
+        {
+            contentStream.beginText();
+            contentStream.setFont(PDType1Font.HELVETICA_BOLD, 24);
+            contentStream.newLineAtOffset(50, 720);
+            contentStream.showText(title);
+            contentStream.endText();
+        }
+        finally
+        {
+            contentStream.close();
+        }
+    }
+
+    // creates a push button (merged field and widget) with a GoTo action and a visible caption
+    private static PDPushButton createGoToButton(PDDocument doc, PDAcroForm acroForm, String name,
+            PDPage page, float y, PDPage target, String caption) throws IOException
+    {
+        PDPageDestination destination = new PDPageFitDestination();
+        destination.setPage(target);
+        PDActionGoTo action = new PDActionGoTo();
+        action.setDestination(destination);
+
+        PDRectangle rectangle = new PDRectangle(50, y, 250, 40);
+        PDAppearanceStream appearanceStream = new PDAppearanceStream(doc);
+        appearanceStream.setBBox(new PDRectangle(rectangle.getWidth(), rectangle.getHeight()));
+        appearanceStream.setResources(new PDResources());
+        PDPageContentStream contentStream = new PDPageContentStream(doc, appearanceStream);
+        try
+        {
+            contentStream.setNonStrokingColor(new Color(217, 217, 217));
+            contentStream.addRect(0.5f, 0.5f, rectangle.getWidth() - 1, rectangle.getHeight() - 1);
+            contentStream.fillAndStroke();
+            contentStream.setNonStrokingColor(Color.BLACK);
+            contentStream.beginText();
+            contentStream.setFont(PDType1Font.HELVETICA, 14);
+            contentStream.newLineAtOffset(12, 15);
+            contentStream.showText(caption);
+            contentStream.endText();
+        }
+        finally
+        {
+            contentStream.close();
+        }
+        PDAppearanceDictionary appearance = new PDAppearanceDictionary();
+        appearance.setNormalAppearance(appearanceStream);
+
+        PDPushButton button = new PDPushButton(acroForm);
+        button.setPartialName(name);
+        PDAnnotationWidget widget = button.getWidgets().get(0);
+        widget.setRectangle(rectangle);
+        widget.setAppearance(appearance);
+        widget.setAction(action);
+        widget.setPrinted(true);
+        widget.setPage(page);
+        page.getAnnotations().add(widget);
+        return button;
+    }
+
+    private static PDPageDestination getGoToDestination(PDAnnotation annotation) throws IOException
+    {
+        PDActionGoTo action = (PDActionGoTo) ((PDAnnotationWidget) annotation).getAction();
+        return (PDPageDestination) action.getDestination();
     }
 
     private static COSDictionary createStructureElement(COSName type, PDPage page, COSBase kids)
