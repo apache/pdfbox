@@ -156,4 +156,21 @@ class TestPDFunctionType4
         assertThrows(IOException.class, () -> function.eval(new float[] { 0.5f }));
     }
 
+    /**
+     * PDFBOX-6321: an invalid function must result in an IOException.
+     *
+     * @throws IOException if the function can't be created
+     */
+    @Test
+    void testInvalidFunction() throws IOException
+    {
+        String[] functions = { "{ pop true }", "{ 5 index }", "{ -1 index }", "{ 1 0 mod }",
+                "{ foo }", "{ add }", "{ 5 copy }" };
+        for (String text : functions)
+        {
+            PDFunctionType4 function = createFunction(text, new float[] { 0, 1 },
+                    new float[] { 0, 1 });
+            assertThrows(IOException.class, () -> function.eval(new float[] {1}), text);
+        }
+    }
 }
