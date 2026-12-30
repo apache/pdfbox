@@ -192,7 +192,11 @@ public class PagePane implements ActionListener, AncestorListener, MouseMotionLi
                 if (annotation instanceof PDAnnotationLink)
                 {
                     action = ((PDAnnotationLink) annotation).getAction();
-                    destination = ((PDAnnotationLink) annotation).getDestination();
+                    if (action == null)
+                    {
+                        // /Dest not permitted if an A entry is present
+                        destination = ((PDAnnotationLink) annotation).getDestination();
+                    }
                 }
                 if (annotation instanceof PDAnnotationWidget)
                 {
