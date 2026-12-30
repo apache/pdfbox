@@ -23,11 +23,15 @@ import java.awt.font.TextAttribute;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -47,7 +51,7 @@ public class GlyphLayoutFontLoaderAwt
     /**
      * Mapping from PDFBox font to AWT font
      */
-    private final Map<PDType0Font, Font> awtFontMap = new ConcurrentHashMap<>();
+    protected final Map<PDType0Font, Font> awtFontMap = new ConcurrentHashMap<>();
 
     /**
      * Loads the AWT font needed for layout
@@ -108,7 +112,7 @@ public class GlyphLayoutFontLoaderAwt
     }
 
     /**
-     * Loads the AWT font needed for layout
+     * Loads the PDType0Font and the AWT font needed for layout
      *
      * @param pdDocument document
      * @param inputStream of the font
@@ -124,12 +128,10 @@ public class GlyphLayoutFontLoaderAwt
     {
         Objects.requireNonNull(inputStream, "InputStream must not be null");
 
+        // Copy font stream into memory to read it twice for creation of PDType0Font and AWT Font
         byte[] fontBytes = inputStream.readAllBytes();
         PDType0Font pdType0Font = loadPDType0Font(pdDocument, fontBytes, embedSubset);
-        try (ByteArrayInputStream bais = new ByteArrayInputStream(fontBytes))
-        {
-            loadAwtFont(pdType0Font, bais, fontOptions);
-        }
+        loadAwtFont(pdType0Font, fontBytes, fontOptions);
         return pdType0Font;
     }
 
@@ -137,12 +139,12 @@ public class GlyphLayoutFontLoaderAwt
      * Loads the AWT font needed for layout
      *
      * @param pdType0Font PDFBox font
-     * @param inputStream of the font file
+     * @param fontBytes of the font file
      * @param fontOptions Options for font
      * @throws IOException if font can not be loaded
      * @throws FontFormatException if the font is bad
      */
-    protected void loadAwtFont(PDType0Font pdType0Font, InputStream inputStream, FontOptions fontOptions)
+    protected void loadAwtFont(PDType0Font pdType0Font, byte[] fontBytes, FontOptions fontOptions)
             throws FontFormatException, IOException
     {
         if (fontOptions == null)
@@ -151,9 +153,77 @@ public class GlyphLayoutFontLoaderAwt
         }
         if (!awtFontMap.containsKey(pdType0Font))
         {
-            Font awtFont = Font.createFont(Font.TRUETYPE_FONT, inputStream)
-                    .deriveFont(fontOptions.getTextAttributes());
-            awtFontMap.put(pdType0Font, awtFont);
+            try (ByteArrayInputStream bais = new ByteArrayInputStream(fontBytes)) {
+                String key = fontKey(fontBytes);
+                Font derivedAwtFont = getOrCreateAwtFont(bais, key, fontOptions);
+                awtFontMap.put(pdType0Font, derivedAwtFont);
+            }
+        }
+    }
+
+    /**
+     * Create a key for the font
+     * @param fontBytes bytes of font
+     * @return key for cache
+     *
+     * Created with Copilot
+     */
+    protected static String fontKey(byte[] fontBytes)
+    {
+        byte[] digest = null;
+        try {
+            digest = MessageDigest.getInstance("SHA-256").digest(fontBytes);
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException(e);
+        }
+        StringBuilder key = new StringBuilder(digest.length * 2);
+
+        for (byte b : digest)
+        {
+            key.append(String.format("%02x", b & 0xff));
+        }
+        return key.toString();
+    }
+
+    /**
+     * Get AWT font from cache or create a new font object, and put this into the cache
+     * @param inputStream input stream of the font
+     * @param key key for cache
+     * @param fontOptions options for the font, like ligature or kerning
+     * @return AWT font
+     * @throws IOException if an i/o error occurs
+     * @throws FontFormatException if the font format is wrong
+     */
+    protected Font getOrCreateAwtFont(InputStream inputStream, String key, FontOptions fontOptions)
+            throws IOException, FontFormatException
+    {
+        AwtFontCache awtFontCache = AwtFontCache.getInstance();
+        boolean fontHasAttributes = !fontOptions.getTextAttributes().isEmpty();
+        String keyWithAttributes = fontHasAttributes ?
+                key + "-" + fontOptions.getAttributeString() :
+                key;
+
+        synchronized (awtFontCache)
+        {
+            // first lookup with attributes
+            Font awtFont = awtFontCache.get(keyWithAttributes);
+            if (awtFont == null) {
+                // second lookup without attributes, if there are any attributes
+                if (fontHasAttributes) {
+                    awtFont = awtFontCache.get(key);
+                }
+                if (awtFont == null)
+                {
+                    awtFont = Font.createFont(Font.TRUETYPE_FONT, inputStream);
+                    awtFontCache.put(key, awtFont);
+                }
+                if (fontHasAttributes) {
+                    // if there are attributes, we derive the font and put the derived font also into the cache
+                    awtFont = awtFont.deriveFont(fontOptions.getTextAttributes());
+                    awtFontCache.put(keyWithAttributes, awtFont);
+                }
+            }
+            return awtFont;
         }
     }
 
@@ -186,7 +256,7 @@ public class GlyphLayoutFontLoaderAwt
     {
         private final Map<TextAttribute, Object> textAttributes = new HashMap<>();
 
-        protected Map<TextAttribute, Object> getTextAttributes()
+        public Map<TextAttribute, Object> getTextAttributes()
         {
             // always return an unmodifiableMap, so that internal state can not be changed
             // by changing the returned map
@@ -203,6 +273,20 @@ public class GlyphLayoutFontLoaderAwt
         {
             textAttributes.put(TextAttribute.LIGATURES, TextAttribute.LIGATURES_ON);
             return this;
+        }
+
+        /**
+         * Returns a string for attributes, usable as key
+         *
+         * @return string for attributes
+         * Created with GitHub Copilot
+         */
+        public String getAttributeString()
+        {
+            return textAttributes.entrySet().stream()
+                    .sorted(Comparator.comparing(entry -> entry.getKey().toString()))
+                    .map(entry -> entry.getKey() + "=" + entry.getValue())
+                    .collect(Collectors.joining("-", "-", "-"));
         }
     }
 }
