@@ -92,7 +92,24 @@ public class PDCIDFontType2 extends PDCIDFont
     public PDCIDFontType2(COSDictionary fontDictionary, TrueTypeFont trueTypeFont,
             ResourceCache resourceCache) throws IOException
     {
-        super(fontDictionary, resourceCache);
+        this(fontDictionary, trueTypeFont, resourceCache, false);
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param fontDictionary The font dictionary according to the PDF specification.
+     * @param trueTypeFont The true type font used to create the parent font
+     * @param resourceCache ResourceCache, can be null.
+     * @param widthsFromProgram true if the /W entry was made from the widths of trueTypeFont, so
+     * that it doesn't have to be read
+     *
+     * @throws IOException if the font could not be read
+     */
+    PDCIDFontType2(COSDictionary fontDictionary, TrueTypeFont trueTypeFont,
+            ResourceCache resourceCache, boolean widthsFromProgram) throws IOException
+    {
+        super(fontDictionary, resourceCache, widthsFromProgram ? trueTypeFont : null);
         if (trueTypeFont != null)
         {
             ttf = trueTypeFont;

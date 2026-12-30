@@ -24,6 +24,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.logging.log4j.Logger;
+import org.apache.fontbox.ttf.HorizontalMetricsTable;
+import org.apache.fontbox.ttf.TrueTypeFont;
 import org.apache.fontbox.util.BoundingBox;
 import org.apache.logging.log4j.LogManager;
 
@@ -73,6 +75,12 @@ public abstract class PDCIDFont implements COSObjectable
     // which adds complexity to our code.
     // Another alternative would be to use the old behavior for small ranges.
 
+    // Widths of a font that is being embedded: its /W entry was made from these, so there is no
+    // need to read it into the two collections above. Null for all other fonts.
+    private HorizontalMetricsTable programWidths;
+    private int programGlyphCount;
+    private float programScaling;
+
     private final float[] dw2 = { 880, -1000 };
 
     protected final COSDictionary dict;
@@ -87,11 +95,37 @@ public abstract class PDCIDFont implements COSObjectable
      * @param fontDictionary The font dictionary according to the PDF specification.
      * @param resourceCache ResourceCache, can be null.
      * 
+     * @throws IOException if the font could not be read
      */
-    PDCIDFont(COSDictionary fontDictionary, ResourceCache resourceCache)
+    PDCIDFont(COSDictionary fontDictionary, ResourceCache resourceCache) throws IOException
+    {
+        this(fontDictionary, resourceCache, null);
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param fontDictionary The font dictionary according to the PDF specification.
+     * @param resourceCache ResourceCache, can be null.
+     * @param program The font program that the /W entry was made from, its GIDs are the CIDs of
+     * this font; null to read the widths from the /W entry.
+     *
+     * @throws IOException if the font program could not be read
+     */
+    PDCIDFont(COSDictionary fontDictionary, ResourceCache resourceCache, TrueTypeFont program)
+            throws IOException
     {
         this.dict = fontDictionary;
-        readWidths();
+        if (program != null)
+        {
+            programWidths = program.getHorizontalMetrics();
+            programGlyphCount = program.getNumberOfGlyphs();
+            programScaling = 1000f / program.getHeader().getUnitsPerEm();
+        }
+        else
+        {
+            readWidths();
+        }
         readDW2();
         readVerticalDisplacements();
         
@@ -114,6 +148,17 @@ public abstract class PDCIDFont implements COSObjectable
             }
         }
         fontDescriptor = fd;
+    }
+
+    private boolean hasProgramWidth(int cid)
+    {
+        return programWidths != null && cid >= 0 && cid < programGlyphCount;
+    }
+
+    private float getProgramWidth(int cid)
+    {
+        // rounded like the elements of /W, see PDCIDFontType2Embedder
+        return Math.round(programWidths.getAdvanceWidth(cid) * programScaling);
     }
 
     private void readWidths()
@@ -437,6 +482,10 @@ public abstract class PDCIDFont implements COSObjectable
 
     private float getWidthForCID(int cid)
     {
+        if (hasProgramWidth(cid))
+        {
+            return getProgramWidth(cid);
+        }
         Float width = widths.get(cid);
         if (width == null)
         {
@@ -467,7 +516,8 @@ public abstract class PDCIDFont implements COSObjectable
     protected boolean hasExplicitWidth(int code, PDType0Font parent)
     {
         int cid = codeToCID(code, parent);
-        return widths.containsKey(cid) || widthRanges.stream().anyMatch(wr -> wr.rangeMatches(cid));
+        return hasProgramWidth(cid) || widths.containsKey(cid)
+                || widthRanges.stream().anyMatch(wr -> wr.rangeMatches(cid));
     }
 
     /**
@@ -558,6 +608,15 @@ public abstract class PDCIDFont implements COSObjectable
         {
             float totalWidths = 0.0f;
             long characterCount = 0;
+            for (int cid = 0; hasProgramWidth(cid); cid++)
+            {
+                float width = getProgramWidth(cid);
+                if (width > 0)
+                {
+                    totalWidths += width;
+                    ++characterCount;
+                }
+            }
             if (!widths.isEmpty())
             {
                 for (Float width : widths.values())
