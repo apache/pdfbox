@@ -101,6 +101,21 @@ public class PageExtractorTest extends TestCase
             result = instance.extract();
             assertEquals(0, result.getNumberOfPages());
             result.close();
+
+            instance = new PageExtractor(sourcePdf, 0, 0);
+            result = instance.extract();
+            assertEquals(0, result.getNumberOfPages());
+            result.close();
+
+            instance = new PageExtractor(sourcePdf, -5, 0);
+            result = instance.extract();
+            assertEquals(0, result.getNumberOfPages());
+            result.close();
+
+            instance = new PageExtractor(sourcePdf, 0, Integer.MAX_VALUE);
+            result = instance.extract();
+            assertEquals(sourcePdf.getNumberOfPages(), result.getNumberOfPages());
+            result.close();
         }
         finally
         {

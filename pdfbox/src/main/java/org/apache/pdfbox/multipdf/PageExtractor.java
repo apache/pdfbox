@@ -72,14 +72,16 @@ public class PageExtractor
      */
     public PDDocument extract() throws IOException
     {
-        if (endPage - startPage + 1 <= 0 || startPage > sourceDocument.getNumberOfPages())
+        int firstPage = Math.max(startPage, 1);
+        int lastPage = Math.min(endPage, sourceDocument.getNumberOfPages());
+        if (firstPage > lastPage)
         {
             return new PDDocument();
         }
         Splitter splitter = new Splitter();
-        splitter.setStartPage(Math.max(startPage, 1));
-        splitter.setEndPage(Math.min(endPage, sourceDocument.getNumberOfPages()));
-        splitter.setSplitAtPage(getEndPage() - getStartPage() + 1);
+        splitter.setStartPage(firstPage);
+        splitter.setEndPage(lastPage);
+        splitter.setSplitAtPage(lastPage - firstPage + 1);
         List<PDDocument> splitted = splitter.split(sourceDocument);
         return splitted.get(0);
     }
