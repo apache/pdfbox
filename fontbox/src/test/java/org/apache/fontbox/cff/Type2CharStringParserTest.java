@@ -185,6 +185,22 @@ class Type2CharStringParserTest
     }
 
     /**
+     * PDFBOX-6415: an empty subroutine called with no other data on the stack.
+     *
+     * @throws IOException if the charstring can't be parsed
+     */
+    @Test
+    void testEmptySubroutine() throws IOException
+    {
+        byte[][] emptySubr = new byte[][] { { } };
+        // 32 is the operand -107, i.e. subroutine 0, 10 is callsubr and 29 is callgsubr
+        assertTrue(new Type2CharStringParser("invalid-subr-test-font").parse(
+                new byte[] { 32, 10 }, new byte[0][], emptySubr).isEmpty());
+        assertTrue(new Type2CharStringParser("invalid-subr-test-font").parse(
+                new byte[] { 32, 29 }, emptySubr, null).isEmpty());
+    }
+
+    /**
      * Creates subroutines where each one calls the next one and the last one contains the path.
      */
     private static byte[][] createSubrChain(int length)
