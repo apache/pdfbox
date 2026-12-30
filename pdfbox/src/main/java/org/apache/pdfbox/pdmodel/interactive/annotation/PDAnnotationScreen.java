@@ -23,7 +23,7 @@ import org.apache.pdfbox.pdmodel.interactive.action.PDAction;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionFactory;
 import org.apache.pdfbox.pdmodel.interactive.action.PDAnnotationAdditionalActions;
 import org.apache.pdfbox.pdmodel.interactive.annotation.handlers.PDAppearanceHandler;
-import org.apache.pdfbox.pdmodel.interactive.annotation.handlers.PDProjectionAppearanceHandler;
+import org.apache.pdfbox.pdmodel.interactive.annotation.handlers.PDScreenAppearanceHandler;
 
 /**
  *
@@ -160,7 +160,7 @@ public class PDAnnotationScreen extends PDAnnotation
     {
         if (customAppearanceHandler == null)
         {
-            PDProjectionAppearanceHandler appearanceHandler = new PDProjectionAppearanceHandler(this, document);
+            PDScreenAppearanceHandler appearanceHandler = new PDScreenAppearanceHandler(this, document);
             appearanceHandler.generateAppearanceStreams();
         }
         else
