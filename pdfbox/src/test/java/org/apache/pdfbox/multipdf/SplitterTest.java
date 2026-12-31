@@ -646,6 +646,8 @@ class SplitterTest
     /**
      * PDFBOX-6283: /IRT of a reply must point to the cloned annotation, and must be removed if the
      * target isn't on the same page.
+     * <p>
+     * By Claude Sonnet 5.6
      *
      * @throws IOException
      */
