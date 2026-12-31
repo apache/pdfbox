@@ -1063,8 +1063,6 @@ public class Splitter
             clonedAnnotations.add(annotationClone);
             if (annotationClone instanceof PDAnnotationWidget)
             {
-                // this segment is similar to the segment below, except that there is no direct destination.
-                // TODO this should be DRY-refactored
                 PDAnnotationWidget widget = (PDAnnotationWidget) annotationClone;
                 PDDestination srcDestination = null;
                 PDAction action = widget.getAction();
@@ -1083,34 +1081,11 @@ public class Splitter
                                 (currentPageNumber + 1) + " is removed", ex);
                         widget.setAction(null);
                     }
-                    if (srcDestination instanceof PDNamedDestination)
+                    PDPageDestination dstDestination = getDstDestination(srcDestination);
+                    if (dstDestination != null)
                     {
-                        // PDFBOX-5840 / PDFBOX-6283: In a few cases, e.g. in PDFBOX-5840-410609.pdf
-                        // 0xAD becomes 0 so the name would no longer match the entry in the new
-                        // name tree, so we replace the name with the actual destination.
-                        String namedDestinationString = ((PDNamedDestination) srcDestination).getNamedDestination();
-                        if (namedDestinationString.contains("\000"))
-                        {
-                            srcDestination = sourceDocument.getDocumentCatalog().
-                                    findNamedDestinationPage((PDNamedDestination) srcDestination);
-                        }
-                    }
-                    if (srcDestination instanceof PDPageDestination)
-                    {
-                        // preserve links to pages within the split result:
-                        // not fully possible here because we don't have the full target document yet.
-                        // However we're cloning as needed and remember what to do later.
-                        PDPage destinationPage = ((PDPageDestination) srcDestination).getPage();
-                        if (destinationPage != null)
-                        {
-                            PDPageDestination dstDestination = clonePageDestination((PDPageDestination) srcDestination);
-
-                            // remember the destination to adjust / remove page later
-                            destToFixLists.get(destToFixLists.size() - 1).add(dstDestination);
-
-                            // assign destination clone
-                            ((PDActionGoTo) action).setDestination(dstDestination);
-                        }
+                        // assign destination clone
+                        ((PDActionGoTo) action).setDestination(dstDestination);
                     }
                 }
             }
@@ -1149,42 +1124,19 @@ public class Splitter
                         link.setDestination(null);
                     }
                 }
-                if (srcDestination instanceof PDNamedDestination)
+                PDPageDestination dstDestination = getDstDestination(srcDestination);
+                if (dstDestination != null)
                 {
-                    // PDFBOX-5840 / PDFBOX-6283: In a few cases, e.g. in PDFBOX-5840-410609.pdf
-                    // 0xAD becomes 0 so the name would no longer match the entry in the new
-                    // name tree, so we replace the name with the actual destination.
-                    String namedDestinationString = ((PDNamedDestination) srcDestination).getNamedDestination();
-                    if (namedDestinationString.contains("\000"))
+                    if (action != null)
                     {
-                        srcDestination = sourceDocument.getDocumentCatalog().
-                                findNamedDestinationPage((PDNamedDestination) srcDestination);
+                        // if action is not null, then the destination came from an action,
+                        // thus assign destination clone to it
+                        ((PDActionGoTo) action).setDestination(dstDestination);
                     }
-                }
-                if (srcDestination instanceof PDPageDestination)
-                {
-                    // preserve links to pages within the split result:
-                    // not fully possible here because we don't have the full target document yet.
-                    // However we're cloning as needed and remember what to do later.
-                    PDPage destinationPage = ((PDPageDestination) srcDestination).getPage();
-                    if (destinationPage != null)
+                    else
                     {
-                        PDPageDestination dstDestination = clonePageDestination((PDPageDestination) srcDestination);
-
-                        // remember the destination to adjust / remove page later
-                        destToFixLists.get(destToFixLists.size() - 1).add(dstDestination);
-
-                        if (action != null)
-                        {
-                            // if action is not null, then the destination came from an action,
-                            // thus assign destination clone to it
-                            ((PDActionGoTo) action).setDestination(dstDestination);
-                        }
-                        else
-                        {
-                            // just assign destination clone
-                            link.setDestination(dstDestination);
-                        }
+                        // just assign destination clone
+                        link.setDestination(dstDestination);
                     }
                 }
             }
@@ -1250,6 +1202,38 @@ public class Splitter
             }
         }
         dstPage.setAnnotations(clonedAnnotations);
+    }
+
+    private PDPageDestination getDstDestination(PDDestination srcDestination) throws IOException
+    {
+        PDPageDestination dstDestination = null;
+        if (srcDestination instanceof PDNamedDestination)
+        {
+            // PDFBOX-5840 / PDFBOX-6283: In a few cases, e.g. in PDFBOX-5840-410609.pdf
+            // 0xAD becomes 0 so the name would no longer match the entry in the new
+            // name tree, so we replace the name with the actual destination.
+            String namedDestinationString = ((PDNamedDestination) srcDestination).getNamedDestination();
+            if (namedDestinationString.contains("\000"))
+            {
+                srcDestination = sourceDocument.getDocumentCatalog().
+                        findNamedDestinationPage((PDNamedDestination) srcDestination);
+            }
+        }
+        if (srcDestination instanceof PDPageDestination)
+        {
+            // preserve links to pages within the split result:
+            // not fully possible here because we don't have the full target document yet.
+            // However we're cloning as needed and remember what to do later.
+            PDPage destinationPage = ((PDPageDestination) srcDestination).getPage();
+            if (destinationPage != null)
+            {
+                dstDestination = clonePageDestination((PDPageDestination) srcDestination);
+                
+                // remember the destination to adjust / remove page later
+                destToFixLists.get(destToFixLists.size() - 1).add(dstDestination);
+            }
+        }
+        return dstDestination;
     }
 
     private PDAction cloneAndCleanAction(PDAction action)
