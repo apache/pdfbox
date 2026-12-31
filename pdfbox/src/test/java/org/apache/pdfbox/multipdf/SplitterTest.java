@@ -659,8 +659,8 @@ public class SplitterTest extends TestCase
             PDAnnotationText otherPageReply = createTextAnnotation("reply on page 2", 700);
             otherPageReply.setInReplyTo(comment);
             // the reply comes first, so that its target hasn't been cloned yet when it is processed
-            page1.setAnnotations(Arrays.asList(reply, comment));
-            page2.setAnnotations(Collections.singletonList(otherPageReply));
+            page1.setAnnotations(Arrays.<PDAnnotation>asList(reply, comment));
+            page2.setAnnotations(Collections.<PDAnnotation>singletonList(otherPageReply));
 
             List<PDDocument> splitResult = new Splitter().split(doc);
             assertEquals(2, splitResult.size());
