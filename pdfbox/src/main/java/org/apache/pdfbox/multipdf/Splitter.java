@@ -1050,8 +1050,7 @@ public class Splitter
             {
                 PDAnnotationWidget widget = (PDAnnotationWidget) annotationClone;
                 PDDestination srcDestination = null;
-                PDAction action = widget.getAction();
-                action = cloneAndCleanAction(action);
+                PDAction action = cloneAndCleanAction(widget.getCOSObject().getCOSDictionary(COSName.A));
                 widget.setAction(action);
                 if (action instanceof PDActionGoTo)
                 {
@@ -1077,8 +1076,7 @@ public class Splitter
             if (annotationClone instanceof PDAnnotationLink)
             {
                 PDAnnotationLink link = (PDAnnotationLink) annotationClone;
-                PDAction action = link.getAction();
-                action = cloneAndCleanAction(action);
+                PDAction action = cloneAndCleanAction(link.getCOSObject().getCOSDictionary(COSName.A));
                 link.setAction(action);
                 PDDestination srcDestination = null;
                 if (action instanceof PDActionGoTo)
@@ -1221,14 +1219,14 @@ public class Splitter
         return dstDestination;
     }
 
-    private PDAction cloneAndCleanAction(PDAction action)
+    private PDAction cloneAndCleanAction(COSDictionary actionDict)
     {
-        if (action == null)
+        if (actionDict == null)
         {
             return null;
         }
         // clone action and reassign it
-        COSDictionary clonedActionDict = new COSDictionary(action.getCOSObject());
+        COSDictionary clonedActionDict = new COSDictionary(actionDict);
         if (clonedActionDict.containsKey(COSName.NEXT))
         {
             LOG.warn("/Next entry removed from annotation action by splitter");
@@ -1238,6 +1236,7 @@ public class Splitter
         if (clonedAction == null)
         {
             // TODO: Rendition, SetOCGState, Trans, GoTo3DView, RichMediaExecute
+            // until then, create skeleton class
             clonedAction = new PDAction(clonedActionDict) {};
         }
         return clonedAction;
