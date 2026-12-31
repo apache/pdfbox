@@ -1068,6 +1068,8 @@ public class Splitter
                 PDAnnotationWidget widget = (PDAnnotationWidget) annotationClone;
                 PDDestination srcDestination = null;
                 PDAction action = widget.getAction();
+                action = cloneAndCleanAction(action);
+                widget.setAction(action);
                 if (action instanceof PDActionGoTo)
                 {
                     PDActionGoTo goToAction = (PDActionGoTo) action;
@@ -1106,12 +1108,8 @@ public class Splitter
                             // remember the destination to adjust / remove page later
                             destToFixLists.get(destToFixLists.size() - 1).add(dstDestination);
 
-                            // clone action as well, then assign destination clone, then action
-                            COSDictionary clonedActionDict = new COSDictionary(action.getCOSObject());
-                            PDActionGoTo dstAction
-                                    = (PDActionGoTo) PDActionFactory.createAction(clonedActionDict);
-                            dstAction.setDestination(dstDestination);
-                            widget.setAction(dstAction);
+                            // assign destination clone
+                            ((PDActionGoTo) action).setDestination(dstDestination);
                         }
                     }
                 }
@@ -1119,34 +1117,36 @@ public class Splitter
             if (annotationClone instanceof PDAnnotationLink)
             {
                 PDAnnotationLink link = (PDAnnotationLink) annotationClone;
+                PDAction action = link.getAction();
+                action = cloneAndCleanAction(action);
+                link.setAction(action);
                 PDDestination srcDestination = null;
-                try
+                if (action instanceof PDActionGoTo)
                 {
-                    srcDestination = link.getDestination();
-                }
-                catch (IOException ex)
-                {
-                    LOG.warn("Incorrect destination in link annotation on page " +
-                            (currentPageNumber + 1) + " is removed", ex);
-                    link.setDestination(null);
-                }
-                PDAction action = null;
-                if (srcDestination == null)
-                {
-                    action = link.getAction();
-                    if (action instanceof PDActionGoTo)
+                    PDActionGoTo goToAction = (PDActionGoTo) action;
+                    try
                     {
-                        PDActionGoTo goToAction = (PDActionGoTo) action;
-                        try
-                        {
-                            srcDestination = goToAction.getDestination();
-                        }
-                        catch (IOException ex)
-                        {
-                            LOG.warn("GoToAction with incorrect destination in link annotation on page " +
-                                    (currentPageNumber + 1) + " is removed", ex);
-                            link.setAction(null);
-                        }
+                        srcDestination = goToAction.getDestination();
+                    }
+                    catch (IOException ex)
+                    {
+                        LOG.warn("GoToAction with incorrect destination in link annotation on page " +
+                                (currentPageNumber + 1) + " is removed", ex);
+                        link.setAction(null);
+                    }
+                }
+                if (action == null)
+                {
+                    try
+                    {
+                        // "not permitted if an A entry is present"
+                        srcDestination = link.getDestination();
+                    }
+                    catch (IOException ex)
+                    {
+                        LOG.warn("Incorrect destination in link annotation on page " +
+                                (currentPageNumber + 1) + " is removed", ex);
+                        link.setDestination(null);
                     }
                 }
                 if (srcDestination instanceof PDNamedDestination)
@@ -1177,12 +1177,8 @@ public class Splitter
                         if (action != null)
                         {
                             // if action is not null, then the destination came from an action,
-                            // thus clone action as well, then assign destination clone, then action
-                            COSDictionary clonedActionDict = new COSDictionary(action.getCOSObject());
-                            PDActionGoTo dstAction =
-                                    (PDActionGoTo) PDActionFactory.createAction(clonedActionDict);
-                            dstAction.setDestination(dstDestination);
-                            link.setAction(dstAction);
+                            // thus assign destination clone to it
+                            ((PDActionGoTo) action).setDestination(dstDestination);
                         }
                         else
                         {
@@ -1254,6 +1250,22 @@ public class Splitter
             }
         }
         dstPage.setAnnotations(clonedAnnotations);
+    }
+
+    private PDAction cloneAndCleanAction(PDAction action)
+    {
+        if (action == null)
+        {
+            return null;
+        }
+        // clone action and reassign it
+        COSDictionary clonedActionDict = new COSDictionary(action.getCOSObject());
+        if (clonedActionDict.containsKey(COSName.NEXT))
+        {
+            LOG.warn("/Next entry removed from annotation action by splitter");
+            clonedActionDict.removeItem(COSName.NEXT);
+        }
+        return PDActionFactory.createAction(clonedActionDict);
     }
 
     /**
