@@ -1024,14 +1024,26 @@ public class Splitter
         {
             return;
         }
-        //TODO check page /AA for page references, but first implement missing items in PDPageAdditionalActions
-        // also fix PDPage.getActions(), it sets an empty /AA entry
+        if (dstPage.getCOSObject().containsKey(COSName.AA))
+        {
+            // remove additional actions to avoid possible page orphans.
+            // Contact us if you need something specific to stay.
+            LOG.warn("/AA entry (additional actions) removed from page by splitter");
+            dstPage.getCOSObject().removeItem(COSName.AA);
+        }
         List<PDAnnotation> clonedAnnotations = new ArrayList<>(annotations.size());
         for (PDAnnotation annotation : annotations)
         {
             // create a shallow clone
             COSDictionary clonedDict = new COSDictionary(annotation.getCOSObject());
             PDAnnotation annotationClone = PDAnnotation.createAnnotation(clonedDict);
+            if (annotationClone.getCOSObject().containsKey(COSName.AA))
+            {
+                // remove additional actions to avoid possible page orphans.
+                // Contact us if you need something specific to stay.
+                LOG.warn("/AA entry (additional actions) removed from annotation by splitter");
+                annotationClone.getCOSObject().removeItem(COSName.AA);
+            }
             annotDictMap.put(annotation.getCOSObject(), clonedDict);
             clonedAnnotations.add(annotationClone);
             if (annotationClone instanceof PDAnnotationWidget)
