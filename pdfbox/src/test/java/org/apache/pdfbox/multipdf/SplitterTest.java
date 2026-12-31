@@ -22,6 +22,7 @@ import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -632,6 +633,68 @@ public class SplitterTest extends TestCase
         splitter.setStartPage(5);
         assertTrue(splitter.split(document).isEmpty());
         document.close();
+    }
+
+    /**
+     * PDFBOX-6283: /IRT of a reply must point to the cloned annotation, and must be removed if the
+     * target isn't on the same page.
+     *
+     * @throws IOException
+     */
+    public void testSplitInReplyTo() throws IOException
+    {
+        PDDocument doc = new PDDocument();
+        try
+        {
+            PDPage page1 = new PDPage();
+            PDPage page2 = new PDPage();
+            doc.addPage(page1);
+            doc.addPage(page2);
+            PDAnnotationText comment = createTextAnnotation("comment on page 1", 700);
+            PDAnnotationText reply = createTextAnnotation("reply on page 1", 650);
+            reply.setInReplyTo(comment);
+            // invalid: a reply must be on the same page as the annotation it replies to
+            PDAnnotationText otherPageReply = createTextAnnotation("reply on page 2", 700);
+            otherPageReply.setInReplyTo(comment);
+            // the reply comes first, so that its target hasn't been cloned yet when it is processed
+            page1.setAnnotations(Arrays.asList(reply, comment));
+            page2.setAnnotations(Collections.singletonList(otherPageReply));
+
+            List<PDDocument> splitResult = new Splitter().split(doc);
+            assertEquals(2, splitResult.size());
+
+            List<PDAnnotation> annotations1 = splitResult.get(0).getPage(0).getAnnotations();
+            assertEquals(2, annotations1.size());
+            assertNotSame(comment.getCOSObject(), annotations1.get(1).getCOSObject());
+            assertSame(annotations1.get(1).getCOSObject(),
+                    annotations1.get(0).getCOSObject().getDictionaryObject(COSName.IRT));
+
+            List<PDAnnotation> annotations2 = splitResult.get(1).getPage(0).getAnnotations();
+            assertEquals(1, annotations2.size());
+            assertFalse(annotations2.get(0).getCOSObject().containsKey(COSName.IRT));
+
+            // the source document must not be changed
+            assertSame(comment.getCOSObject(), reply.getCOSObject().getDictionaryObject(COSName.IRT));
+            assertSame(comment.getCOSObject(),
+                    otherPageReply.getCOSObject().getDictionaryObject(COSName.IRT));
+
+            for (PDDocument splitDoc : splitResult)
+            {
+                splitDoc.close();
+            }
+        }
+        finally
+        {
+            doc.close();
+        }
+    }
+
+    private static PDAnnotationText createTextAnnotation(String contents, float y)
+    {
+        PDAnnotationText annotation = new PDAnnotationText();
+        annotation.setContents(contents);
+        annotation.setRectangle(new PDRectangle(50, y, 20, 20));
+        return annotation;
     }
 
     /**
