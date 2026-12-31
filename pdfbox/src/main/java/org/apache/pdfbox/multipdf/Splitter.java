@@ -1022,16 +1022,16 @@ public class Splitter
     private void processAnnotations(PDPage dstPage) throws IOException
     {
         List<PDAnnotation> annotations = dstPage.getAnnotations();
-        if (annotations.isEmpty())
-        {
-            return;
-        }
         if (dstPage.getCOSObject().containsKey(COSName.AA))
         {
             // remove additional actions to avoid possible page orphans.
             // Contact us if you need something specific to stay.
             LOG.warn("/AA entry (additional actions) removed from page by splitter");
             dstPage.getCOSObject().removeItem(COSName.AA);
+        }
+        if (annotations.isEmpty())
+        {
+            return;
         }
         List<PDAnnotation> clonedAnnotations = new ArrayList<>(annotations.size());
         for (PDAnnotation annotation : annotations)
@@ -1235,7 +1235,13 @@ public class Splitter
             LOG.warn("/Next entry removed from annotation action by splitter");
             clonedActionDict.removeItem(COSName.NEXT);
         }
-        return PDActionFactory.createAction(clonedActionDict);
+        PDAction clonedAction = PDActionFactory.createAction(clonedActionDict);
+        if (clonedAction == null)
+        {
+            // TODO: Rendition, SetOCGState, Trans, GoTo3DView, RichMediaExecute
+            clonedAction = new PDAction(clonedActionDict) {};
+        }
+        return clonedAction;
     }
 
     /**
