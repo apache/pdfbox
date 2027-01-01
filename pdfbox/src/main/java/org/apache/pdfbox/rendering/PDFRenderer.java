@@ -74,6 +74,12 @@ public class PDFRenderer
 
     private float imageDownscalingOptimizationThreshold = 0.5f;
 
+    private boolean scaledImageCacheEnabled = false;
+
+    private long scaledImageCacheMaxBytes = 64L * 1024 * 1024;
+
+    private ScaledImageCache scaledImageCache;
+
     private final PDPageTree pageTree;
 
     /**
@@ -216,6 +222,83 @@ public class PDFRenderer
     public void setImageDownscalingOptimizationThreshold(float imageDownscalingOptimizationThreshold)
     {
         this.imageDownscalingOptimizationThreshold = imageDownscalingOptimizationThreshold;
+    }
+
+    /**
+     * Returns whether downscaled images are cached between pages. See
+     * {@link #setScaledImageCacheEnabled(boolean)} for details.
+     *
+     * @return true if downscaled images are cached
+     */
+    public boolean isScaledImageCacheEnabled()
+    {
+        return scaledImageCacheEnabled;
+    }
+
+    /**
+     * Enables or disables caching of downscaled images. When an image XObject is drawn with the
+     * quality-optimized downscaling (see {@link #setImageDownscalingOptimizationThreshold(float)}),
+     * the downscaled image is kept and reused when the same image is drawn again at the same device
+     * size, e.g. a logo or background that appears on every page rendered at the same resolution.
+     * The downscaling itself is still done by
+     * {@link #getScaledImage(PDImage, BufferedImage, int, int)}, so the rendering result is identical
+     * to the uncached result. Images whose pixels may depend on where they are drawn, e.g. stencil
+     * masks, inline images, images drawn with a transfer function or images whose color space
+     * depends on the page resources, are not cached, and nothing is cached when subsampling is
+     * allowed. Rendering at a different resolution only results in a cache miss. The cache is
+     * bounded, see {@link #setScaledImageCacheMaxBytes(long)}. The default is false.
+     * <p>
+     * The cache doesn't notice changes of the document. If you modify the document after
+     * rendering, e.g. replace the data or the color space of an image, disable and enable the cache
+     * again, or use a new renderer.
+     *
+     * @param scaledImageCacheEnabled true to cache downscaled images
+     */
+    public void setScaledImageCacheEnabled(boolean scaledImageCacheEnabled)
+    {
+        this.scaledImageCacheEnabled = scaledImageCacheEnabled;
+        if (!scaledImageCacheEnabled)
+        {
+            scaledImageCache = null;
+        }
+    }
+
+    /**
+     * Returns the maximum size of the downscaled image cache in bytes.
+     *
+     * @return the maximum size in bytes
+     */
+    public long getScaledImageCacheMaxBytes()
+    {
+        return scaledImageCacheMaxBytes;
+    }
+
+    /**
+     * Sets the maximum size of the downscaled image cache in bytes, counted as 4 bytes per pixel.
+     * When the limit is exceeded, the least recently used images are removed. The default is 64 MB.
+     *
+     * @param scaledImageCacheMaxBytes the maximum size in bytes
+     */
+    public void setScaledImageCacheMaxBytes(long scaledImageCacheMaxBytes)
+    {
+        this.scaledImageCacheMaxBytes = scaledImageCacheMaxBytes;
+        scaledImageCache = null;
+    }
+
+    /**
+     * Returns the downscaled image cache, or null if caching is disabled.
+     */
+    ScaledImageCache getScaledImageCache()
+    {
+        if (!scaledImageCacheEnabled)
+        {
+            return null;
+        }
+        if (scaledImageCache == null)
+        {
+            scaledImageCache = new ScaledImageCache(scaledImageCacheMaxBytes);
+        }
+        return scaledImageCache;
     }
 
     /**
@@ -596,7 +679,10 @@ public class PDFRenderer
      * downscaling optimization threshold}. The default implementation calls
      * {@link Image#getScaledInstance(int, int, int)} with {@link Image#SCALE_SMOOTH}, which gives
      * good quality but is slow. Override this method if you want to use your own strategy, e.g. to
-     * cache the result when the same image is drawn on several pages.
+     * cache the result when the same image is drawn on several pages. If the
+     * {@link #setScaledImageCacheEnabled(boolean) cache} is enabled, the result may be reused, so it
+     * should depend only on the parameters, and the returned image should not be modified
+     * afterwards.
      *
      * <p>
      * Be aware that the image may differ from the image of the PDImage, e.g. because of

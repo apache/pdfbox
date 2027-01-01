@@ -69,6 +69,7 @@ import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
@@ -1522,6 +1523,66 @@ public class PageDrawer extends PDFGraphicsStreamEngine
         return subsampling;
     }
 
+    /**
+     * Whether the downscaled version of this image may be reused for later draws of the same image
+     * stream. Inline images have no stream identity. A stencil mask is painted with the current
+     * fill color. With subsampling, different subsampling factors could give decoded images of
+     * equal size but different pixels. The color space may depend on the current resources: a
+     * device color space is replaced by /DefaultRGB, /DefaultGray or /DefaultCMYK (PDF 32000
+     * 8.6.5.6), also when it is the base of an indexed color space or the alternate of a separation
+     * or DeviceN color space, and a name can refer to a color space resource (see also PDFBOX-2370
+     * and PDFBOX-3484).
+     */
+    private boolean isScaledImageCacheable(PDImage pdImage)
+    {
+        if (!(pdImage instanceof PDImageXObject) || pdImage.isStencil() || subsamplingAllowed)
+        {
+            return false;
+        }
+        PDResources resources = getResources();
+        if (resources == null)
+        {
+            return true;
+        }
+        if (resources.hasColorSpace(COSName.DEFAULT_RGB) ||
+            resources.hasColorSpace(COSName.DEFAULT_GRAY) ||
+            resources.hasColorSpace(COSName.DEFAULT_CMYK))
+        {
+            return false;
+        }
+        COSBase colorSpace = ((PDImageXObject) pdImage).getCOSObject().getDictionaryObject(
+                COSName.COLORSPACE, COSName.CS);
+        return !usesColorSpaceResource(colorSpace, resources, 0);
+    }
+
+    private static boolean usesColorSpaceResource(COSBase base, PDResources resources, int depth)
+    {
+        if (base instanceof COSObject)
+        {
+            base = ((COSObject) base).getObject();
+        }
+        if (base instanceof COSName)
+        {
+            return resources.hasColorSpace((COSName) base);
+        }
+        if (base instanceof COSArray)
+        {
+            if (depth > 3)
+            {
+                // unusually deep, don't take risks
+                return true;
+            }
+            for (COSBase element : (COSArray) base)
+            {
+                if (usesColorSpaceResource(element, resources, depth + 1))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private void drawBufferedImage(PDImage pdImage, BufferedImage image, AffineTransform at) throws IOException
     {
         AffineTransform originalTransform = graphics.getTransform();
@@ -1553,9 +1614,11 @@ public class PageDrawer extends PDFGraphicsStreamEngine
         else
         {
             COSBase transfer = getGraphicsState().getTransfer();
+            boolean transferApplied = false;
             if (transfer instanceof COSArray || transfer instanceof COSDictionary)
             {
                 image = applyTransferFunction(image, transfer);
+                transferApplied = true;
             }
 
             // PDFBOX-4516, PDFBOX-4527, PDFBOX-4815, PDFBOX-4886, PDFBOX-4863:
@@ -1583,7 +1646,17 @@ public class PageDrawer extends PDFGraphicsStreamEngine
                     graphics.drawImage(image, imageTransform, null);
                     return;
                 }
-                Image imageToDraw = renderer.getScaledImage(pdImage, image, w, h);
+                ScaledImageCache scaledImageCache = renderer.getScaledImageCache();
+                Image imageToDraw;
+                if (scaledImageCache != null && !transferApplied && isScaledImageCacheable(pdImage))
+                {
+                    imageToDraw = scaledImageCache.getScaledImage(renderer,
+                            (PDImageXObject) pdImage, image, w, h);
+                }
+                else
+                {
+                    imageToDraw = renderer.getScaledImage(pdImage, image, w, h);
+                }
                 // remove the scale (extracted from w and h, to have it from the rounded values
                 // hoping to reverse the rounding: without this, we get an horizontal line
                 // when rendering PDFJS-8860-Pattern-Size1.pdf at 100% )
