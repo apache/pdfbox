@@ -1094,11 +1094,11 @@ public class Splitter
                         link.setAction(null);
                     }
                 }
+                // /Dest "not permitted if an A entry is present"
                 if (action == null)
                 {
                     try
                     {
-                        // "not permitted if an A entry is present"
                         srcDestination = link.getDestination();
                     }
                     catch (IOException ex)
@@ -1107,6 +1107,11 @@ public class Splitter
                                 currentPageNumber + 1, ex);
                         link.setDestination(null);
                     }
+                }
+                else
+                {
+                    // this sanitizes files that have both
+                    link.setDestination(null);
                 }
                 PDPageDestination dstDestination = getDstDestination(srcDestination);
                 if (dstDestination != null)
