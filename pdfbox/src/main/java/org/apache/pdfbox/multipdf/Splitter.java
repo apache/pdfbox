@@ -1234,6 +1234,12 @@ public class Splitter
                         }
                         ((PDActionHide) action).setT(clonedArray);
                     }
+                    // TODO the /T handling code has a flaw: the "hide action" feature allows to hide
+                    // annotations on other pages. annotDictMap is filled page by page, so references
+                    // to annotations in higher pages will be missing.
+                    // (the same problem exists with destinations, which is the reason for destToFixLists)
+                    // This flaw also results in propagation of /AN references to a previous page
+                    // but this just means we're keeping something from the input.
                 }
             }
             if (annotation instanceof PDAnnotationMarkup)
