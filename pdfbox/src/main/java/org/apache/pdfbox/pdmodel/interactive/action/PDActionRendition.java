@@ -74,18 +74,16 @@ public class PDActionRendition extends PDAction
      */
     public void setOperation(int op)
     {
+        if (op == -1)
+        {
+            action.removeItem(COSName.OP);
+            return;
+        }
         if (op < 0 || op > 4)
         {
             throw new IllegalArgumentException("Allowed parameter -1..4 only, passed value: " + op);
         }
-        if (op == -1)
-        {
-            action.removeItem(COSName.OP);
-        }
-        else
-        {
-            action.setInt(COSName.OP, op);
-        }
+        action.setInt(COSName.OP, op);
     }
 
     /**
