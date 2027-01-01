@@ -1251,11 +1251,7 @@ public class Splitter
                     continue;
                 }
                 COSDictionary clonedPopupDict = annotDictMap.get(annotationPopup.getCOSObject());
-                if (clonedPopupDict != null)
-                {
-                    annotation.getCOSObject().setItem(COSName.POPUP, clonedPopupDict);
-                }
-                else
+                if (clonedPopupDict == null)
                 {
                     // orphan popup (not in annotation list); clone it and fix references 
                     clonedPopupDict = new COSDictionary(annotationPopup.getCOSObject());
@@ -1263,12 +1259,12 @@ public class Splitter
                     PDAnnotationPopup annotationPopupClone =
                             (PDAnnotationPopup) PDAnnotation.createAnnotation(clonedPopupDict);
                     annotationPopupClone.setParent((PDAnnotationMarkup) annotation);
-                    ((PDAnnotationMarkup) annotation).setPopup(annotationPopupClone);
                     if (annotationPopupClone.getPage() != null)
                     {
                         annotationPopupClone.setPage(dstPage);
                     }
                 }
+                annotation.getCOSObject().setItem(COSName.POPUP, clonedPopupDict);
             }
             if (annotation instanceof PDAnnotationPopup)
             {
