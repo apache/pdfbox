@@ -338,21 +338,26 @@ public class COSParser extends BaseParser implements ICOSParser
     }
 
     @Override
-    public COSBase dereferenceCOSObject(COSObject obj) throws IOException
+    public synchronized COSBase dereferenceCOSObject(COSObject obj) throws IOException
     {
+        // the lock has to include saving and restoring the position of the shared source
         long currentPos = source.getPosition();
-        COSObjectKey key = obj.getKey();
-        COSBase parsedObj = parseObjectDynamically(key, false);
-        if (parsedObj != null)
+        try
         {
-            parsedObj.setDirect(false);
-            parsedObj.setKey(key);
+            COSObjectKey key = obj.getKey();
+            COSBase parsedObj = parseObjectDynamically(key, false);
+            if (parsedObj != null)
+            {
+                parsedObj.setDirect(false);
+                parsedObj.setKey(key);
+            }
+            return parsedObj;
         }
-        if (currentPos > 0)
+        finally
         {
+            // restore the position even if the object couldn't be parsed
             source.seek(currentPos);
         }
-        return parsedObj;
     }
 
     @Override
@@ -374,7 +379,7 @@ public class COSParser extends BaseParser implements ICOSParser
      * 
      * @throws IOException If an IO error occurs.
      */
-    private synchronized COSBase parseObjectDynamically(COSObjectKey objKey,
+    private COSBase parseObjectDynamically(COSObjectKey objKey,
             boolean requireExistingNotCompressedObj) throws IOException
     {
         COSObject pdfObject = document.getObjectFromPool(objKey);
