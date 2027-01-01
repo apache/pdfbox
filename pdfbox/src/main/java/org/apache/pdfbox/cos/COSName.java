@@ -525,6 +525,7 @@ public final class COSName extends COSBase implements Comparable<COSName>
     public static final COSName REGISTRY_NAME = new COSName("RegistryName");
     public static final COSName RELATIVE_COLORIMETRIC = new COSName("RelativeColorimetric");
     public static final COSName RENAME = new COSName("Rename");
+    public static final COSName RENDITION = new COSName("Rendition");
     public static final COSName REPEAT = new COSName("Repeat");
     public static final COSName RES_FORK = new COSName("ResFork");
     public static final COSName RESOURCES = new COSName("Resources");
