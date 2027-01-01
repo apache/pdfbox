@@ -59,10 +59,12 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.interactive.action.PDAction;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionFactory;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionGoTo;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionRendition;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationMarkup;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationScreen;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDDestination;
@@ -1061,14 +1063,16 @@ public class Splitter
             }
             annotDictMap.put(annotation.getCOSObject(), clonedDict);
             clonedAnnotations.add(annotationClone);
-            if (annotationClone instanceof PDAnnotationWidget)
+            if (annotationClone instanceof PDAnnotationScreen)
             {
-                PDAnnotationWidget widget = (PDAnnotationWidget) annotationClone;
-                PDDestination srcDestination = null;
-                PDAction action = cloneAndCleanAction(widget.getCOSObject().getCOSDictionary(COSName.A));
-                widget.setAction(action);
+                PDAnnotationScreen screenAnnotation = (PDAnnotationScreen) annotationClone;
+                PDAction action = cloneAndCleanAction(annotationClone.getCOSObject().getCOSDictionary(COSName.A));
+                screenAnnotation.setAction(action);
                 if (action instanceof PDActionGoTo)
                 {
+                    // allowed, but doesn't really make sense.
+                    //TODO: refactor annotations by introducing a PDActionInterface?
+                    PDDestination srcDestination = null;
                     PDActionGoTo goToAction = (PDActionGoTo) action;
                     try
                     {
@@ -1076,7 +1080,46 @@ public class Splitter
                     }
                     catch (IOException ex)
                     {
-                        LOG.warn("GoToAction with incorrect destination in widget annotation on page " +
+                        LOG.warn("GoToAction with incorrect destination in annotation on page " +
+                                (currentPageNumber + 1) + " is removed", ex);
+                        screenAnnotation.setAction(null);
+                    }
+                    PDPageDestination dstDestination = getDstDestination(srcDestination);
+                    if (dstDestination != null)
+                    {
+                        // assign destination clone
+                        ((PDActionGoTo) action).setDestination(dstDestination);
+                    }
+                }
+                if (action instanceof PDActionRendition)
+                {
+                    PDActionRendition renditionAction = (PDActionRendition) action;
+                    PDAnnotationScreen screenAnnotationInner = renditionAction.getAnnotation();
+                    if (screenAnnotationInner != null)
+                    {
+                        // "the annotation shall be present in the page’s Annots array for the action to be valid."
+                        // anything else (not present in map) will be removed
+                        COSDictionary clonedScreenDict = annotDictMap.get(screenAnnotationInner.getCOSObject());
+                        renditionAction.getCOSObject().setItem(COSName.AN, clonedScreenDict);
+                    }
+                }
+            }
+            if (annotationClone instanceof PDAnnotationWidget)
+            {
+                PDAnnotationWidget widget = (PDAnnotationWidget) annotationClone;
+                PDAction action = cloneAndCleanAction(widget.getCOSObject().getCOSDictionary(COSName.A));
+                widget.setAction(action);
+                if (action instanceof PDActionGoTo)
+                {
+                    PDActionGoTo goToAction = (PDActionGoTo) action;
+                    PDDestination srcDestination = null;
+                    try
+                    {
+                        srcDestination = goToAction.getDestination();
+                    }
+                    catch (IOException ex)
+                    {
+                        LOG.warn("GoToAction with incorrect destination in annotation on page " +
                                 (currentPageNumber + 1) + " is removed", ex);
                         widget.setAction(null);
                     }
