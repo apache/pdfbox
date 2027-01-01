@@ -1076,18 +1076,6 @@ public class Splitter
                         ((PDActionGoTo) action).setDestination(dstDestination);
                     }
                 }
-                if (action instanceof PDActionRendition)
-                {
-                    PDActionRendition renditionAction = (PDActionRendition) action;
-                    PDAnnotationScreen screenAnnotationInner = renditionAction.getAnnotation();
-                    if (screenAnnotationInner != null)
-                    {
-                        // "the annotation shall be present in the page’s Annots array for the action to be valid."
-                        // anything else (not present in map) will be removed
-                        COSDictionary clonedScreenDict = annotDictMap.get(screenAnnotationInner.getCOSObject());
-                        renditionAction.getCOSObject().setItem(COSName.AN, clonedScreenDict);
-                    }
-                }
             }
             if (annotationClone instanceof PDAnnotationWidget)
             {
@@ -1182,9 +1170,25 @@ public class Splitter
                 annotationClone.setPage(dstPage);
             }
         }
-        // Second loop for markup and popup annotations, which reference annotations themselves
+        // Second loop for annotations which reference annotations
         for (PDAnnotation annotation : clonedAnnotations)
         {
+            if (annotation instanceof PDAnnotationScreen)
+            {
+                PDAction action = ((PDAnnotationScreen) annotation).getAction();
+                if (action instanceof PDActionRendition)
+                {
+                    PDActionRendition renditionAction = (PDActionRendition) action;
+                    PDAnnotationScreen screenAnnotation = renditionAction.getAnnotation();
+                    if (screenAnnotation != null)
+                    {
+                        // "the annotation shall be present in the page’s Annots array for the action to be valid."
+                        // anything else (not present in map) will be removed
+                        COSDictionary clonedScreenDict = annotDictMap.get(screenAnnotation.getCOSObject());
+                        renditionAction.getCOSObject().setItem(COSName.AN, clonedScreenDict);
+                    }
+                }
+            }
             if (annotation instanceof PDAnnotationMarkup)
             {
                 PDAnnotation annotationIRT = ((PDAnnotationMarkup) annotation).getInReplyTo();
