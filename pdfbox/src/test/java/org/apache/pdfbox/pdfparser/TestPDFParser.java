@@ -18,6 +18,7 @@
 package org.apache.pdfbox.pdfparser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -551,6 +552,32 @@ class TestPDFParser
                 assertEquals("Secret text", new PDFTextStripper().getText(doc).trim(), message);
                 assertEquals("Secret title", doc.getDocumentInformation().getTitle(), message);
             }
+        }
+    }
+
+    /**
+     * An empty object of an encrypted document must be treated as null object, as it is done for
+     * documents which aren't encrypted.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testEmptyObjectInEncryptedDocument() throws IOException
+    {
+        byte[] pdf = createEncryptedPDF(128, true, CompressParameters.NO_COMPRESSION);
+        String text = new String(pdf, StandardCharsets.ISO_8859_1);
+        // replace the content of the info dictionary with spaces to keep all offsets
+        int infoRef = text.lastIndexOf("/Info ") + 6;
+        String infoObj = "\n" + text.substring(infoRef, text.indexOf(' ', infoRef)) + " 0 obj";
+        int start = text.indexOf(infoObj) + infoObj.length();
+        int end = text.indexOf("endobj", start);
+        assertTrue(text.substring(start, end).contains("/Title"));
+        String broken = text.substring(0, start) + " ".repeat(end - start) + text.substring(end);
+        try (PDDocument doc = Loader.loadPDF(broken.getBytes(StandardCharsets.ISO_8859_1), "user"))
+        {
+            assertTrue(doc.isEncrypted());
+            assertNull(doc.getDocumentInformation().getTitle());
+            assertEquals("Secret text", new PDFTextStripper().getText(doc).trim());
         }
     }
 
