@@ -105,6 +105,10 @@ public final class PDActionFactory
             {
                 retval = new PDActionEmbeddedGoTo(action);
             }
+            else if (PDActionRendition.SUB_TYPE.equals(type))
+            {
+                retval = new PDActionRendition(action);
+            }
         }
         return retval;
     }
