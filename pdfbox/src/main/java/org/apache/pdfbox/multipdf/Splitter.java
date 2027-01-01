@@ -1213,16 +1213,25 @@ public class Splitter
                     }
                     else if (t instanceof COSArray)
                     {
-                        COSArray ar = (COSArray) t;
+                        // don't modify the original array, it is shared with the source document
+                        COSArray ar = new COSArray();
                         for (int i = 0; i < ar.size(); ++i)
                         {
                             COSBase t2 = ar.getObject(i);
                             if (t2 instanceof COSDictionary)
                             {
                                 COSDictionary clonedAnnotationDict = annotDictMap.get((COSDictionary) t2);
-                                ar.set(i, clonedAnnotationDict);
+                                if (clonedAnnotationDict != null)
+                                {
+                                    ar.add(clonedAnnotationDict);
+                                }
+                            }
+                            else
+                            {
+                                ar.add(t2);
                             }
                         }
+                        ((PDActionHide) action).setT(ar);
                     }
                 }
             }
