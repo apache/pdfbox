@@ -59,6 +59,7 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.pdmodel.interactive.action.PDAction;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionFactory;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionGoTo;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionHide;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionRendition;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
@@ -1198,6 +1199,30 @@ public class Splitter
                         // anything else (not present in map) will be removed
                         COSDictionary clonedScreenDict = annotDictMap.get(screenAnnotation.getCOSObject());
                         renditionAction.getCOSObject().setItem(COSName.AN, clonedScreenDict);
+                    }
+                }
+                if (action instanceof PDActionHide)
+                {
+                    // this can be a text, an annotation or an array of these
+                    // we quietly remove orphan annotations, these don't make any sense
+                    COSBase t = ((PDActionHide) action).getT();
+                    if (t instanceof COSDictionary)
+                    {
+                        COSDictionary clonedAnnotationDict = annotDictMap.get((COSDictionary) t);
+                        action.getCOSObject().setItem(COSName.T, clonedAnnotationDict);
+                    }
+                    else if (t instanceof COSArray)
+                    {
+                        COSArray ar = (COSArray) t;
+                        for (int i = 0; i < ar.size(); ++i)
+                        {
+                            COSBase t2 = ar.getObject(i);
+                            if (t2 instanceof COSDictionary)
+                            {
+                                COSDictionary clonedAnnotationDict = annotDictMap.get((COSDictionary) t2);
+                                ar.set(i, clonedAnnotationDict);
+                            }
+                        }
                     }
                 }
             }
