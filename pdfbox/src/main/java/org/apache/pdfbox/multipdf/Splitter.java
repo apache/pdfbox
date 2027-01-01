@@ -1188,9 +1188,12 @@ public class Splitter
         // Second loop for annotations which reference annotations
         for (PDAnnotation annotation : clonedAnnotations)
         {
-            if (annotation instanceof PDAnnotationScreen)
+            if (annotation instanceof PDAnnotationScreen ||
+                annotation instanceof PDAnnotationWidget ||
+                annotation instanceof PDAnnotationLink)
             {
-                PDAction action = ((PDAnnotationScreen) annotation).getAction();
+                COSDictionary actionDict = annotation.getCOSObject().getCOSDictionary(COSName.A);
+                PDAction action = PDActionFactory.createAction(actionDict);
                 if (action instanceof PDActionRendition)
                 {
                     PDActionRendition renditionAction = (PDActionRendition) action;
