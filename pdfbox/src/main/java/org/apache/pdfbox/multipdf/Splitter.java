@@ -1067,7 +1067,7 @@ public class Splitter
                     }
                     catch (IOException ex)
                     {
-                        LOG.warn("GoToAction with incorrect destination in annotation on page {} is removed", currentPageNumber + 1, ex);
+                        LOG.warn("GoToAction with incorrect destination in annotation on page {} removed", currentPageNumber + 1, ex);
                         screenAnnotation.setAction(null);
                     }
                     PDPageDestination dstDestination = getDstDestination(srcDestination);
@@ -1093,7 +1093,7 @@ public class Splitter
                     }
                     catch (IOException ex)
                     {
-                        LOG.warn("GoToAction with incorrect destination in annotation on page {} is removed", currentPageNumber + 1, ex);
+                        LOG.warn("GoToAction with incorrect destination in annotation on page {} removed", currentPageNumber + 1, ex);
                         widget.setAction(null);
                     }
                     PDPageDestination dstDestination = getDstDestination(srcDestination);
@@ -1119,7 +1119,7 @@ public class Splitter
                     }
                     catch (IOException ex)
                     {
-                        LOG.warn("GoToAction with incorrect destination in link annotation on page {} is removed",
+                        LOG.warn("GoToAction with incorrect destination in link annotation on page {} removed",
                                 currentPageNumber + 1, ex);
                         link.setAction(null);
                     }
@@ -1133,7 +1133,7 @@ public class Splitter
                     }
                     catch (IOException ex)
                     {
-                        LOG.warn("Incorrect destination in link annotation on page {} is removed",
+                        LOG.warn("Incorrect destination in link annotation on page {} removed",
                                 currentPageNumber + 1, ex);
                         link.setDestination(null);
                     }
@@ -1182,7 +1182,16 @@ public class Splitter
                 if (action instanceof PDActionRendition)
                 {
                     PDActionRendition renditionAction = (PDActionRendition) action;
-                    PDAnnotationScreen screenAnnotation = renditionAction.getAnnotation();
+                    PDAnnotationScreen screenAnnotation = null;
+                    try
+                    {
+                        screenAnnotation = renditionAction.getAnnotation();
+                    }
+                    catch (IOException ex)
+                    {
+                        LOG.warn("Incorrect annotation type in rendition action removed", ex);
+                        renditionAction.setAnnotation(null);
+                    }
                     if (screenAnnotation != null)
                     {
                         // "the annotation shall be present in the page’s Annots array for the action to be valid."
