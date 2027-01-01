@@ -121,10 +121,20 @@ public class PDActionRendition extends PDAction
         }
     }
 
+    /**
+     * Get the screen annotation for this action (required if the operation is between 0 and 4)
+     *
+     * @return a screen annotation or null.
+     * @throws IOException if the annotation isn't a screen annotation.
+     */
     public PDAnnotationScreen getAnnotation() throws IOException
     {
-        COSBase base = action.getDictionaryObject(COSName.AN);
-        PDAnnotation ann = PDAnnotation.createAnnotation(base);
+        COSDictionary dict = action.getCOSDictionary(COSName.AN);
+        if (dict == null)
+        {
+            return null;
+        }
+        PDAnnotation ann = PDAnnotation.createAnnotation(dict);
         if (ann instanceof PDAnnotationScreen)
         {
             return (PDAnnotationScreen) ann;
@@ -132,6 +142,11 @@ public class PDActionRendition extends PDAction
         throw new IOException("Expected screen annotation, but got: " + ann);
     }
 
+    /**
+     * Set the screen annotation for this action (required if the operation is between 0 and 4)
+     *
+     * @param ann a screen annotation.
+     */
     public void setAnnotation(PDAnnotationScreen ann)
     {
         action.setItem(COSName.AN, ann);
