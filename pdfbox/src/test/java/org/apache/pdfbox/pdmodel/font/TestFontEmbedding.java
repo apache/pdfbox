@@ -404,6 +404,74 @@ class TestFontEmbedding
     }
 
     /**
+     * Test that a font that is being embedded has the widths of its /W entry, before the document
+     * is saved and after that, and that the saved subset has the widths of the used glyphs.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testWidthsOfEmbeddedFont() throws IOException
+    {
+        String text = "Unicode \u0440\u0443\u0441\u0441\u043A\u0438\u0439 Ti\u1EBFng Vi\u1EC7t";
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (PDDocument document = new PDDocument())
+        {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+            PDType0Font fullFont = PDType0Font.load(document, getLiberationSans(), false);
+            PDType0Font subsetFont = PDType0Font.load(document, getLiberationSans(), true);
+            // these read the /W entry, which has all glyphs as long as there is no subset
+            PDType0Font expected = new PDType0Font(fullFont.getCOSObject(), null);
+            assertSameWidths(expected, fullFont);
+            assertSameWidths(expected, subsetFont);
+            assertSameWidths(expected, new PDType0Font(subsetFont.getCOSObject(), null));
+
+            try (PDPageContentStream stream = new PDPageContentStream(document, page))
+            {
+                stream.beginText();
+                stream.setFont(subsetFont, 12);
+                stream.newLineAtOffset(50, 600);
+                stream.showText(text);
+                stream.endText();
+            }
+            document.save(baos);
+            // the font program has been closed and /W has the glyphs of the subset only
+            assertSameWidths(expected, subsetFont);
+
+            try (PDDocument savedDocument = Loader.loadPDF(baos.toByteArray()))
+            {
+                PDResources resources = savedDocument.getPage(0).getResources();
+                PDFont savedFont = resources.getFont(resources.getFontNames().iterator().next());
+                byte[] codes = subsetFont.encode(text);
+                for (int i = 0; i < codes.length; i += 2)
+                {
+                    int code = (codes[i] & 0xFF) << 8 | codes[i + 1] & 0xFF;
+                    assertTrue(savedFont.hasExplicitWidth(code));
+                    assertEquals(expected.getWidth(code), savedFont.getWidth(code));
+                }
+            }
+        }
+    }
+
+    private InputStream getLiberationSans()
+    {
+        return PDFont.class.getResourceAsStream(
+                "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf");
+    }
+
+    private void assertSameWidths(PDType0Font expected, PDType0Font actual) throws IOException
+    {
+        // Identity-H: code = CID = GID; LiberationSans has less glyphs than that
+        for (int code = 0; code < 3000; code++)
+        {
+            assertEquals(expected.getWidth(code), actual.getWidth(code), "code " + code);
+            assertEquals(expected.hasExplicitWidth(code), actual.hasExplicitWidth(code),
+                    "code " + code);
+        }
+        assertEquals(expected.getAverageFontWidth(), actual.getAverageFontWidth(), 0.01f);
+    }
+
+    /**
      * Test corner case of PDFBOX-4302.
      *
      * @throws java.io.IOException
