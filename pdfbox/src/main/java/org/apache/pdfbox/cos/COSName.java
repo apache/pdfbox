@@ -523,6 +523,7 @@ public final class COSName extends COSBase implements Comparable<COSName>
     public static final COSName REGISTRY = getPDFName("Registry");
     public static final COSName REGISTRY_NAME = getPDFName("RegistryName");
     public static final COSName RELATIVE_COLORIMETRIC = getPDFName("RelativeColorimetric");
+    public static final COSName RENDITION = getPDFName("Rendition");
     public static final COSName RENAME = getPDFName("Rename");
     public static final COSName REPEAT = getPDFName("Repeat");
     public static final COSName RES_FORK = getPDFName("ResFork");
