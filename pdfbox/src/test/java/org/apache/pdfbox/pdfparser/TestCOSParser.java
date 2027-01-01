@@ -18,11 +18,15 @@
 package org.apache.pdfbox.pdfparser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
+import org.apache.pdfbox.cos.COSObjectKey;
 import org.apache.pdfbox.cos.COSString;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.junit.jupiter.api.Test;
@@ -392,5 +396,48 @@ class TestCOSParser
         
         // Same bytes should return references to identical object
         assertEquals(name1, name2);
+    }
+
+    /**
+     * The position of the source has to be restored even if the object can't be parsed.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testRestorePositionIfDereferencingFails() throws IOException
+    {
+        // "nil" is neither "null" nor any other valid object
+        String header = "%PDF-1.4\n";
+        byte[] inputBytes = (header + "1 0 obj\nnil\nendobj\n").getBytes(StandardCharsets.US_ASCII);
+        RandomAccessReadBuffer buffer = new RandomAccessReadBuffer(inputBytes);
+        COSParser cosParser = new COSParser(buffer);
+        COSObjectKey key = new COSObjectKey(1, 0);
+        cosParser.document.getXrefTable().put(key, (long) header.length());
+        COSObject cosObject = new COSObject(key, cosParser);
+
+        buffer.seek(5);
+        assertThrows(IOException.class, () -> cosParser.dereferenceCOSObject(cosObject));
+        assertEquals(5, buffer.getPosition());
+    }
+
+    /**
+     * The position of the source has to be restored if it was at the very beginning.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testRestorePositionAtBeginning() throws IOException
+    {
+        String header = "%PDF-1.4\n";
+        byte[] inputBytes = (header + "1 0 obj\n42\nendobj\n").getBytes(StandardCharsets.US_ASCII);
+        RandomAccessReadBuffer buffer = new RandomAccessReadBuffer(inputBytes);
+        COSParser cosParser = new COSParser(buffer);
+        COSObjectKey key = new COSObjectKey(1, 0);
+        cosParser.document.getXrefTable().put(key, (long) header.length());
+
+        assertEquals(0, buffer.getPosition());
+        assertEquals(COSInteger.get(42),
+                cosParser.dereferenceCOSObject(new COSObject(key, cosParser)));
+        assertEquals(0, buffer.getPosition());
     }
 }
