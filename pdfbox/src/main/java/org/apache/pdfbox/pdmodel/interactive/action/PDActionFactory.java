@@ -95,6 +95,9 @@ public final class PDActionFactory
                     case PDActionEmbeddedGoTo.SUB_TYPE:
                         retval = new PDActionEmbeddedGoTo(action);
                         break;
+                    case PDActionRendition.SUB_TYPE:
+                        retval = new PDActionRendition(action);
+                        break;
                     default:
                         break;
                 }
