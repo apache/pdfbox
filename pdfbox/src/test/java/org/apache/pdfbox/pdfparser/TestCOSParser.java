@@ -142,6 +142,26 @@ class TestCOSParser
         }
     }
 
+    /**
+     * The end of the object must be seen by the outer dictionary as well if the end of a nested
+     * dictionary is missing. Otherwise it also gets the entries of the next object.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testStopAtEndOfObjectInNestedDictionary() throws IOException
+    {
+        for (String keyword : new String[] { "endobj", "endstream" })
+        {
+            byte[] inputBytes = ("<</A <</B 1 garbage " + keyword + "\n7 0 obj\n<</X 9>>")
+                    .getBytes(StandardCharsets.US_ASCII);
+            COSParser cosParser = new COSParser(new RandomAccessReadBuffer(inputBytes));
+            assertEquals(-1, cosParser.parseCOSDictionary(true).getInt("X"), keyword);
+            // the keyword is left for the caller
+            assertEquals(keyword, cosParser.readString());
+        }
+    }
+
     private static int parseDictionaryWithGarbage(String garbage) throws IOException
     {
         byte[] inputBytes = ("<</A 1 " + garbage + "/B 2>>").getBytes(StandardCharsets.US_ASCII);
