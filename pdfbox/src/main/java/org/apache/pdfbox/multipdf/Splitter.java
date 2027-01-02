@@ -1241,7 +1241,21 @@ public class Splitter
                 annotationClone.setPage(dstPage);
             }
         }
-        // Second loop for annotations which reference annotations
+        fixAnnotationReferences(dstPage, clonedAnnotations);
+        dstPage.setAnnotations(clonedAnnotations);
+    }
+
+    /**
+     * Fix the references from annotations to other annotations. This must be called after all
+     * annotations of the page have been cloned and added to annotDictMap.
+     *
+     * @param dstPage Page in the destination document.
+     * @param clonedAnnotations The cloned annotations of that page.
+     * @throws IOException if there is an error creating an annotation or an action.
+     */
+    private void fixAnnotationReferences(PDPage dstPage, List<PDAnnotation> clonedAnnotations)
+            throws IOException
+    {
         for (PDAnnotation annotation : clonedAnnotations)
         {
             if (annotation instanceof PDAnnotationScreen ||
@@ -1317,7 +1331,6 @@ public class Splitter
                 annotation.getCOSObject().setItem(COSName.PARENT, clonedMarkupDict);
             }
         }
-        dstPage.setAnnotations(clonedAnnotations);
     }
 
     private PDPageDestination getDstDestination(PDDestination srcDestination) throws IOException
