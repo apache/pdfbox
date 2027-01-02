@@ -450,6 +450,11 @@ public final class PDICCBased extends PDCIEBasedColorSpace
     public PDColorSpace getAlternateColorSpace() throws IOException
     {
         COSBase alternate = stream.getCOSObject().getDictionaryObject(COSName.ALTERNATE);
+        if (alternate == array)
+        {
+            // PDFBOX-6454 from PDF.js 22708
+            throw new IOException("Alternate colorspace references self");
+        }
         COSArray alternateArray;
         if(alternate == null)
         {
