@@ -112,6 +112,63 @@ class TestCOSParser
         assertEquals("\014)\n>", cosString.getString());
     }
 
+    /**
+     * Garbage within a dictionary must not hide the following entry, even if it ends with the first
+     * characters of "endobj" or "endstream".
+     *
+     * @throws IOException
+     */
+    @Test
+    void testRecoverFromGarbageInDictionary() throws IOException
+    {
+        for (String garbage : new String[] { "x", "e", "en", "end", "endo", "endstrea", "ee" })
+        {
+            assertEquals(2, parseDictionaryWithGarbage(garbage), garbage);
+        }
+    }
+
+    /**
+     * A dictionary without an end must not be read beyond the end of the object.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testStopAtEndOfObjectInDictionary() throws IOException
+    {
+        for (String garbage : new String[] { "endobj", "endstream", "xendobj", "eendobj",
+                "endendstream" })
+        {
+            assertEquals(-1, parseDictionaryWithGarbage(garbage), garbage);
+        }
+    }
+
+    /**
+     * The end of the object must be seen by the outer dictionary as well if the end of a nested
+     * dictionary is missing. Otherwise it also gets the entries of the next object.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testStopAtEndOfObjectInNestedDictionary() throws IOException
+    {
+        for (String keyword : new String[] { "endobj", "endstream" })
+        {
+            byte[] inputBytes = ("<</A <</B 1 garbage " + keyword + "\n7 0 obj\n<</X 9>>")
+                    .getBytes(StandardCharsets.US_ASCII);
+            COSParser cosParser = new COSParser(new RandomAccessReadBuffer(inputBytes));
+            assertEquals(-1, cosParser.parseCOSDictionary(true).getInt("X"), keyword);
+            // the keyword is left for the caller
+            assertEquals(keyword, cosParser.readString());
+        }
+    }
+
+    private static int parseDictionaryWithGarbage(String garbage) throws IOException
+    {
+        byte[] inputBytes = ("<</A 1 " + garbage + "/B 2>>").getBytes(StandardCharsets.US_ASCII);
+        COSParser cosParser = new COSParser(new RandomAccessReadBuffer(inputBytes));
+        return cosParser.parseCOSDictionary(true).getInt("B");
+    }
+
     // COSName parsing tests based on examples from PDF 32000-1:2008, Table 4, Section 7.3.5
 
     @Test

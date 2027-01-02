@@ -1001,24 +1001,14 @@ public class COSParser extends BaseParser implements ICOSParser
             // to stop when we find endstream or endobj.
             if (c == E)
             {
-                c = source.read();
-                if (c == N)
+                // look ahead without consuming anything, the next character may be a / or >
+                source.rewind(1);
+                if (isString(ENDSTREAM) || isString(ENDOBJ))
                 {
-                    c = source.read();
-                    if (c == D)
-                    {
-                        c = source.read();
-                        boolean isStream = c == S && source.read() == T && source.read() == R
-                                && source.read() == E && source.read() == A && source.read() == M;
-                        boolean isObj = !isStream && c == O && source.read() == B
-                                && source.read() == J;
-                        if (isStream || isObj)
-                        {
-                            // we're done reading this object!
-                            return true;
-                        }
-                    }
+                    // we're done reading this object, the caller will see the keyword
+                    return true;
                 }
+                source.read();
             }
             c = source.read();
         }
