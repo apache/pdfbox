@@ -586,8 +586,12 @@ public abstract class SecurityHandler<TPOLICY extends ProtectionPolicy>
      * This will encrypt a stream, but not the dictionary as the dictionary is
      * encrypted by visitFromString() in COSWriter and we don't want to encrypt
      * it twice.
+     * <p>
+     * The data of the stream is replaced by the encrypted data, so the stream must not be used
+     * or encrypted again afterwards, also not by other documents sharing it. Use
+     * {@link #encryptStreamData(COSStream, long, int)} to leave the stream unchanged.
      *
-     * @param stream The stream to decrypt.
+     * @param stream The stream to encrypt.
      * @param objNum The object number.
      * @param genNum The object generation number.
      *
