@@ -29,6 +29,7 @@ import java.io.OutputStream;
 
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.zip.DeflaterOutputStream;
 
 import javax.imageio.IIOImage;
@@ -241,7 +242,7 @@ public final class ImageIOUtil
                 return false;
             }
             
-            boolean isTifFormat = formatName.toLowerCase().startsWith("tif");
+            boolean isTifFormat = formatName.toLowerCase(Locale.ROOT).startsWith("tif");
 
             // compression
             if (param != null && param.canWriteCompressed())
