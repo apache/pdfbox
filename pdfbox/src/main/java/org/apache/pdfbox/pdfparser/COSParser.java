@@ -502,7 +502,7 @@ public class COSParser extends BaseParser implements ICOSParser
                 }
             }
         }
-        else if (securityHandler != null)
+        else if (securityHandler != null && parsedObject != null)
         {
             parsedObject = securityHandler.decrypt(parsedObject, objKey.getNumber(),
                     objKey.getGeneration());
