@@ -43,6 +43,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.io.RandomAccessReadBufferedFile;
@@ -391,6 +392,25 @@ class TestSymmetricKeyEncryption
             assertTrue(handler.isUserPassword(user, u, o, p, id, r, 32, true));
             assertFalse(handler.isOwnerPassword(user, u, o, p, id, r, 32, true));
             assertFalse(handler.isUserPassword(owner, u, o, p, id, r, 32, true));
+        }
+    }
+
+    /**
+     * PDFBOX-6395: A stream without data isn't encrypted and stays without data.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testEncryptStreamWithoutData() throws IOException
+    {
+        StandardSecurityHandler handler = new StandardSecurityHandler();
+        try (COSStream stream = new COSStream())
+        {
+            assertEquals(0, handler.encryptStreamData(stream, 1, 0).length);
+            assertFalse(stream.hasData());
+
+            handler.encryptStream(stream, 1, 0);
+            assertFalse(stream.hasData());
         }
     }
 

@@ -600,16 +600,39 @@ public abstract class SecurityHandler<TPOLICY extends ProtectionPolicy>
         {
             return;
         }
-        byte[] rawData;
-        try (InputStream in = stream.createRawInputStream())
-        {
-            rawData = in.readAllBytes();
-        }
-        ByteArrayInputStream encryptedStream = new ByteArrayInputStream(rawData);
+        byte[] encryptedData = encryptStreamData(stream, objNum, genNum);
         try (OutputStream output = stream.createRawOutputStream())
         {
-            encryptData(objNum, genNum, encryptedStream, output, false /* encrypt */);
+            output.write(encryptedData);
         }
+    }
+
+    /**
+     * This will return the encrypted data of a stream. Unlike
+     * {@link #encryptStream(COSStream, long, int)} the stream itself isn't changed, because it may
+     * be shared with other documents.
+     *
+     * @param stream The stream whose data is to be encrypted.
+     * @param objNum The object number.
+     * @param genNum The object generation number.
+     *
+     * @return the encrypted data, empty if the stream has no data
+     *
+     * @throws IOException If there is an error getting the stream data.
+     */
+    public byte[] encryptStreamData(COSStream stream, long objNum, int genNum) throws IOException
+    {
+        // empty streams don't need to be encrypted
+        if (!stream.hasData())
+        {
+            return new byte[0];
+        }
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (InputStream input = stream.createRawInputStream())
+        {
+            encryptData(objNum, genNum, input, output, false /* encrypt */);
+        }
+        return output.toByteArray();
     }
 
     /**

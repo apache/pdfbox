@@ -135,8 +135,7 @@ public class Splitter
      *
      * @return A list of all the split documents. These should all be saved before closing any
      * documents, including the source document. Any further operations should be made after
-     * reloading them, to avoid problems due to resource sharing. For the same reason, they should
-     * not be saved with encryption.
+     * reloading them, to avoid problems due to resource sharing.
      *
      * @throws IOException If there is an IOError. All created documents are closed if the method
      * throws. In that case you should take care to close the source as well.

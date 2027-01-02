@@ -1416,20 +1416,29 @@ public class COSWriter implements ICOSVisitor
     @Override
     public void visitFromStream(COSStream obj) throws IOException
     {
-        if (willEncrypt)
+        COSDictionary dictionary = obj;
+        byte[] encryptedData = null;
+        if (willEncrypt && obj.hasData())
         {
-            pdDocument.getEncryption().getSecurityHandler()
-                .encryptStream(obj, currentObjectKey.getNumber(), currentObjectKey.getGeneration());
+            // PDFBOX-6395: don't modify the stream, it may be shared with other documents
+            encryptedData = pdDocument.getEncryption().getSecurityHandler().encryptStreamData(obj,
+                    currentObjectKey.getNumber(), currentObjectKey.getGeneration());
+            dictionary = new COSDictionary(obj);
+            dictionary.setLong(COSName.LENGTH, encryptedData.length);
         }
 
         InputStream input = null;
         try
         {
             // write the stream content
-            visitFromDictionary(obj);
+            visitFromDictionary(dictionary);
             getStandardOutput().write(STREAM);
             getStandardOutput().writeCRLF();
-            if (obj.hasData())
+            if (encryptedData != null)
+            {
+                getStandardOutput().write(encryptedData);
+            }
+            else if (obj.hasData())
             {
                 input = obj.createRawInputStream();
                 input.transferTo(getStandardOutput());
