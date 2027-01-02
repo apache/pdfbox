@@ -1419,20 +1419,29 @@ public class COSWriter implements ICOSVisitor
     @Override
     public void visitFromStream(COSStream obj) throws IOException
     {
-        if (willEncrypt)
+        COSDictionary dictionary = obj;
+        byte[] encryptedData = null;
+        if (willEncrypt && obj.hasData())
         {
-            pdDocument.getEncryption().getSecurityHandler()
-                .encryptStream(obj, currentObjectKey.getNumber(), currentObjectKey.getGeneration());
+            // PDFBOX-6395: don't modify the stream, it may be shared with other documents
+            encryptedData = pdDocument.getEncryption().getSecurityHandler().encryptStreamData(obj,
+                    currentObjectKey.getNumber(), currentObjectKey.getGeneration());
+            dictionary = new COSDictionary(obj);
+            dictionary.setLong(COSName.LENGTH, encryptedData.length);
         }
 
         InputStream input = null;
         try
         {
             // write the stream content
-            visitFromDictionary(obj);
+            visitFromDictionary(dictionary);
             getStandardOutput().write(STREAM);
             getStandardOutput().writeCRLF();
-            if (obj.hasData())
+            if (encryptedData != null)
+            {
+                getStandardOutput().write(encryptedData);
+            }
+            else if (obj.hasData())
             {
                 input = obj.createRawInputStream();
                 IOUtils.copy(input, getStandardOutput());
@@ -1455,12 +1464,19 @@ public class COSWriter implements ICOSVisitor
     {
         if (willEncrypt)
         {
+            // PDFBOX-6395: don't modify the string, it may be shared with other documents
+            COSString encryptedString = new COSString(obj.getBytes());
+            encryptedString.setForceHexForm(obj.getForceHexForm());
             pdDocument.getEncryption().getSecurityHandler().encryptString(
-                    obj,
+                    encryptedString,
                     currentObjectKey.getNumber(),
                     currentObjectKey.getGeneration());
+            COSWriter.writeString(encryptedString, getStandardOutput());
         }
-        COSWriter.writeString(obj, getStandardOutput());
+        else
+        {
+            COSWriter.writeString(obj, getStandardOutput());
+        }
     }
 
     /**
