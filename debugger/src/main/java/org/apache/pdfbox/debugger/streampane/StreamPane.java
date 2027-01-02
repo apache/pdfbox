@@ -329,7 +329,22 @@ public class StreamPane implements ActionListener
                             return document;
                         }
                     }
-                    return getDocument(data, encoding);
+                    int offset = 0;
+                    if (data.length > 2)
+                    {
+                        if (data[0] == (byte) 0xFE && data[1] == (byte) 0xFF)
+                        {
+                            // seen in Root/Pages/Kids/[0]/AA/O/JS of poppler file 1893
+                            encoding = "UTF-16BE";
+                            offset = 2;
+                        }
+                        else if (data[0] == (byte) 0xFF && data[1] == (byte) 0xFE)
+                        {
+                            encoding = "UTF-16LE";
+                            offset = 2;
+                        }
+                    }
+                    return getDocument(data, encoding, offset);
                 }
             }
         }
@@ -347,13 +362,13 @@ public class StreamPane implements ActionListener
             }
         }
 
-        private StyledDocument getDocument(byte[] data, String encoding)
+        private StyledDocument getDocument(byte[] data, String encoding, int offset)
         {
             StyledDocument docu = new DefaultStyledDocument();
             String str;
             try
             {
-                str = new String(data, encoding);
+                str = new String(data, offset, data.length - offset, encoding);
             }
             catch (IOException e)
             {
