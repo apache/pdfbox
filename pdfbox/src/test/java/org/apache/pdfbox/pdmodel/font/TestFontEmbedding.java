@@ -594,6 +594,51 @@ class TestFontEmbedding
         assertEquals(text, extracted.trim());
     }
 
+    /**
+     * Test that the /ToUnicode map of a subset has all glyphs that were used, including the last
+     * one of the subset, and no others.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testToUnicodeOfSubsetFont() throws IOException
+    {
+        // the last glyphs of the subset, by themselves and with others
+        for (String text : new String[] { "A", "Az", "\u0416\u1EC7", "Vi\u1EC7t \u0416\uFB02" })
+        {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            byte[] codes;
+            try (PDDocument document = new PDDocument())
+            {
+                PDPage page = new PDPage(PDRectangle.A4);
+                document.addPage(page);
+                PDType0Font font = PDType0Font.load(document, PDFont.class.getResourceAsStream(
+                        "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf"), true);
+                try (PDPageContentStream stream = new PDPageContentStream(document, page))
+                {
+                    stream.beginText();
+                    stream.setFont(font, 12);
+                    stream.newLineAtOffset(50, 600);
+                    stream.showText(text);
+                    stream.endText();
+                }
+                codes = font.encode(text);
+                document.save(baos);
+            }
+            try (PDDocument document = Loader.loadPDF(baos.toByteArray()))
+            {
+                PDResources resources = document.getPage(0).getResources();
+                PDType0Font font = (PDType0Font) resources
+                        .getFont(resources.getFontNames().iterator().next());
+                for (int i = 0; i < text.length(); i++)
+                {
+                    int code = (codes[2 * i] & 0xFF) << 8 | codes[2 * i + 1] & 0xFF;
+                    assertEquals(text.substring(i, i + 1), font.toUnicode(code));
+                }
+            }
+        }
+    }
+
     private String getUnicodeText(File file) throws IOException
     {
         try (PDDocument document = Loader.loadPDF(file))

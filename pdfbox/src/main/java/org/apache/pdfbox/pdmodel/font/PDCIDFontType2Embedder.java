@@ -142,7 +142,10 @@ final class PDCIDFontType2Embedder extends TrueTypeEmbedder
 
         ToUnicodeWriter toUniWriter = new ToUnicodeWriter();
         boolean hasSurrogates = false;
-        for (int gid = 1, max = ttf.getMaximumProfile().getNumGlyphs(); gid <= max; gid++)
+        // the new GIDs of a subset are 0 .. size - 1
+        int max = newGIDToOldCID != null ? newGIDToOldCID.size() - 1
+                : ttf.getMaximumProfile().getNumGlyphs();
+        for (int gid = 1; gid <= max; gid++)
         {
             // optional CID2GIDMap for subsetting
             int cid;
