@@ -343,7 +343,12 @@ public class StreamPane implements ActionListener
                             offset = 2;
                         }
                     }
-                    // support UTF-8 BOM when we get one
+                    else if (data.length > 3 &&
+                             data[0] == (byte) 0xEF && data[1] == (byte) 0xBB && data[2] == (byte) 0xBF)
+                    {
+                        encoding = "UTF-8";
+                        offset = 3;
+                    }
                     return getDocument(data, encoding, offset);
                 }
             }
