@@ -18,6 +18,7 @@ package org.apache.pdfbox.encryption;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,6 +26,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URISyntaxException;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
@@ -36,9 +39,11 @@ import javax.crypto.Cipher;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.io.IOUtils;
+import org.apache.pdfbox.io.RandomAccessRead;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
+import org.apache.pdfbox.pdmodel.encryption.PublicKeyDecryptionMaterial;
 import org.apache.pdfbox.pdmodel.encryption.PublicKeyProtectionPolicy;
 import org.apache.pdfbox.pdmodel.encryption.PublicKeyRecipient;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -403,5 +408,65 @@ class TestPublicKeyEncryption
             stripper.setLineSeparator("\n");
             assertEquals("AES key length: 256 \nwith exposed Metadata", stripper.getText(doc).trim());
         }
+    }
+
+    /**
+     * A null password must be treated like an empty password when using a keystore.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testNullPasswordWithEmptyPasswordKeyStore() throws IOException
+    {
+        try (PDDocument doc = Loader.loadPDF(
+                RandomAccessReadBuffer.createBufferFromStream(
+                        TestPublicKeyEncryption.class.getResourceAsStream("AES128ExposedMeta.pdf")),
+                null, TestPublicKeyEncryption.class.getResourceAsStream("PDFBOX-5249.p12"),
+                "test", IOUtils.createMemoryOnlyStreamCache()))
+        {
+            PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setLineSeparator("\n");
+            assertEquals("AES key length: 128\nwith exposed Metadata", stripper.getText(doc).trim());
+        }
+    }
+
+    /**
+     * A null password for a password protected keystore must result in an IOException and not in a
+     * NullPointerException.
+     *
+     * @throws IOException
+     */
+    @Test
+    void testNullPasswordWithProtectedKeyStore() throws IOException
+    {
+        try (RandomAccessRead source = RandomAccessReadBuffer.createBufferFromStream(
+                TestPublicKeyEncryption.class.getResourceAsStream("AESkeylength128.pdf"));
+             InputStream keyStore = TestPublicKeyEncryption.class
+                     .getResourceAsStream("PDFBOX-4421-keystore.pfx"))
+        {
+            assertThrows(IOException.class,
+                    () -> Loader.loadPDF(source, null, keyStore, "testnutzer"));
+        }
+    }
+
+    /**
+     * A null password must be treated like an empty password when PublicKeyDecryptionMaterial is
+     * used directly, i.e. without the parser.
+     *
+     * @throws IOException
+     * @throws GeneralSecurityException
+     */
+    @Test
+    void testNullPasswordInPublicKeyDecryptionMaterial()
+            throws IOException, GeneralSecurityException
+    {
+        KeyStore keyStore = KeyStore.getInstance("PKCS12");
+        try (InputStream is = TestPublicKeyEncryption.class.getResourceAsStream("PDFBOX-5249.p12"))
+        {
+            keyStore.load(is, "".toCharArray());
+        }
+        PublicKeyDecryptionMaterial material =
+                new PublicKeyDecryptionMaterial(keyStore, "test", null);
+        assertNotNull(material.getPrivateKey());
     }
 }
