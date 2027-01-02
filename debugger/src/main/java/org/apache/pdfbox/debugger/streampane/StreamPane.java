@@ -342,12 +342,12 @@ public class StreamPane implements ActionListener
                             encoding = "UTF-16LE";
                             offset = 2;
                         }
-                    }
-                    else if (data.length > 3 &&
-                             data[0] == (byte) 0xEF && data[1] == (byte) 0xBB && data[2] == (byte) 0xBF)
-                    {
-                        encoding = "UTF-8";
-                        offset = 3;
+                        else if (data.length > 3 &&
+                                 data[0] == (byte) 0xEF && data[1] == (byte) 0xBB && data[2] == (byte) 0xBF)
+                        {
+                            encoding = "UTF-8";
+                            offset = 3;
+                        }
                     }
                     return getDocument(data, encoding, offset);
                 }
