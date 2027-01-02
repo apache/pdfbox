@@ -184,6 +184,7 @@ public class Splitter
                 annotDictMap = annotDictMaps.get(i);
                 cloneStructureTree(destinationDocument);
                 fixDestinations(i);
+                fixHideActions(destinationDocument);
             }
             fixNameDestinations();
             fixNameDestinations2();
@@ -213,6 +214,76 @@ public class Splitter
             }
         }
         return result;
+    }
+
+    // Hide actions can target annotations on any page, so this must be done after all pages
+    // of the destination document have been processed
+    private void fixHideActions(PDDocument destinationDocument)
+    {
+        for (PDPage page : destinationDocument.getPages())
+        {
+            COSArray annots = page.getCOSObject().getCOSArray(COSName.ANNOTS);
+            if (annots == null)
+            {
+                continue;
+            }
+            for (int i = 0; i < annots.size(); ++i)
+            {
+                COSBase base = annots.getObject(i);
+                if (base instanceof COSDictionary)
+                {
+                    fixHideAction((COSDictionary) base);
+                }
+            }
+        }
+    }
+
+    private void fixHideAction(COSDictionary annotationDict)
+    {
+        // only the actions of these annotation types have been cloned
+        COSName subtype = annotationDict.getCOSName(COSName.SUBTYPE);
+        if (!COSName.LINK.equals(subtype) &&
+            !COSName.WIDGET.equals(subtype) && 
+            !COSName.SCREEN.equals(subtype))
+        {
+            return;
+        }
+        PDAction action = PDActionFactory.createAction(annotationDict.getCOSDictionary(COSName.A));
+        if (!(action instanceof PDActionHide))
+        {
+            return;
+        }
+        // this can be a text, an annotation or an array of these
+        // we quietly remove orphan annotations, these don't make any sense
+        COSBase t = ((PDActionHide) action).getT();
+        if (t instanceof COSDictionary)
+        {
+            COSDictionary clonedAnnotationDict = annotDictMap.get((COSDictionary) t);
+            action.getCOSObject().setItem(COSName.T, clonedAnnotationDict);
+        }
+        else if (t instanceof COSArray)
+        {
+            // don't modify the original array, it is shared with the source document
+            COSArray ar = (COSArray) t;
+            COSArray clonedArray = new COSArray();
+            for (int i = 0; i < ar.size(); ++i)
+            {
+                COSBase t2 = ar.getObject(i);
+                if (t2 instanceof COSDictionary)
+                {
+                    COSDictionary clonedAnnotationDict = annotDictMap.get((COSDictionary) t2);
+                    if (clonedAnnotationDict != null)
+                    {
+                        clonedArray.add(clonedAnnotationDict);
+                    }
+                }
+                else
+                {
+                    clonedArray.add(t2);
+                }
+            }
+            ((PDActionHide) action).setT(clonedArray);
+        }
     }
 
     /**
@@ -1212,42 +1283,10 @@ public class Splitter
                     {
                         // "the annotation shall be present in the page’s Annots array for the action to be valid."
                         // anything else (not present in map) will be removed
+                        // annotDictMap also has the annotations of previous pages, so such a reference
+                        // is kept, but this just means we're keeping something from the input
                         COSDictionary clonedScreenDict = annotDictMap.get(screenAnnotation.getCOSObject());
                         renditionAction.getCOSObject().setItem(COSName.AN, clonedScreenDict);
-                    }
-                }
-                if (action instanceof PDActionHide)
-                {
-                    // this can be a text, an annotation or an array of these
-                    // we quietly remove orphan annotations, these don't make any sense
-                    COSBase t = ((PDActionHide) action).getT();
-                    if (t instanceof COSDictionary)
-                    {
-                        COSDictionary clonedAnnotationDict = annotDictMap.get((COSDictionary) t);
-                        action.getCOSObject().setItem(COSName.T, clonedAnnotationDict);
-                    }
-                    else if (t instanceof COSArray)
-                    {
-                        // don't modify the original array, it is shared with the source document
-                        COSArray ar = (COSArray) t;
-                        COSArray clonedArray = new COSArray();
-                        for (int i = 0; i < ar.size(); ++i)
-                        {
-                            COSBase t2 = ar.getObject(i);
-                            if (t2 instanceof COSDictionary)
-                            {
-                                COSDictionary clonedAnnotationDict = annotDictMap.get((COSDictionary) t2);
-                                if (clonedAnnotationDict != null)
-                                {
-                                    clonedArray.add(clonedAnnotationDict);
-                                }
-                            }
-                            else
-                            {
-                                clonedArray.add(t2);
-                            }
-                        }
-                        ((PDActionHide) action).setT(clonedArray);
                     }
                 }
             }
