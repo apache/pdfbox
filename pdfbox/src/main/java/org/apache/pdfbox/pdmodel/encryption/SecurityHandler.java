@@ -573,19 +573,44 @@ public abstract class SecurityHandler
      */
     public void encryptStream(COSStream stream, long objNum, int genNum) throws IOException
     {
-        InputStream is = stream.createRawInputStream();
-        byte[] rawData = IOUtils.toByteArray(is);
-        is.close();
-        ByteArrayInputStream encryptedStream = new ByteArrayInputStream(rawData);
+        byte[] encryptedData = encryptStreamData(stream, objNum, genNum);
         OutputStream output = stream.createRawOutputStream();
         try
         {
-            encryptData(objNum, genNum, encryptedStream, output, false /* encrypt */);
+            output.write(encryptedData);
         }
         finally
         {
             output.close();
         }
+    }
+
+    /**
+     * This will return the encrypted data of a stream. Unlike
+     * {@link #encryptStream(COSStream, long, int)} the stream itself isn't changed, because it may
+     * be shared with other documents.
+     *
+     * @param stream The stream whose data is to be encrypted.
+     * @param objNum The object number.
+     * @param genNum The object generation number.
+     *
+     * @return the encrypted data
+     *
+     * @throws IOException If there is an error getting the stream data.
+     */
+    public byte[] encryptStreamData(COSStream stream, long objNum, int genNum) throws IOException
+    {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        InputStream input = stream.createRawInputStream();
+        try
+        {
+            encryptData(objNum, genNum, input, output, false /* encrypt */);
+        }
+        finally
+        {
+            input.close();
+        }
+        return output.toByteArray();
     }
 
     /**

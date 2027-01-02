@@ -16,8 +16,11 @@
 package org.apache.pdfbox.multipdf;
 
 import java.awt.Color;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
 import java.lang.reflect.Method;
@@ -36,6 +39,8 @@ import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSInteger;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSStream;
+import org.apache.pdfbox.io.IOUtils;
 
 import org.apache.pdfbox.pdmodel.PDDestinationNameTreeNode;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -48,7 +53,10 @@ import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.COSObjectable;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureTreeRoot;
+import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
+import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionGoTo;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
@@ -1001,6 +1009,106 @@ public class SplitterTest extends TestCase
         widget.setPage(page);
         page.getAnnotations().add(widget);
         return button;
+    }
+
+    /**
+     * PDFBOX-6395: Resources shared by the split documents must not be modified when these are saved
+     * with encryption.
+     *
+     * @throws IOException if there is an error creating, splitting or reading the documents
+     */
+    public void testSplitSharedResourcesWithEncryption() throws IOException
+    {
+        COSName name = COSName.getPDFName("Shared");
+        COSName stringKey = COSName.getPDFName("TestString");
+        byte[] data = "0 0 100 100 re f".getBytes("US-ASCII");
+        ByteArrayOutputStream source = new ByteArrayOutputStream();
+        PDDocument doc = new PDDocument();
+        try
+        {
+            PDFormXObject form = new PDFormXObject(doc);
+            form.setResources(new PDResources());
+            form.setBBox(new PDRectangle(100, 100));
+            form.getCOSObject().setString(stringKey, "shared string");
+            OutputStream os = form.getCOSObject().createOutputStream(COSName.FLATE_DECODE);
+            os.write(data);
+            os.close();
+            for (int i = 0; i < 3; ++i)
+            {
+                PDPage page = new PDPage();
+                page.setResources(new PDResources());
+                page.getResources().put(name, form);
+                doc.addPage(page);
+            }
+            protect(doc);
+            doc.save(source);
+        }
+        finally
+        {
+            doc.close();
+        }
+
+        PDDocument srcDoc = PDDocument.load(source.toByteArray(), "owner");
+        try
+        {
+            List<PDDocument> splitResult = new Splitter().split(srcDoc);
+            assertEquals(3, splitResult.size());
+            List<byte[]> parts = new ArrayList<byte[]>();
+            for (PDDocument dstDoc : splitResult)
+            {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                protect(dstDoc);
+                dstDoc.save(baos);
+                parts.add(baos.toByteArray());
+            }
+            for (PDDocument dstDoc : splitResult)
+            {
+                dstDoc.close();
+            }
+            for (byte[] part : parts)
+            {
+                PDDocument dstDoc = PDDocument.load(part, "user");
+                try
+                {
+                    assertTrue(dstDoc.isEncrypted());
+                    checkSharedForm(dstDoc.getPage(0), name, stringKey, data);
+                }
+                finally
+                {
+                    dstDoc.close();
+                }
+            }
+            // the source is unchanged
+            checkSharedForm(srcDoc.getPage(0), name, stringKey, data);
+        }
+        finally
+        {
+            srcDoc.close();
+        }
+    }
+
+    private static void protect(PDDocument doc) throws IOException
+    {
+        StandardProtectionPolicy policy =
+                new StandardProtectionPolicy("owner", "user", new AccessPermission());
+        policy.setEncryptionKeyLength(256);
+        doc.protect(policy);
+    }
+
+    private static void checkSharedForm(PDPage page, COSName name, COSName stringKey, byte[] data)
+            throws IOException
+    {
+        COSStream stream = ((PDFormXObject) page.getResources().getXObject(name)).getCOSObject();
+        assertEquals("shared string", stream.getString(stringKey));
+        InputStream is = stream.createInputStream();
+        try
+        {
+            assertTrue(Arrays.equals(data, IOUtils.toByteArray(is)));
+        }
+        finally
+        {
+            is.close();
+        }
     }
 
     private static PDPageDestination getGoToDestination(PDAnnotation annotation) throws IOException
